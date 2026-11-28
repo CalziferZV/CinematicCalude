@@ -14,13 +14,13 @@ posts/historias en `out/posts/*.png`. Los textos variables (usuario, fecha lími
 
 | Fecha | Hora | Formato | Qué publicar | Objetivo |
 |---|---|---|---|---|
-| Sáb 28 nov | **13:00 · 20:30** | Carrusel + reel | Cómo funciona (fíjalo) · Reel de Navidad (fíjalo) + historia "Ya está aquí la Navidad" a las 13:30 | Arrancar hoy y llenar el perfil |
-| Dom 29 nov | **12:00 · 20:00** | Historia + carrusel | Encuesta "¿Qué te imprimirías?" · 4 regalos que no verás en tiendas (fíjalo) | Guardados |
+| Sáb 28 nov | **Esta noche** | Historia | "Ya está aquí la Navidad" (las historias duran 24 h: se verá también el domingo por la mañana) | Avisar de la campaña |
+| Dom 29 nov | **12:00 · 13:00 · 20:30** | Historia + carrusel + reel | Encuesta "¿Qué te imprimirías?" · Cómo funciona (fíjalo) · Reel de Navidad (fíjalo) | Lanzar la campaña en la mejor franja de la semana |
 | Lun 30 nov | **10:00 · 21:00** | Historia + reel | ¿Tienes una idea? · Viral "POV: no tienes regalo" | Alcance y mensajes |
 | Mar 1 dic | **13:30 · 20:30** | Carrusel + historia | Un regalo para cada persona · "¿Qué nombre pondrías en tu adorno?" | Guardados e interacción |
 | Mié 2 dic | **21:00** | Reel | Reel cinematográfico | Imagen premium, alcance |
 | Jue 3 dic | **21:00** | Reel | NUEVO · Escribe su nombre (fíjalo en el perfil) | Mostrar la personalización |
-| Vie 4 dic | **13:00 · 19:00** | Historias | Quedan 10 días · ✋ Graba tú: 10 s de tu impresora trabajando | Recordatorio y confianza |
+| Vie 4 dic | **12:00 · 13:30 · 19:00** | Historias + carrusel | Quedan 10 días · 4 regalos que no verás en tiendas (fíjalo) · ✋ Graba tú: 10 s de tu impresora trabajando | Guardados y recordatorio |
 | Sáb 5 dic | **12:00 · 20:30** | Historia + reel | ✋ Graba tú: pedidos preparándose · Top 3: del boceto a la pieza | Confianza y comentarios |
 | Dom 6 dic | **20:00** | Historia | Comparte el reel Top 3 y pregunta "¿cuál es tu favorito?" | Interacción |
 | Lun 7 dic | **13:00** | Historia | Quedan 7 días | Recordatorio |
