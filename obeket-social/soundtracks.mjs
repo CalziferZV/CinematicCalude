@@ -53,4 +53,17 @@ export const SOUNDTRACKS = {
     m: [{ f: M('bethlehem'), from: 0.8, at: 0, dur: 18, gain: 1.25, fin: 1.0, fout: 2 }],
     s: [air(3.3, 0.14), printer(3.3, 5.3, 0.9), air(8.85, 0.14), air(13.0, 0.16), boom(13.0, 0.22)],
   },
+  'reel-adviento-teaser': {
+    m: [{ f: M('sugar-plum'), from: 0, at: 0, dur: 15, gain: 1.35, fin: 0.4, fout: 1.8 }],
+    s: [printer(0.4, 4.6, 1.1), air(5.0, 0.14), air(9.6, 0.14), boom(9.6, 0.2)],
+  },
 };
+
+// Calendario de adviento: un reel por día, cada uno con una pista tranquila distinta
+const TRACKS = ['wish-background', 'adeste-fideles-waltz', 'bethlehem', 'silent-night', 'we-wish-you', 'easy-lemon-60-second', 'it-came-upon-a-midnight-clear', 'sugar-plum'];
+for (let n = 1; n <= 24; n++) {
+  SOUNDTRACKS[`adviento-dia-${String(n).padStart(2, '0')}`] = {
+    m: [{ f: M(TRACKS[(n - 1) % TRACKS.length]), from: 2 + ((n * 7) % 36), at: 0, dur: 10, gain: 1.1, fin: 0.5, fout: 1.3 }],
+    s: [air(1.75, 0.14), air(2.8, 0.15), printer(3.0, 2.6, 0.9), air(7.65, 0.12)],
+  };
+}

@@ -96,7 +96,7 @@ export function setSlicer(g, on) {
 }
 
 // Una pieza imprimible: grupo con altura conocida (de 0 a h en su eje Y local)
-function piece(meshes, h) {
+export function piece(meshes, h) {
   const g = new THREE.Group();
   meshes.forEach((m) => g.add(m));
   g.userData.h = h;

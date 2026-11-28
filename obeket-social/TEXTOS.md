@@ -8,37 +8,36 @@ posts/historias en `out/posts/*.png`. Los textos variables (usuario, fecha lími
 
 ---
 
-## Calendario (28 nov → 24 dic, hora peninsular)
+## Calendario (29 nov → 24 dic, hora peninsular)
 
 **Estrategia:** la Navidad se lanza hoy, porque los regalos personalizados necesitan días de producción y es la semana del Black Friday. Historias todos los días; feed 4–5 veces por semana, con prioridad para los reels. Fija en el perfil el reel de Navidad, «Cómo funciona» y «4 regalos». Crea destacados «Navidad», «Cómo pedir» y «Pedidos». ✋ = grabar algo real con el móvil.
 
 | Fecha | Hora | Formato | Qué publicar | Objetivo |
 |---|---|---|---|---|
-| Sáb 28 nov | **Esta noche** | Historia | "Ya está aquí la Navidad" (las historias duran 24 h: se verá también el domingo por la mañana) | Avisar de la campaña |
-| Dom 29 nov | **12:00 · 13:00 · 20:30** | Historia + carrusel + reel | Encuesta "¿Qué te imprimirías?" · Cómo funciona (fíjalo) · Reel de Navidad (fíjalo) | Lanzar la campaña en la mejor franja de la semana |
-| Lun 30 nov | **10:00 · 21:00** | Historia + reel | ¿Tienes una idea? · Viral "POV: no tienes regalo" | Alcance y mensajes |
-| Mar 1 dic | **13:30 · 20:30** | Carrusel + historia | Un regalo para cada persona · "¿Qué nombre pondrías en tu adorno?" | Guardados e interacción |
-| Mié 2 dic | **21:00** | Reel | Reel cinematográfico | Imagen premium, alcance |
-| Jue 3 dic | **21:00** | Reel | NUEVO · Escribe su nombre (fíjalo en el perfil) | Mostrar la personalización |
-| Vie 4 dic | **12:00 · 13:30 · 19:00** | Historias + carrusel | Quedan 10 días · 4 regalos que no verás en tiendas (fíjalo) · ✋ Graba tú: 10 s de tu impresora trabajando | Guardados y recordatorio |
-| Sáb 5 dic | **12:00 · 20:30** | Historia + reel | ✋ Graba tú: pedidos preparándose · Top 3: del boceto a la pieza | Confianza y comentarios |
-| Dom 6 dic | **20:00** | Historia | Comparte el reel Top 3 y pregunta "¿cuál es tu favorito?" | Interacción |
-| Lun 7 dic | **13:00** | Historia | Quedan 7 días | Recordatorio |
-| Mar 8 dic | **21:00** | Reel | NUEVO · Timelapse "Relájate y mira cómo nace" | Alcance (formato satisfying) |
-| Mié 9 dic | **13:00 · 21:00** | Historia + reel | Quedan 5 días · NUEVO · Así se hace un adorno | Urgencia y confianza |
+| Dom 29 nov | **20:30 · 21:00** | Reel + historia | NUEVO · Escribe su nombre · compártelo en historia con sticker de preguntas "¿Qué nombre le pondrías?" | Mostrar la personalización |
+| Lun 30 nov | **19:00** | Historia | ✋ Graba tú: 10 s de tu impresora trabajando | Contenido real |
+| Mar 1 dic | **21:00** | Reel | NUEVO · Timelapse "Relájate y mira cómo nace" | Alcance (formato satisfying) |
+| Mié 2 dic | **13:00** | Historia | Comparte el timelapse: "¿Lo quieres en tu casa?" | Recordatorio |
+| Jue 3 dic | **21:00** | Reel | NUEVO · Así se hace un adorno | Confianza |
+| Vie 4 dic | **13:00** | Historia | Quedan 10 días | Recordatorio |
+| Sáb 5 dic | **20:30** | Reel | Viral "POV: no tienes regalo" (si ya lo subiste: Top 3) | Alcance y comentarios |
+| Dom 6 dic | **19:00** | Historia | ✋ Graba tú: pedidos preparándose | Confianza |
+| Lun 7 dic | **13:00 · 21:00** | Historia + reel | Quedan 7 días · Top 3 (si ya lo subiste: cinematográfico) | Urgencia y comentarios |
+| Mar 8 dic | **21:00** | Historia | Comparte el reel "Escribe su nombre": "Aún llegas a tiempo" | Recordatorio |
+| Mié 9 dic | **13:00 · 21:00** | Historia + reel | Quedan 5 días · Cinematográfico (si ya lo subiste: marca) | Urgencia |
 | Jue 10 dic | **20:30** | Reel | Últimos días | Urgencia |
 | Vie 11 dic | **13:00** | Historia | Quedan 3 días | Urgencia |
 | Sáb 12 dic | **12:00** | Post | Últimos días | Urgencia |
 | Dom 13 dic | **13:00 · 21:00** | Historias | Mañana es el último día · comparte el reel "Últimos días" | Último empujón |
-| Lun 14 dic | **13:00 · 21:00** | Historias | Hoy es el último día · comparte el reel viral | Último empujón |
+| Lun 14 dic | **13:00 · 21:00** | Historias | Hoy es el último día (dos veces) | Último empujón |
 | Mar 15 dic | **13:30** | Post | Y ahora… ¡Reyes! | Abrir campaña de Reyes |
 | Mié 16 dic | **21:00** | Reel | NUEVO · Reyes "También imprimen en 3D" (fíjalo) | Lanzar Reyes |
-| Jue 17 dic | **21:00** | Reel | Reel de marca: quiénes somos | Presentaros a los seguidores nuevos |
+| Jue 17 dic | **13:00** | Historia | Comparte el reel de Reyes | Recordatorio |
 | Vie 18 dic | **13:00** | Historia | Llegas a tiempo (Reyes) | Recordatorio |
-| Sáb 19 dic | **12:00 · 19:00** | Post + historia | ¿Sabías que…? (1.000 capas) · ✋ Graba tú: pedidos entregados | Curiosidad y confianza |
-| Dom 20 dic | **20:30** | Reel | ✋ Graba tú: abriendo la caja de un pedido (unboxing) | Contenido real, alcance |
+| Sáb 19 dic | **12:00 · 19:00** | Post + historia | ¿Sabías que…? (si ya lo subiste: ¿De qué color lo quieres?) · ✋ Graba tú: pedidos entregados | Curiosidad y confianza |
+| Dom 20 dic | **20:30** | Reel | ✋ Graba tú: abriendo la caja de un pedido (o comparte el reel de Reyes en historia) | Contenido real |
 | Lun 21 dic | **13:00** | Historia | "¿Qué vas a pedir a los Reyes?" (fondo de encuesta + sticker de preguntas) | Interacción |
-| Mar 22 dic | **21:00** | Historia | Comparte el reel de Reyes: "¿Ya tienes el regalo de Reyes?" | Recordatorio |
+| Mar 22 dic | **21:00** | Historia | Comparte el reel "Escribe su nombre": "Para Reyes, hasta el 30" | Recordatorio |
 | Mié 23 dic | **13:00** | Historia | Llegas a tiempo (Reyes) | Recordatorio |
 | Jue 24 dic | **11:00** | Post + historia | ¡Feliz Navidad! | Cierre y agradecimiento |
 

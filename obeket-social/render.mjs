@@ -17,7 +17,7 @@ const args = process.argv.slice(2);
 const pos = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--'));
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
 const FPS = +(opt('--fps') || 30);
-const REELS = ['reel-marca', 'reel-navidad', 'reel-ultimo-dia', 'reel-cine', 'reel-viral', 'reel-top3', 'reel-asmr', 'reel-nombre', 'reel-proceso', 'reel-reyes'];
+const REELS = ['reel-marca', 'reel-navidad', 'reel-ultimo-dia', 'reel-cine', 'reel-viral', 'reel-top3', 'reel-asmr', 'reel-nombre', 'reel-proceso', 'reel-reyes', 'reel-adviento-teaser'];
 const { POSTS } = await import('./posts-list.mjs');
 const { SOUNDTRACKS } = await import('./soundtracks.mjs');
 const targets = pos.length ? pos : [...REELS, 'posts'];
@@ -51,8 +51,16 @@ async function open(query, w = 1080, h = 1920) {
   return page;
 }
 
-async function reel(name) {
-  const page = await open(`c=${name}`);
+// "adviento:5" → comp reel-adviento con dia=5, salida adviento-dia-05 · "adviento" → los 24 días
+function resolve(t) {
+  const m = /^adviento:(\d+)$/.exec(t);
+  if (m) return { comp: 'reel-adviento', query: `dia=${+m[1]}`, name: `adviento-dia-${String(+m[1]).padStart(2, '0')}` };
+  return { comp: t, query: '', name: t };
+}
+
+async function reel(target) {
+  const { comp, query, name } = resolve(target);
+  const page = await open(`c=${comp}${query ? '&' + query : ''}`);
   const D = await page.evaluate(() => window.DURATION);
   const prev = opt('--preview');
   if (prev) {
@@ -133,9 +141,16 @@ async function posts(only) {
 }
 
 try {
-  for (const t of targets) {
+  const expanded = targets.flatMap((t) => (t === 'adviento' ? Array.from({ length: 24 }, (_, i) => `adviento:${i + 1}`) : [t]));
+  for (const t of expanded) {
     if (t === 'posts') await posts(opt('--only')?.split(','));
-    else if (args.includes('--solo-audio')) await remix(t);
+    else if (t === 'adviento-post') { // imagen fija del calendario (4:5) para fijar en el perfil
+      const page = await open('c=reel-adviento-teaser&modo=post', 1080, 1350);
+      fs.mkdirSync(path.join(OUT, 'posts'), { recursive: true });
+      await page.screenshot({ path: path.join(OUT, 'posts', 'adviento-calendario.png'), type: 'png' });
+      await page.close(); console.log('post → out/posts/adviento-calendario.png');
+    }
+    else if (args.includes('--solo-audio')) await remix(resolve(t).name);
     else await reel(t);
   }
 } finally { await browser.close(); server.close(); }
