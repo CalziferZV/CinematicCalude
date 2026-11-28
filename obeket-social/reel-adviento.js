@@ -26,7 +26,7 @@ export async function init(q) {
     <div id="a1" class="abs center h-xxl white" style="top:310px">Día <span class="gold">${DIA}</span></div>
     <div id="b0" class="abs center kicker gold-k" style="top:255px">Casilla ${DIA}</div>
     <div id="b1" class="abs center h-l white" style="top:310px;padding:0 60px">${nombre}</div>
-    <div id="b2" class="abs center sub white" style="top:${nombre.length > 18 ? 520 : 425}px">impreso en 3D, capa a capa</div>
+    <div id="b2" class="abs center sub white" style="top:${nombre.length > 20 ? 520 : 425}px">impreso en 3D, capa a capa</div>
     <div id="c1" class="abs center h-l white" style="top:310px">${next}</div>
     <div id="c2" class="abs row" style="top:1440px"><span class="btn goldb">${A.cta}</span></div>
     <div id="c3" class="abs center sub white" style="top:1590px;font-size:34px">${A.titulo} · ${CONFIG.usuario}</div>`;
