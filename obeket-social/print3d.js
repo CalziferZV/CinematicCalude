@@ -289,7 +289,8 @@ const RAY = new THREE.Raycaster();
 function surfacePoint(piece, cx, cz, y, th, fallback) {
   RAY.set(new THREE.Vector3(cx, y, cz), new THREE.Vector3(Math.cos(th), 0, Math.sin(th)));
   RAY.far = 5;
-  const hits = RAY.intersectObject(piece, true);
+  if (!piece.userData._meshes) { const ms = []; piece.traverse((o) => { if (o.isMesh && !(o.material && o.material.isMeshBasicMaterial)) ms.push(o); }); piece.userData._meshes = ms; }
+  const hits = RAY.intersectObjects(piece.userData._meshes, false);   // solo mallas sólidas (sin halos ni llamas)
   if (!hits.length) return fallback;
   return hits[hits.length - 1].point;
 }

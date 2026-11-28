@@ -76,7 +76,7 @@ export function renderAt(t) {
     const p = clamp((t - 3.0) / 2.6);
     const { cut, box } = setPrint(PIECE, p >= 1 ? 1 : Math.max(0.004, p), 1);
     if (p < 1) placeNozzle(NZ, cut, box, t * 1.5, { speed: 3.2, size: 0.42, piece: PIECE });
-    if (PIECE.userData.flame) PIECE.userData.flame.forEach((f) => { f.visible = p >= 1; if (f.userData.set) f.userData.set(0.8 + 0.2 * Math.sin(t * 9)); });
+    if (PIECE.userData.flame) PIECE.userData.flame.forEach((f) => { if (f.userData.set) f.userData.set(p >= 1 ? 0.8 + 0.2 * Math.sin(t * 9) : 0); else f.visible = p >= 1; });
     PIECE.rotation.y = p < 1 ? 0 : (t - 5.6) * 0.8;
     const k = EASE.io(clamp((t - 2.8) / 7));
     const up = EASE.io(clamp((t - 7.3) / 0.7));
