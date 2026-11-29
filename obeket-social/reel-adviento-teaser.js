@@ -29,8 +29,8 @@ export async function init(q, w, h) {
     <div id="b1" class="abs center h-xl white" style="top:310px">${A.titulo.split(' ').slice(0, 1).join(' ')}</div>
     <div id="b2" class="abs center h-xl" style="top:440px"><span class="gold">${A.titulo.split(' ').slice(1).join(' ')}</span></div>
     <div id="c1" class="abs center h-l white" style="top:240px">24 ventanas.</div>
-    <div id="c2" class="abs center h-l" style="top:345px"><span class="gold">Premios, juegos y sorteos.</span></div>
-    <div id="d1" class="abs row" style="top:1440px;color:#f2c14e"><span class="pill"><i></i>Se abre el ${A.inicio} en ${CONFIG.web}</span></div>
+    <div id="c2" class="abs center h-l" style="top:350px;font-size:74px"><span class="gold">Premios, juegos y sorteos.</span></div>
+    <div id="d1" class="abs row" style="top:1440px;color:#f2c14e"><span class="pill" style="font-size:30px;padding:14px 28px"><i></i>Se abre el ${A.inicio} · ${CONFIG.web}</span></div>
     <div id="d2" class="abs center sub white" style="top:1545px;font-size:38px">Activa las notificaciones <span class="emoji">🔔</span> · ${CONFIG.usuario}</div>`;
 
   S = createStage(document.getElementById('gl'), w, h, 32);
