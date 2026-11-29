@@ -15,7 +15,7 @@
 | Fecha | Hora | Qué publicar |
 |---|---|---|
 | Dom 29 nov | **20:30 · 21:00** | Reel de presentación del calendario (fíjalo) · compártelo en historia con el sticker de cuenta atrás al 1 de diciembre |
-| Lun 30 nov | **13:30 · 20:00 · 21:00** | Imagen del calendario (fíjala) · carrusel «Cómo funciona» (fíjalo) · historia «Mañana abrimos la ventana 1 🔔» |
+| Lun 30 nov | **13:30 · 20:00 · 21:00** | Imagen del calendario (fíjala) · carrusel «Cómo funciona» (fíjalo) · historia «Mañana abrimos» (`historia-adviento-manana.png`) con el sticker de cuenta atrás al 1 de diciembre, 0:00 |
 | Mar 1 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 1» · Reel ventana 1: Rasca y gana · Historia «ÚLTIMAS HORAS» |
 | Mié 2 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 2» · Reel ventana 2: Llavero Reno con tu nombre · Historia «ÚLTIMAS HORAS» |
 | Jue 3 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 3» · Reel ventana 3: Bola con nombre + llavero a juego · Historia «ÚLTIMAS HORAS» · ✋ Atiende a los 3 primeros por WhatsApp y sube la historia «¡Ya tenemos a los 3 primeros!» |

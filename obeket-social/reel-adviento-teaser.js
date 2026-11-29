@@ -1,14 +1,15 @@
 // Reel de presentación del calendario de adviento (1080 × 1920, 15 s): el calendario se imprime,
 // las casillas se iluminan una a una, la 1 se entreabre con luz dentro y se anuncia la fecha.
-// Con ?modo=post genera la imagen fija (1080 × 1350) del calendario para fijar en el perfil.
+// Con ?modo=post genera la imagen fija (1080 × 1350) del calendario para fijar en el perfil, y con
+// ?modo=historia la historia «Mañana abrimos» (1080 × 1920) de la víspera, con la ventana 1 entreabierta.
 import { THREE, createStage, loadFont, nozzle, placeNozzle, setPrint, particles, starGlow, orbitCam } from './print3d.js';
 import { adventCalendar } from './adviento.js';
 import { createTimeline, clamp, EASE } from './timeline.js';
 import { CONFIG } from './config.js';
 
 export const DURATION = 15;
-let POST = false;
-export const SIZE = (q) => { POST = q.get('modo') === 'post'; return POST ? [1080, 1350] : [1080, 1920]; };
+let POST = false, HIST = false;
+export const SIZE = (q) => { POST = q.get('modo') === 'post'; HIST = q.get('modo') === 'historia'; return POST ? [1080, 1350] : [1080, 1920]; };
 
 const { tw, show, apply } = createTimeline();
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -19,7 +20,12 @@ export async function init(q, w, h) {
   document.getElementById('bgs').innerHTML = `
     <div class="bg bg-pine"></div>
     <div id="halo" class="abs glow goldg" style="left:${w / 2 - 520}px;top:${h * 0.55 - 520}px;width:1040px;height:1040px"></div>`;
-  document.getElementById('fg').innerHTML = POST ? `
+  document.getElementById('fg').innerHTML = HIST ? `
+    <div class="abs center kicker gold-k" style="top:270px">${A.titulo} · ${CONFIG.marca}</div>
+    <div class="abs center h-xl white" style="top:325px">Mañana</div>
+    <div class="abs center h-xl" style="top:455px"><span class="gold">abrimos</span></div>
+    <div class="abs row" style="top:1400px;color:#f2c14e"><span class="pill" style="font-size:30px;padding:14px 28px"><i></i>Ventana 1 · ${A.inicio} · ${CONFIG.web}</span></div>
+    <div class="abs" style="left:150px;right:150px;top:1500px;height:200px;border:4px dashed rgba(242,193,78,.55);border-radius:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:33px;font-weight:600;color:rgba(242,193,78,.9);padding:0 30px;line-height:1.35">Pon aquí el sticker de cuenta atrás<br>(1 de diciembre, 0:00)</div>` : POST ? `
     <div class="abs center kicker gold-k" style="top:70px">${CONFIG.marca} presenta</div>
     <div class="abs center h-l white" style="top:120px">${A.titulo}</div>
     <div class="abs row" style="top:1205px;color:#f2c14e"><span class="pill"><i></i>Del 1 al 24 de diciembre · ${CONFIG.web}</span></div>` : `
@@ -42,7 +48,7 @@ export async function init(q, w, h) {
   SNOW = particles(500, { spread: [12, 14, 6], size: 0.06 }); SNOW.position.set(0, 4, -2.5); S.scene.add(SNOW);
   GLOW1 = starGlow(0xffd27a, 2.4); S.scene.add(GLOW1);
   const p1 = DOORS[1].pos; GLOW1.position.set(p1.x, p1.y, 0.15);
-  if (POST) return;
+  if (POST || HIST) return;
   show('a1', 0.3, 4.6, { y: 26 }); show('a2', 1.6, 4.65, { y: 26 });
   show('b0', 5.0, 9.3, { y: 14 }); show('b1', 5.2, 9.35, { y: 30 }); show('b2', 5.6, 9.4, { y: 30 });
   show('c1', 9.6, null, { y: 26 }); show('c2', 10.0, null, { y: 26 });
@@ -58,6 +64,14 @@ export function renderAt(t) {
     setPrint(CAL, 1); NZ.visible = false; NZ.userData.trail.visible = false; GLOW1.userData.set(0);
     DOORS.forEach((d, n) => d && d.mats[0].emissive.setHex(0x000000));
     orbitCam(cam, [0, H * 0.5, 0], 21, 0.04, 0, -0.02);
+    S.render(); return;
+  }
+  if (HIST) {
+    setPrint(CAL, 1); NZ.visible = false; NZ.userData.trail.visible = false;
+    DOORS.forEach((d, n) => d && d.mats[0].emissive.setHex(0x000000));
+    DOORS[1].mats[0].emissive.setHex(0xffb35c); DOORS[1].mats[0].emissiveIntensity = 0.45;
+    CAL.userData.open(1, 0.36); GLOW1.userData.set(0.95, 0.4);
+    orbitCam(cam, [0, H * 0.5 + 0.36, 0], 34.6, 0.03, 0, 0.0);
     S.render(); return;
   }
   // 1) el calendario se imprime de abajo arriba (0.4 – 5.0)

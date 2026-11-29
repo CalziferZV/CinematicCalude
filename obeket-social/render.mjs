@@ -150,6 +150,12 @@ try {
       await page.screenshot({ path: path.join(OUT, 'posts', 'adviento-calendario.png'), type: 'png' });
       await page.close(); console.log('post → out/posts/adviento-calendario.png');
     }
+    else if (t === 'adviento-historia') { // historia «Mañana abrimos» de la víspera (30 nov, 21:00)
+      const page = await open('c=reel-adviento-teaser&modo=historia', 1080, 1920);
+      fs.mkdirSync(path.join(OUT, 'posts'), { recursive: true });
+      await page.screenshot({ path: path.join(OUT, 'posts', 'historia-adviento-manana.png'), type: 'png' });
+      await page.close(); console.log('historia → out/posts/historia-adviento-manana.png');
+    }
     else if (args.includes('--solo-audio')) await remix(resolve(t).name);
     else await reel(t);
   }
