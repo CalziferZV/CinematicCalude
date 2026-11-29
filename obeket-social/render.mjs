@@ -53,8 +53,8 @@ async function open(query, w = 1080, h = 1920) {
 
 // "adviento:5" → comp reel-adviento con dia=5, salida adviento-dia-05 · "adviento" → los 24 días
 function resolve(t) {
-  const m = /^adviento:(\d+)$/.exec(t);
-  if (m) return { comp: 'reel-adviento', query: `dia=${+m[1]}`, name: `adviento-dia-${String(+m[1]).padStart(2, '0')}` };
+  const m = /^adviento:(\d+)(?::(estrella|campana|calcetin))?$/.exec(t);
+  if (m) return { comp: 'reel-adviento', query: `dia=${+m[1]}${m[2] ? `&pieza=ganador-${m[2]}` : ''}`, name: `adviento-dia-${String(+m[1]).padStart(2, '0')}${m[2] ? '-' + m[2] : ''}` };
   return { comp: t, query: '', name: t };
 }
 
@@ -93,7 +93,7 @@ async function reel(target) {
 // Mezcla la banda sonora real (soundtracks.mjs) y la une al vídeo: música + efectos, normalizado
 // para redes sin resultar estridente (-16 LUFS, agudos suavizados, pico -2 dBTP), AAC 320k.
 function mux(name, video, D) {
-  const st = SOUNDTRACKS[name];
+  const st = SOUNDTRACKS[name] || SOUNDTRACKS[name.replace(/-(estrella|campana|calcetin)$/, '')];
   if (!st) throw new Error(`No hay banda sonora para ${name} en soundtracks.mjs`);
   const items = [...st.m, ...st.s];
   const args = ['-y', '-loglevel', 'error', '-i', video];
@@ -141,7 +141,7 @@ async function posts(only) {
 }
 
 try {
-  const expanded = targets.flatMap((t) => (t === 'adviento' ? Array.from({ length: 24 }, (_, i) => `adviento:${i + 1}`) : [t]));
+  const expanded = targets.flatMap((t) => (t === 'adviento' ? Array.from({ length: 24 }, (_, i) => (i === 8 ? ['adviento:9:estrella', 'adviento:9:campana', 'adviento:9:calcetin'] : [`adviento:${i + 1}`])).flat() : [t]));
   for (const t of expanded) {
     if (t === 'posts') await posts(opt('--only')?.split(','));
     else if (t === 'adviento-post') { // imagen fija del calendario (4:5) para fijar en el perfil

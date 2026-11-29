@@ -238,4 +238,59 @@ export const POSTS = [
     objs: [{ make: 'tree', scale: 0.62, z: -0.2, rot: 0.3 }, { make: 'gift', color: 0xc8102e, ribbon: 0xf2c14e, scale: 0.36, x: -0.72, z: 0.35, rot: 0.6 }, { make: 'bauble', color: 0xf2c14e, scale: 0.34, x: 0.72, z: 0.35 }],
     glow: 'gold', cam: [7.6, 0.45, 0.3, 0, 0.5],
   }),
+  // ── CALENDARIO DE ADVIENTO: mecánica, votación y ganadores ─────────────────────────────
+  P('adviento-como-1', F, {
+    bg: 'bg-pine', dark: true, page: '1/3', snow: true,
+    html: `<div class="abs center kicker gold-k" style="top:110px">Calendario de Adviento</div>
+      <div class="abs center h-l white" style="top:170px">Cada día,<br><span class="gold">una ventana</span></div>
+      <div class="abs center sub white" style="top:420px;padding:0 90px">Del 1 al 24 de diciembre, ábrela en <b style="color:#f2c14e">{web}</b>: premios, diseños exclusivos, juegos y sorteos.</div>`,
+    objs: [{ make: 'adv', key: 'rasca', scale: 0.42, x: -0.62, y: 0.15, rot: 0.25 }, { make: 'gift', color: 0xc8102e, ribbon: 0xf2c14e, scale: 0.5, x: 0.62, z: -0.2, rot: 0.6 }],
+    glow: 'gold', cam: [7.6, 0.4, 0.5, 0, 0.4],
+  }),
+  P('adviento-como-2', F, {
+    bg: 'bg-wine', dark: true, page: '2/3',
+    html: `<div class="abs center kicker gold-k" style="top:110px">Gana estrellas</div>
+      <div class="abs center h-l white" style="top:170px">1 <span class="emoji">⭐</span> por ventana,<br><span class="gold">2 en las de juego</span></div>
+      <div class="abs" style="left:110px;right:110px;top:440px;display:grid;gap:14px">
+        ${[[5, 'Texto por detrás gratis en tu pedido'], [10, 'Llavero personalizado gratis'], [15, 'Bola de Navidad con nombre gratis'], [20, 'Entras en el gran sorteo del día 24']].map(([n, t]) => `<div style="display:flex;align-items:center;gap:22px;padding:16px 22px;border-radius:22px;background:rgba(255,255,255,.08);border:2px solid rgba(242,193,78,.35)"><b style="min-width:120px;font-size:44px;font-weight:900;color:#f2c14e;font-family:Inter,'Noto Color Emoji',sans-serif">${n} ⭐</b><span style="font-size:34px;font-weight:600;color:#fff">${t}</span></div>`).join('')}
+      </div>`,
+    objs: [], glow: 'gold', cam: [7.6, 0.3, 0.3, 0, 0.3],
+  }),
+  P('adviento-como-3', F, {
+    bg: 'bg-dark', dark: true, page: '3/3',
+    html: `<div class="abs center kicker" style="top:110px">Normas</div>
+      <div class="abs center h-l white" style="top:170px">Cómo pedir<br><span class="grad">tu premio</span></div>
+      <div class="abs" style="left:100px;right:100px;top:440px;display:grid;gap:16px;font-size:35px;font-weight:600;color:#f3ece2;line-height:1.3">
+        ${['Cada ventana solo se abre su día', 'Pide tu premio por WhatsApp con el código que te salga, el mismo día', 'Uno por persona, con un pedido hasta el 6 de enero', 'Los diseños exclusivos solo se piden el día de su ventana', 'Los premios por estrellas valen hasta el 6 de enero'].map((t) => `<div style="display:flex;gap:18px"><span style="color:#ff6a13;font-weight:900">•</span><span>${t}</span></div>`).join('')}
+      </div>`,
+    objs: [], cam: [7.6, 0.3, 0.3, 0, 0.3],
+  }),
+  P('historia-adviento-votacion', ST, {
+    bg: 'bg-pine', dark: true, snow: true, story: true,
+    html: `<div class="abs center kicker gold-k" style="top:280px">Ventana 5 · Juego · +2 ⭐</div>
+      <div class="abs center h-l white" style="top:350px">¿Qué diseño<br>quieres para<br><span class="gold">el día 9?</span></div>
+      <div class="abs" style="left:140px;right:140px;top:1300px;height:250px;border:4px dashed rgba(242,193,78,.55);border-radius:40px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:34px;font-weight:600;color:rgba(242,193,78,.9);padding:0 30px">Pon aquí la encuesta:<br>Estrella · Campana · Calcetín</div>`,
+    objs: [{ make: 'adv', key: 'votacion', scale: 0.46 }], glow: 'gold', cam: [8.6, 0.4, 0.08, 0, 0.3],
+  }),
+  P('historia-adviento-gordo', ST, {
+    bg: 'bg-wine', dark: true, snow: true, story: true,
+    html: `<div class="abs center kicker gold-k" style="top:280px">Ventana 22 · El Gordo de Obeket</div>
+      <div class="abs center h-l white" style="top:350px">¡Ya tenemos<br><span class="gold">ganador!</span></div>
+      <div class="abs" style="left:140px;right:140px;top:1320px;height:200px;border:4px dashed rgba(242,193,78,.55);border-radius:40px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:600;color:rgba(242,193,78,.9)">Escribe aquí su nombre o su @</div>`,
+    objs: [{ make: 'adv', key: 'gordo', scale: 0.34 }], glow: 'gold', cam: [8.6, 0.32, 0.0, 0, 0.3],
+  }),
+  P('historia-adviento-gran-sorteo', ST, {
+    bg: 'bg-pine', dark: true, snow: true, story: true,
+    html: `<div class="abs center kicker gold-k" style="top:280px">Ventana 24 · Gran sorteo de Navidad</div>
+      <div class="abs center h-l white" style="top:350px">¡Feliz Navidad,<br><span class="gold">y enhorabuena!</span></div>
+      <div class="abs" style="left:140px;right:140px;top:1320px;height:200px;border:4px dashed rgba(242,193,78,.55);border-radius:40px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:600;color:rgba(242,193,78,.9)">Escribe aquí su nombre o su @</div>`,
+    objs: [{ make: 'adv', key: 'gran-sorteo', scale: 0.62 }], glow: 'gold', cam: [8.4, 0.5, 0.0, 0, 0.3],
+  }),
+  P('historia-adviento-dorada', ST, {
+    bg: 'bg-dark', dark: true, story: true,
+    html: `<div class="abs center kicker gold-k" style="top:280px">Puerta dorada</div>
+      <div class="abs center h-l white" style="top:350px">¡Ya tenemos a<br><span class="gold">los 3 primeros!</span></div>
+      <div class="abs center sub white" style="top:620px">Gracias por estar tan atentos. Mañana, otra ventana en {web}</div>`,
+    objs: [{ make: 'adv', key: 'dorada-bola-llavero', scale: 0.6 }], glow: 'gold', cam: [8.0, 0.45, 0.1, 0, 0.3],
+  }),
 ];

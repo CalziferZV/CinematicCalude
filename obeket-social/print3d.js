@@ -215,6 +215,7 @@ export function gift(color = 0xc8102e, ribbon = 0xe8b54a) {
 }
 
 let FONT = null;
+export const getFont = () => FONT;
 export async function loadFont() {
   if (FONT) return FONT;
   FONT = await new FontLoader().loadAsync('/node_modules/three/examples/fonts/helvetiker_bold.typeface.json');

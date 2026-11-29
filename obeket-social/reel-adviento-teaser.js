@@ -22,15 +22,15 @@ export async function init(q, w, h) {
   document.getElementById('fg').innerHTML = POST ? `
     <div class="abs center kicker gold-k" style="top:70px">${CONFIG.marca} presenta</div>
     <div class="abs center h-l white" style="top:120px">${A.titulo}</div>
-    <div class="abs row" style="top:1205px;color:#f2c14e"><span class="pill"><i></i>Del 1 al 24 de diciembre</span></div>` : `
+    <div class="abs row" style="top:1205px;color:#f2c14e"><span class="pill"><i></i>Del 1 al 24 de diciembre · ${CONFIG.web}</span></div>` : `
     <div id="a1" class="abs center h-l white" style="top:300px">Se acerca diciembre…</div>
     <div id="a2" class="abs center h-l" style="top:410px"><span class="gold">y algo se está imprimiendo</span></div>
     <div id="b0" class="abs center kicker gold-k" style="top:255px">${CONFIG.marca} presenta</div>
     <div id="b1" class="abs center h-xl white" style="top:310px">${A.titulo.split(' ').slice(0, 1).join(' ')}</div>
     <div id="b2" class="abs center h-xl" style="top:440px"><span class="gold">${A.titulo.split(' ').slice(1).join(' ')}</span></div>
-    <div id="c1" class="abs center h-l white" style="top:240px">24 casillas.</div>
-    <div id="c2" class="abs center h-l" style="top:345px"><span class="gold">24 sorpresas en 3D.</span></div>
-    <div id="d1" class="abs row" style="top:1440px;color:#f2c14e"><span class="pill"><i></i>Se abre el ${A.inicio}</span></div>
+    <div id="c1" class="abs center h-l white" style="top:240px">24 ventanas.</div>
+    <div id="c2" class="abs center h-l" style="top:345px"><span class="gold">Premios, juegos y sorteos.</span></div>
+    <div id="d1" class="abs row" style="top:1440px;color:#f2c14e"><span class="pill"><i></i>Se abre el ${A.inicio} en ${CONFIG.web}</span></div>
     <div id="d2" class="abs center sub white" style="top:1545px;font-size:38px">Activa las notificaciones <span class="emoji">🔔</span> · ${CONFIG.usuario}</div>`;
 
   S = createStage(document.getElementById('gl'), w, h, 32);

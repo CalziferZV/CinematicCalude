@@ -1,11 +1,12 @@
 // Monta un post estático de posts-list.mjs: fondo, textos, piezas 3D y pie con la marca.
 import { createStage, vase, bauble, star, tree, gift, nameTag, loadFont, nozzle, placeNozzle, setPrint, contactShadow, particles, frameCam } from './print3d.js';
 import { POSTS } from './posts-list.mjs';
+import { makePiece } from './adviento.js';
 import { CONFIG } from './config.js';
 
 let P, S, render;
 export const SIZE = (q) => { P = POSTS.find((x) => x.id === q.get('id')); return [P.w, P.h]; };
-const fill = (s) => s.replace(/\{fecha\}/g, CONFIG.fechaLimite).replace(/\{reyes\}/g, CONFIG.fechaReyes).replace(/\{usuario\}/g, CONFIG.usuario).replace(/\{marca\}/g, CONFIG.marca).replace(/\{contacto\}/g, CONFIG.contacto);
+const fill = (s) => s.replace(/\{fecha\}/g, CONFIG.fechaLimite).replace(/\{reyes\}/g, CONFIG.fechaReyes).replace(/\{usuario\}/g, CONFIG.usuario).replace(/\{web\}/g, CONFIG.web).replace(/\{marca\}/g, CONFIG.marca).replace(/\{contacto\}/g, CONFIG.contacto);
 
 export async function init(q, w, h) {
   const glow = P.glow ? `<div class="abs glow ${P.glow === 'gold' ? 'goldg' : ''}" style="left:${w / 2 - 480}px;top:${h * 0.62 - 480}px;width:960px;height:960px"></div>` : '';
@@ -25,7 +26,7 @@ export async function init(q, w, h) {
     const color = o.color;
     const text = o.text?.match(/^n(\d)$/) ? CONFIG.nombres[+o.text[1]] : o.text;
     const g = { vase: () => vase(color), bauble: () => bauble(color), star: () => star(color, { metal: o.metal ?? 0.7 }), tree: () => tree(),
-      gift: () => gift(color, o.ribbon), tag: () => nameTag(text, { plate: o.plate, letters: o.letters }) }[o.make]();
+      gift: () => gift(color, o.ribbon), tag: () => nameTag(text, { plate: o.plate, letters: o.letters }), adv: () => makePiece(o.key) }[o.make]();
     if (color != null && o.make === 'vase') g.children[0].material.color.set(color);
     g.scale.setScalar(o.scale ?? 1);
     g.position.set(o.x || 0, o.y || 0, o.z || 0);

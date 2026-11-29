@@ -1,326 +1,380 @@
 # Calendario de Adviento de OBEKET · Instagram
 
-**Cómo funciona:** cada noche a las **20:30** se publica el reel de la casilla del día (del 1 al 24 de diciembre). A las 13:00 se avisa con una historia ("Hoy a las 20:30 se abre la casilla N", con el calendario y esa casilla brillando) y a las 21:00 se comparte el reel en historias. Así se crea la costumbre de entrar cada noche.
+**Cómo funciona:** del 1 al 24 de diciembre se abre cada día una ventana en **obeket.com**. Cada ventana solo vale ese día y el premio se pide por WhatsApp el mismo día, así que publicamos pronto para dar margen:
 
-Los reels están en `out/adviento-dia-01.mp4` … `out/adviento-dia-24.mp4`, la historia de cada día en `out/adviento/` y la imagen del calendario en `out/posts/adviento-calendario.png`. La pieza de cada día se cambia en `config.js` (`adviento.dias`) y se regenera con `node render.mjs adviento` (o `adviento:5` para un día).
+- **9:00** historia «HOY · ventana N · ábrela en obeket.com» (`out/adviento/adviento-dia-NN-historia.png`)
+- **13:30** el reel de la ventana (`out/adviento-dia-NN.mp4`, portada en `out/portadas/`)
+- **21:00** historia «ÚLTIMAS HORAS · la ventana N se cierra a medianoche» (`out/adviento/adviento-dia-NN-ultimas-horas.png`) y compartir el reel
 
-> ⚠️ Las recompensas reales del calendario están en otro chat al que no tengo acceso. Si cada casilla trae un descuento o un sorteo, pásame la lista y lo añado a los vídeos y a los textos.
+**Día 9:** hay tres versiones del reel (`adviento-dia-09-estrella.mp4`, `-campana.mp4`, `-calcetin.mp4`). Publica la del diseño que gane la votación del día 5.
+
+**Lo que te toca a ti:** días 3, 12 y 18 atender a los 3 primeros (puerta dorada); día 5 subir la votación y pasar el ganador a la web antes del día 9; días 22 y 24 anunciar los ganadores (plantillas en `out/posts/historia-adviento-gordo.png` y `historia-adviento-gran-sorteo.png`); cada día comprobar que el número detrás de OBK- coincide con el día del mensaje.
 
 ## Calendario
 
-| Fecha | Hora | Formato | Qué publicar |
-|---|---|---|---|
-| Dom 29 nov | **20:30 · 21:00** | Reel + historia | Reel de presentación del calendario (fíjalo) · compártelo en historia con el sticker de cuenta atrás al 1 de diciembre |
-| Lun 30 nov | **13:30 · 21:00** | Post + historia | Imagen del calendario (fíjala): "Mañana se abre la casilla 1" · historia "Mañana abrimos 🔔" |
-| Mar 1 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 1" · Reel Día 1: Bola de Navidad · compártelo en historia |
-| Mié 2 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 2" · Reel Día 2: Copo de nieve · compártelo en historia |
-| Jue 3 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 3" · Reel Día 3: Estrella para el árbol · compártelo en historia |
-| Vie 4 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 4" · Reel Día 4: Adorno con su nombre · compártelo en historia · Quedan 10 días para pedir (13:30) · sube como historia el vídeo "Escribe su nombre" |
-| Sáb 5 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 5" · Reel Día 5: Campana dorada · compártelo en historia |
-| Dom 6 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 6" · Reel Día 6: Bastón de caramelo · compártelo en historia |
-| Lun 7 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 7" · Reel Día 7: Árbol en espiral · compártelo en historia · Quedan 7 días (13:30) · sube como historia el vídeo del timelapse |
-| Mar 8 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 8" · Reel Día 8: Corazón navideño · compártelo en historia |
-| Mié 9 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 9" · Reel Día 9: Galleta de jengibre · compártelo en historia · Quedan 5 días (13:30) |
-| Jue 10 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 10" · Reel Día 10: Calcetín navideño · compártelo en historia |
-| Vie 11 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 11" · Reel Día 11: Muñeco de nieve · compártelo en historia · Quedan 3 días (13:30) |
-| Sáb 12 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 12" · Reel Día 12: Caja regalo · compártelo en historia · Sube como historia el vídeo "Así se hace un adorno" |
-| Dom 13 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 13" · Reel Día 13: Portavelas · compártelo en historia · Mañana es el último día para pedir (13:30) |
-| Lun 14 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 14" · Reel Día 14: Llavero con nombre · compártelo en historia · Hoy es el último día para pedir (13:30 y 21:30) |
-| Mar 15 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 15" · Reel Día 15: Casita de Navidad · compártelo en historia · Post "Y ahora… ¡Reyes!" (13:30) |
-| Mié 16 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 16" · Reel Día 16: Bola dorada · compártelo en historia |
-| Jue 17 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 17" · Reel Día 17: Jarrón espiral · compártelo en historia |
-| Vie 18 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 18" · Reel Día 18: Estrella roja · compártelo en historia · Llegas a tiempo para Reyes (13:30) |
-| Sáb 19 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 19" · Reel Día 19: Árbol nevado · compártelo en historia |
-| Dom 20 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 20" · Reel Día 20: Corona de Rey · compártelo en historia · Sube como historia el vídeo de Reyes |
-| Lun 21 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 21" · Reel Día 21: Bola verde · compártelo en historia |
-| Mar 22 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 22" · Reel Día 22: Copo de hielo · compártelo en historia |
-| Mié 23 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 23" · Reel Día 23: Adornos para toda la familia · compártelo en historia · Llegas a tiempo para Reyes (13:30) |
-| Jue 24 dic | **13:00 · 20:30 · 21:00** | Historia + reel + historia | Historia "Hoy a las 20:30 se abre la casilla 24" · Reel Día 24: La estrella de Nochebuena · compártelo en historia · Post "¡Feliz Navidad!" (11:00) |
+| Fecha | Hora | Qué publicar |
+|---|---|---|
+| Dom 29 nov | **20:30 · 21:00** | Reel de presentación del calendario (fíjalo) · compártelo en historia con el sticker de cuenta atrás al 1 de diciembre |
+| Lun 30 nov | **13:30 · 20:00 · 21:00** | Imagen del calendario (fíjala) · carrusel «Cómo funciona» (fíjalo) · historia «Mañana abrimos la ventana 1 🔔» |
+| Mar 1 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 1» · Reel ventana 1: Rasca y gana · Historia «ÚLTIMAS HORAS» |
+| Mié 2 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 2» · Reel ventana 2: Llavero Reno con tu nombre · Historia «ÚLTIMAS HORAS» |
+| Jue 3 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 3» · Reel ventana 3: Bola con nombre + llavero a juego · Historia «ÚLTIMAS HORAS» · ✋ Atiende a los 3 primeros por WhatsApp y sube la historia «¡Ya tenemos a los 3 primeros!» |
+| Vie 4 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 4» · Reel ventana 4: Multicolor gratis · Historia «ÚLTIMAS HORAS» |
+| Sáb 5 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 5» · Reel ventana 5: Vota el diseño del día 9 · Historia «ÚLTIMAS HORAS» · ✋ Sube la historia de la votación con el sticker de encuesta (Estrella · Campana · Calcetín) y pasa el ganador a la web antes del día 9 |
+| Dom 6 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 6» · Reel ventana 6: Llavero Copo de nieve · Historia «ÚLTIMAS HORAS» |
+| Lun 7 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 7» · Reel ventana 7: Etiqueta de regalo con nombre · Historia «ÚLTIMAS HORAS» |
+| Mar 8 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 8» · Reel ventana 8: Pack familia: 4 × 3 · Historia «ÚLTIMAS HORAS» |
+| Mié 9 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 9» · Reel ventana 9: el diseño ganador · Historia «ÚLTIMAS HORAS» · ✋ Publica el reel del diseño que haya ganado (estrella, campana o calcetín) |
+| Jue 10 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 10» · Reel ventana 10: ¿Cuántas capas? · Historia «ÚLTIMAS HORAS» |
+| Vie 11 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 11» · Reel ventana 11: Pase prioritario · Historia «ÚLTIMAS HORAS» |
+| Sáb 12 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 12» · Reel ventana 12: Pack de 4 bolas con nombres · Historia «ÚLTIMAS HORAS» · ✋ Atiende a los 3 primeros por WhatsApp y sube la historia «¡Ya tenemos a los 3 primeros!» |
+| Dom 13 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 13» · Reel ventana 13: Comodín · Historia «ÚLTIMAS HORAS» |
+| Lun 14 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 14» · Reel ventana 14: Llavero Gorro de Papá Noel · Historia «ÚLTIMAS HORAS» |
+| Mar 15 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 15» · Reel ventana 15: Tamaño XL · Historia «ÚLTIMAS HORAS» |
+| Mié 16 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 16» · Reel ventana 16: Comparte tu llavero · Historia «ÚLTIMAS HORAS» |
+| Jue 17 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 17» · Reel ventana 17: Llavero Muñeco de nieve · Historia «ÚLTIMAS HORAS» |
+| Vie 18 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 18» · Reel ventana 18: Llavero XL multicolor + bola · Historia «ÚLTIMAS HORAS» · ✋ Atiende a los 3 primeros por WhatsApp y sube la historia «¡Ya tenemos a los 3 primeros!» |
+| Sáb 19 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 19» · Reel ventana 19: 2 × 1 en llaveros con nombre · Historia «ÚLTIMAS HORAS» |
+| Dom 20 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 20» · Reel ventana 20: Trivial de Obeket · Historia «ÚLTIMAS HORAS» |
+| Lun 21 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 21» · Reel ventana 21: Envoltorio de regalo gratis · Historia «ÚLTIMAS HORAS» |
+| Mar 22 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 22» · Reel ventana 22: El Gordo de Obeket · Historia «ÚLTIMAS HORAS» · ✋ Anuncia el ganador del Gordo en historias (plantilla con el hueco para el nombre) |
+| Mié 23 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 23» · Reel ventana 23: Llavero Árbol de Navidad · Historia «ÚLTIMAS HORAS» |
+| Jue 24 dic | **9:00 · 13:30 · 21:00** | Historia «HOY · ventana 24» · Reel ventana 24: Gran sorteo de Navidad · Historia «ÚLTIMAS HORAS» · ✋ Anuncia el ganador del gran sorteo en historias (plantilla) |
 
-## Textos de cada día (copiar y pegar)
+## Textos de cada ventana (copiar y pegar)
 
-### Día 1 · Bola de Navidad — `adviento-dia-01.mp4`
+### Ventana 1 · Rasca y gana — `adviento-dia-01.mp4`
 ```
-🎄 Calendario de Adviento · Día 1
-Hoy se abre la casilla 1: Bola de Navidad. Impreso en 3D, capa a capa.
-Mañana, la casilla 2 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 1
+Rasca y gana: Descuento sorpresa del 5 al 20 % en tu pedido.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 2 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 2 · Copo de nieve — `adviento-dia-02.mp4`
+### Ventana 2 · Llavero Reno con tu nombre — `adviento-dia-02.mp4`
 ```
-🎄 Calendario de Adviento · Día 2
-Hoy se abre la casilla 2: Copo de nieve. Impreso en 3D, capa a capa.
-Mañana, la casilla 3 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 2
+Llavero Reno con tu nombre: Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 3 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Adeste Fideles Waltz" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 3 · Estrella para el árbol — `adviento-dia-03.mp4`
+### Ventana 3 · Bola con nombre + llavero a juego — `adviento-dia-03.mp4`
 ```
-🎄 Calendario de Adviento · Día 3
-Hoy se abre la casilla 3: Estrella para el árbol. Impreso en 3D, capa a capa.
-Mañana, la casilla 4 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 3 · 🟡 Puerta dorada
+Bola con nombre + llavero a juego: Para los 3 primeros que nos escriban.
+Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código.
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 4 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "O Little Town of Bethlehem" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 4 · Adorno con su nombre — `adviento-dia-04.mp4`
+### Ventana 4 · Multicolor gratis — `adviento-dia-04.mp4`
 ```
-🎄 Calendario de Adviento · Día 4
-Hoy se abre la casilla 4: Adorno con su nombre. Impreso en 3D, capa a capa.
-Mañana, la casilla 5 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 4
+Multicolor gratis: Hasta 4 colores al precio de uno.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 5 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Silent Night" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 5 · Campana dorada — `adviento-dia-05.mp4`
+### Ventana 5 · Vota el diseño del día 9 — `adviento-dia-05.mp4`
 ```
-🎄 Calendario de Adviento · Día 5
-Hoy se abre la casilla 5: Campana dorada. Impreso en 3D, capa a capa.
-Mañana, la casilla 6 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 5
+Vota el diseño del día 9: Estrella, campana o calcetín: vota en nuestras historias.
+Vota en nuestras historias (estrella, campana o calcetín) y gana 2 ⭐. El diseño ganador sale el día 9.
+⭐ +2 estrellas: es día de juego. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 6 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 6 · Bastón de caramelo — `adviento-dia-06.mp4`
+### Ventana 6 · Llavero Copo de nieve — `adviento-dia-06.mp4`
 ```
-🎄 Calendario de Adviento · Día 6
-Hoy se abre la casilla 6: Bastón de caramelo. Impreso en 3D, capa a capa.
-Mañana, la casilla 7 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 6
+Llavero Copo de nieve: Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 7 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 7 · Árbol en espiral — `adviento-dia-07.mp4`
+### Ventana 7 · Etiqueta de regalo con nombre — `adviento-dia-07.mp4`
 ```
-🎄 Calendario de Adviento · Día 7
-Hoy se abre la casilla 7: Árbol en espiral. Impreso en 3D, capa a capa.
-Mañana, la casilla 8 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 7
+Etiqueta de regalo con nombre: Impresa en 3D con el nombre de quien recibe el regalo.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 8 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "It Came Upon a Midnight Clear" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 8 · Corazón navideño — `adviento-dia-08.mp4`
+### Ventana 8 · Pack familia: 4 × 3 — `adviento-dia-08.mp4`
 ```
-🎄 Calendario de Adviento · Día 8
-Hoy se abre la casilla 8: Corazón navideño. Impreso en 3D, capa a capa.
-Mañana, la casilla 9 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 8
+Pack familia: 4 × 3: 4 bolas de Navidad con nombre al precio de 3.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 9 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 9 · Galleta de jengibre — `adviento-dia-09.mp4`
+### Ventana 9 · Llavero Estrella (si gana estrella) — `adviento-dia-09-estrella.mp4`
 ```
-🎄 Calendario de Adviento · Día 9
-Hoy se abre la casilla 9: Galleta de jengibre. Impreso en 3D, capa a capa.
-Mañana, la casilla 10 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 9
+Llavero Estrella: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 10 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 10 · Calcetín navideño — `adviento-dia-10.mp4`
+### Ventana 9 · Llavero Campana (si gana campana) — `adviento-dia-09-campana.mp4`
 ```
-🎄 Calendario de Adviento · Día 10
-Hoy se abre la casilla 10: Calcetín navideño. Impreso en 3D, capa a capa.
-Mañana, la casilla 11 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 9
+Llavero Campana: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 10 🎁
+
+#calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
+
+Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
+```
+
+### Ventana 9 · Llavero Calcetín (si gana calcetín) — `adviento-dia-09-calcetin.mp4`
+```
+🎄 Calendario de Adviento · Ventana 9
+Llavero Calcetín: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 10 🎁
+
+#calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
+
+Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
+```
+
+### Ventana 10 · ¿Cuántas capas? — `adviento-dia-10.mp4`
+```
+🎄 Calendario de Adviento · Ventana 10
+¿Cuántas capas?: Adivina cuántas capas tiene este llavero.
+Adivina cuántas capas tiene el llavero en obeket.com y gana 2 ⭐.
+⭐ +2 estrellas: es día de juego. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 11 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Adeste Fideles Waltz" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 11 · Muñeco de nieve — `adviento-dia-11.mp4`
+### Ventana 11 · Pase prioritario — `adviento-dia-11.mp4`
 ```
-🎄 Calendario de Adviento · Día 11
-Hoy se abre la casilla 11: Muñeco de nieve. Impreso en 3D, capa a capa.
-Mañana, la casilla 12 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 11
+Pase prioritario: Tu pedido se imprime antes que los demás.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 12 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "O Little Town of Bethlehem" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 12 · Caja regalo — `adviento-dia-12.mp4`
+### Ventana 12 · Pack de 4 bolas con nombres — `adviento-dia-12.mp4`
 ```
-🎄 Calendario de Adviento · Día 12
-Hoy se abre la casilla 12: Caja regalo. Impreso en 3D, capa a capa.
-Mañana, la casilla 13 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 12 · 🟡 Puerta dorada
+Pack de 4 bolas con nombres: Con los nombres de tu familia, para los 3 primeros.
+Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código.
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 13 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Silent Night" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 13 · Portavelas — `adviento-dia-13.mp4`
+### Ventana 13 · Comodín — `adviento-dia-13.mp4`
 ```
-🎄 Calendario de Adviento · Día 13
-Hoy se abre la casilla 13: Portavelas. Impreso en 3D, capa a capa.
-Mañana, la casilla 14 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 13
+Comodín: Gana la estrella de hoy y recupera la de un día perdido.
+Ábrela hoy en obeket.com: ganas la estrella de hoy y recuperas la de un día que te perdiste.
+⭐ +2 estrellas: es día de juego. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 14 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 14 · Llavero con nombre — `adviento-dia-14.mp4`
+### Ventana 14 · Llavero Gorro de Papá Noel — `adviento-dia-14.mp4`
 ```
-🎄 Calendario de Adviento · Día 14
-Hoy se abre la casilla 14: Llavero con nombre. Impreso en 3D, capa a capa.
-Mañana, la casilla 15 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Navidad hasta el 14 de diciembre.
+🎄 Calendario de Adviento · Ventana 14
+Llavero Gorro de Papá Noel: Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 15 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 15 · Casita de Navidad — `adviento-dia-15.mp4`
+### Ventana 15 · Tamaño XL — `adviento-dia-15.mp4`
 ```
-🎄 Calendario de Adviento · Día 15
-Hoy se abre la casilla 15: Casita de Navidad. Impreso en 3D, capa a capa.
-Mañana, la casilla 16 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 15
+Tamaño XL: Al precio del tamaño normal.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 16 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "It Came Upon a Midnight Clear" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 16 · Bola dorada — `adviento-dia-16.mp4`
+### Ventana 16 · Comparte tu llavero — `adviento-dia-16.mp4`
 ```
-🎄 Calendario de Adviento · Día 16
-Hoy se abre la casilla 16: Bola dorada. Impreso en 3D, capa a capa.
-Mañana, la casilla 17 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 16
+Comparte tu llavero: Súbelo a tu historia y menciona a @obeket.co.
+Sube tu llavero de «Imprime tu nombre» a tu historia, menciona a @obeket.co y gana 2 ⭐.
+⭐ +2 estrellas: es día de juego. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 17 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 17 · Jarrón espiral — `adviento-dia-17.mp4`
+### Ventana 17 · Llavero Muñeco de nieve — `adviento-dia-17.mp4`
 ```
-🎄 Calendario de Adviento · Día 17
-Hoy se abre la casilla 17: Jarrón espiral. Impreso en 3D, capa a capa.
-Mañana, la casilla 18 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 17
+Llavero Muñeco de nieve: Diseño exclusivo: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 18 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 18 · Estrella roja — `adviento-dia-18.mp4`
+### Ventana 18 · Llavero XL multicolor + bola — `adviento-dia-18.mp4`
 ```
-🎄 Calendario de Adviento · Día 18
-Hoy se abre la casilla 18: Estrella roja. Impreso en 3D, capa a capa.
-Mañana, la casilla 19 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 18 · 🟡 Puerta dorada
+Llavero XL multicolor + bola: Con tu nombre, para los 3 primeros.
+Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código.
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 19 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Adeste Fideles Waltz" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 19 · Árbol nevado — `adviento-dia-19.mp4`
+### Ventana 19 · 2 × 1 en llaveros con nombre — `adviento-dia-19.mp4`
 ```
-🎄 Calendario de Adviento · Día 19
-Hoy se abre la casilla 19: Árbol nevado. Impreso en 3D, capa a capa.
-Mañana, la casilla 20 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 19
+2 × 1 en llaveros con nombre: Uno para ti y otro para regalar.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 20 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "O Little Town of Bethlehem" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 20 · Corona de Rey — `adviento-dia-20.mp4`
+### Ventana 20 · Trivial de Obeket — `adviento-dia-20.mp4`
 ```
-🎄 Calendario de Adviento · Día 20
-Hoy se abre la casilla 20: Corona de Rey. Impreso en 3D, capa a capa.
-Mañana, la casilla 21 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 20
+Trivial de Obeket: 3 preguntas sobre cómo imprimimos.
+Responde 3 preguntas sobre cómo imprimimos en obeket.com y gana 2 ⭐.
+⭐ +2 estrellas: es día de juego. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 21 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Silent Night" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 21 · Bola verde — `adviento-dia-21.mp4`
+### Ventana 21 · Envoltorio de regalo gratis — `adviento-dia-21.mp4`
 ```
-🎄 Calendario de Adviento · Día 21
-Hoy se abre la casilla 21: Bola verde. Impreso en 3D, capa a capa.
-Mañana, la casilla 22 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 21
+Envoltorio de regalo gratis: Tu pedido, listo para regalar.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 22 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 22 · Copo de hielo — `adviento-dia-22.mp4`
+### Ventana 22 · El Gordo de Obeket — `adviento-dia-22.mp4`
 ```
-🎄 Calendario de Adviento · Día 22
-Hoy se abre la casilla 22: Copo de hielo. Impreso en 3D, capa a capa.
-Mañana, la casilla 23 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 22
+El Gordo de Obeket: Sorteo de un pack de Navidad: 4 bolas con nombre y 2 llaveros.
+Abre la ventana hoy en obeket.com y entras en el sorteo. Anunciamos el ganador en nuestras historias.
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 23 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 23 · Adornos para toda la familia — `adviento-dia-23.mp4`
+### Ventana 23 · Llavero Árbol de Navidad — `adviento-dia-23.mp4`
 ```
-🎄 Calendario de Adviento · Día 23
-Hoy se abre la casilla 23: Adornos para toda la familia. Impreso en 3D, capa a capa.
-Mañana, la casilla 24 🎁 Activa las notificaciones para no perderte ninguna.
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
+🎄 Calendario de Adviento · Ventana 23
+Llavero Árbol de Navidad: Diseño exclusivo para Reyes: solo se puede pedir hoy.
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
+Mañana, la ventana 24 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
 Música: "It Came Upon a Midnight Clear" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-### Día 24 · La estrella de Nochebuena — `adviento-dia-24.mp4`
+### Ventana 24 · Gran sorteo de Navidad — `adviento-dia-24.mp4`
 ```
-🎄 Calendario de Adviento · Día 24
-Hoy se abre la casilla 24: La estrella de Nochebuena. Impreso en 3D, capa a capa.
+🎄 Calendario de Adviento · Ventana 24
+Gran sorteo de Navidad: Una figura personalizada entre quienes tengan 20 ⭐ o más.
+Si tienes 20 ⭐ o más, abre la ventana hoy en obeket.com y entras en el sorteo. Anunciamos el ganador en nuestras historias.
+⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 ¡Feliz Navidad de parte de todo el equipo de OBEKET! 🎄
-¿Lo quieres? Pídelo por DM · pedidos para Reyes hasta el 30 de diciembre.
 
 #calendariodeadviento #adviento #navidad #impresion3d #regalospersonalizados #obeket
 
@@ -330,19 +384,30 @@ Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) ·
 ## Reel de presentación — `reel-adviento-teaser.mp4` (domingo 29, 20:30)
 ```
 🎄 Se acerca diciembre… y algo se está imprimiendo.
-El 1 de diciembre abrimos nuestro Calendario de Adviento: 24 casillas, 24 sorpresas impresas en 3D.
-Cada noche a las 20:30, una casilla nueva. Activa las notificaciones 🔔
+El 1 de diciembre abrimos nuestro Calendario de Adviento en obeket.com: 24 ventanas con premios, diseños exclusivos, juegos y sorteos.
+Cada día que abras la ventana ganas estrellas ⭐ para conseguir aún más premios. Activa las notificaciones 🔔
 
 #calendariodeadviento #adviento #navidad #impresion3d #obeket
 
 Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 
-## Post del calendario — `adviento-calendario.png` (lunes 30, 13:30)
+## Imagen del calendario — `adviento-calendario.png` (lunes 30, 13:30)
 ```
 Nuestro Calendario de Adviento está listo 🎄
-Del 1 al 24 de diciembre, cada noche a las 20:30 abrimos una casilla con una sorpresa impresa en 3D. Mañana, la casilla 1.
+Del 1 al 24 de diciembre, cada día se abre una ventana en obeket.com. Mañana, la ventana 1.
 Guárdalo y activa las notificaciones para no perderte ninguna 🔔
+
+#calendariodeadviento #adviento #navidad #impresion3d #obeket
+```
+
+## Carrusel «Cómo funciona» — `adviento-como-1…3.png` (lunes 30, 20:00)
+```
+Así funciona nuestro Calendario de Adviento 👉
+1️⃣ Cada día se abre una ventana en obeket.com (solo ese día).
+2️⃣ Ganas 1 ⭐ por cada ventana y 2 en las de juego. Con 5, 10, 15 y 20 ⭐ consigues premios.
+3️⃣ Pide tu premio por WhatsApp con el código que te salga, el mismo día.
+Uno por persona, con un pedido hasta el 6 de enero. ¡Guárdalo! 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #obeket
 ```
