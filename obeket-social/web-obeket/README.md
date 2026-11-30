@@ -22,3 +22,15 @@ Sin acceso a tu ordenador, se publicó con Vercel reutilizando tus archivos ya s
 `publicacion/patch-normas.mjs`, `publicacion/package.json` y `publicacion/vercel.json` (en `src/` en la
 publicación). Al publicar, Vercel ejecuta el script, que aplica estos cambios de texto y deja la web lista.
 En tu ordenador no hacen falta: con los dos archivos de arriba basta.
+
+## Prueba del calendario (30 de noviembre)
+
+`prueba/calendario-24-dias.cjs` abre la web en local (servida en `http://127.0.0.1:8765`) y juega los 24 días
+con `?fecha=2026-12-DD`. Comprueba en cada ventana el título, las estrellas, el botón de WhatsApp con su código
+y su mensaje, los diseños exclusivos en «Crea tu llavero», los juegos, las metas de 5, 10, 15 y 20 estrellas,
+las ventanas perdidas, el comodín, el sorteo con y sin estrellas, y el estado antes y después del calendario.
+Resultado: todo correcto (`hoja-24-ventanas.png`, `hoja-disenos-y-casos.png`).
+
+Encontró un fallo anterior en el día 16: al abrir «Imprime tu nombre» desde la ventana, el llavero impreso
+salía con «OBEKET» en vez del nombre (el dibujo no se actualiza con «Crea tu llavero» oculto). Arreglo: el botón
+abre la impresora pasando por `#imprime` (`prueba/impresora-dia-16.cjs` lo comprueba).
