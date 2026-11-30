@@ -75,7 +75,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 2
 Llavero Reno con tu nombre: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 3 🎁
 
@@ -127,7 +127,7 @@ Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · C
 ```
 🎄 Calendario de Adviento · Ventana 6
 Llavero Copo de nieve: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 7 🎁
 
@@ -166,7 +166,7 @@ Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) ·
 ```
 🎄 Calendario de Adviento · Ventana 9
 Llavero Estrella: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 10 🎁
 
@@ -179,7 +179,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 9
 Llavero Campana: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 10 🎁
 
@@ -192,7 +192,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 9
 Llavero Calcetín: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 10 🎁
 
@@ -257,7 +257,7 @@ Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · C
 ```
 🎄 Calendario de Adviento · Ventana 14
 Llavero Gorro de Papá Noel: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 15 🎁
 
@@ -296,7 +296,7 @@ Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) ·
 ```
 🎄 Calendario de Adviento · Ventana 17
 Llavero Muñeco de nieve: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 18 🎁
 
@@ -374,7 +374,7 @@ Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 23
 Llavero Árbol de Navidad: Diseño exclusivo para Reyes: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
+Ábrela hoy en obeket.com y diseña el tuyo con el nombre que quieras: solo se puede pedir hoy.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 24 🎁
 

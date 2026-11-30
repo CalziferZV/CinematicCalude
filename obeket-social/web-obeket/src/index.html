@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Obeket · Impresión 3D personalizada</title>
+  <meta name="description" content="Obeket es un estudio de impresión 3D: figuras, llaveros, regalos personalizados y merchandising con tu logo para empresas. Pide tu presupuesto por WhatsApp.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/logo/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+  <link rel="manifest" href="assets/site.webmanifest">
+  <link rel="canonical" href="https://obeket.com/">
+  <!-- Vista previa al compartir el enlace. Si cambias de dirección (dominio propio), actualiza las URL de aquí y del bloque ld+json -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="Obeket">
+  <meta property="og:url" content="https://obeket.com/">
+  <meta property="og:title" content="Obeket · Impresión 3D personalizada">
+  <meta property="og:description" content="Figuras, llaveros, regalos personalizados y merchandising para empresas. Lo imaginas, lo imprimimos.">
+  <meta property="og:image" content="https://obeket.com/assets/img/og-obeket.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Obeket · Impresión 3D personalizada">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" as="image" href="assets/img/hero-figura.webp" fetchpriority="high">
+  <link rel="stylesheet" href="assets/css/styles.css?v=13">
+  <!-- Plan B: si main.js no llega a cargar (red muy mala, navegador antiguo), a los 6 s se muestra todo sin animaciones.
+       Navidad: del 15 de noviembre al 7 de enero la web se viste de Navidad sola (clase .xmas). ?navidad=1 la fuerza y ?navidad=0 la quita. -->
+  <script>(function(h,d){h.classList.add('js');setTimeout(function(){if(!window.__obk)h.classList.remove('js')},6000);var m=d.getMonth()+1,n=d.getDate(),q=location.search;if(!/[?&]navidad=0/.test(q)&&(/[?&]navidad=1/.test(q)||(m===11&&n>=15)||m===12||(m===1&&n<=7)))h.classList.add('xmas')})(document.documentElement,new Date())</script>
+  <script defer src="assets/js/main.js?v=14"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Obeket",
+    "url": "https://obeket.com/",
+    "logo": "https://obeket.com/assets/logo/icono-512.png",
+    "description": "Estudio de impresión 3D: figuras, llaveros, regalos personalizados y merchandising para empresas.",
+    "telephone": "+34 611 53 15 41",
+    "email": "hello.obeket@hotmail.com",
+    "sameAs": ["https://www.instagram.com/obeket.co/", "https://www.tiktok.com/@obeket.co"],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "telephone": "+34611531541",
+      "contactType": "customer service",
+      "availableLanguage": ["es"]
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Sprite de iconos y logotipo -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="logo-mark" viewBox="0 0 143.1 100"><path fill="currentColor" fill-rule="evenodd" d="M59.4 85.2 59.4 99.3 59.5 99.5 61.1 99.7 67.6 100 75.4 100 82.4 99.6 87.9 98.9 87.7 98.6 77 85.7 69 85.8 63.3 85.5 59.5 85ZM107 5.4 96.2 18.3 96.1 18.6 99.5 20.3 102.7 22.5 104.9 24.4 107.8 27.5 108.9 29.1 110.1 31 111.5 33.8 112.6 36.8 113.5 40.4 114 42.9 114.3 46.8 114.4 53 114 57.5 113.5 59.8 112.5 63.6 111.5 66.2 110.4 68.6 107.9 72.4 106.4 74.2 105 75.5 102.7 77.5 101.5 78.3 101.5 78.6 112.2 91.8 112.7 92.3 113 92.3 118.2 89.9 120.9 88.3 124.5 86 126.4 84.5 129.5 81.9 131.9 79.5 134.4 76.6 136.8 73.1 138.3 70.6 139.6 67.9 140.8 64.6 142 60.5 142.5 58 143 53.4 143.1 50.1 142.9 46.3 142.4 42.4 141.8 39.1 140.9 35.9 139.5 32.3 137.8 28.7 136.2 26.1 132.8 21.6 130 18.6 127.3 16.3 124.3 14 120.6 11.5 117.3 9.7 114.1 8.1 110.4 6.6ZM41 3.9 36.4 5.2 31.8 6.9 27.5 8.8 23.6 10.8 20.5 12.8 17 15.2 14.3 17.5 11.3 20.4 8.5 23.7 6.1 27.3 3.8 31.5 2.9 33.6 1.5 37.8 0.7 41.4 0.1 45.7 0 48.9 0.1 53.3 0.7 58.1 1.3 61.3 2.4 64.8 3.7 68.3 5.9 72.5 8.2 76 10.3 78.5 13.8 82.1 17 84.8 20.5 87.2 24.5 89.6 28.6 91.8 32 93.2 36.5 94.8 41.3 96.2 41.4 96 41.4 78.5 41.1 78.1 37.8 75.4 36.3 73.9 34.3 71.3 32.2 67.7 30.6 64.1 29.6 60.3 28.8 56 28.6 52 28.6 46.9 29 42.6 30 38 31.4 33.9 33.1 30.6 35.4 27.3 37.9 24.5 41.4 21.6 41.4 3.9ZM59.4 14.8 59.5 15 63.3 14.5 69 14.2 74.1 14.2 79.7 14.5 83.6 15 84.1 14.5 94.3 2.5 94.4 2.2 92.2 1.6 86.5 0.8 78.7 0.1 69 0 63.4 0.2 59.5 0.6 59.4 0.8Z"/></symbol>
+    <symbol id="logo-word" viewBox="0 0 276.99 40"><path fill="currentColor" fill-rule="evenodd" d="M222.64 7.97 222.64 11.87 222.90 12.19 238.63 12.19 238.79 12.30 238.84 39.63 239.05 40.00 247.92 40.00 248.13 39.79 248.13 12.40 248.34 12.19 264.12 12.19 264.33 11.98 264.33 7.81 264.17 7.60 222.85 7.60ZM186.39 7.60 186.23 7.76 186.23 39.84 186.44 40.00 218.47 39.95 218.63 39.05 218.58 35.51 218.42 35.41 195.73 35.41 195.46 35.20 195.41 26.33 195.57 26.12 216.04 26.07 216.25 25.91 216.25 21.69 215.99 21.48 195.62 21.48 195.41 21.21 195.41 12.51 195.67 12.19 218.31 12.19 218.58 12.03 218.52 7.65ZM139.05 7.65 139.00 39.84 139.16 40.00 147.97 40.00 148.18 39.84 148.18 28.07 148.34 27.86 148.60 27.92 165.38 39.95 180.95 39.95 180.95 39.79 156.25 22.06 156.41 21.69 175.78 7.76 175.73 7.60 168.13 7.65 148.50 21.69 148.18 21.48 148.13 7.65ZM99.53 7.65 99.47 39.84 99.68 40.00 131.72 39.95 131.82 39.84 131.87 35.78 131.66 35.41 108.97 35.41 108.71 35.25 108.65 26.33 108.81 26.12 129.34 26.07 129.50 25.91 129.50 21.69 129.18 21.48 108.87 21.48 108.65 21.21 108.65 12.51 108.92 12.19 131.61 12.19 131.82 12.03 131.82 7.70 131.66 7.60ZM53.14 7.70 53.09 38.68 53.19 39.95 73.93 40.00 81.32 39.58 85.07 38.89 87.76 37.94 89.76 36.73 91.24 35.15 92.03 33.56 92.40 31.72 92.40 29.66 92.03 27.92 91.40 26.60 90.18 25.12 89.08 24.27 87.28 23.38 87.12 23.17 88.81 21.42 89.66 19.84 90.13 17.47 89.97 15.04 89.66 13.88 89.08 12.66 88.18 11.50 87.07 10.55 84.54 9.23 82.64 8.65 80.26 8.18 76.99 7.81 72.45 7.60 53.25 7.60ZM62.32 26.33 62.59 26.07 73.93 26.07 77.78 26.28 79.95 26.70 81.21 27.18 82.53 28.28 83.01 29.18 83.22 30.34 83.06 32.19 82.37 33.40 81.21 34.30 79.89 34.78 77.94 35.15 72.82 35.41 62.59 35.41 62.32 35.15ZM62.32 12.45 62.53 12.19 71.29 12.19 75.46 12.40 77.52 12.77 79.00 13.35 79.79 13.93 80.37 14.67 80.74 15.41 80.90 16.46 80.74 18.26 80.11 19.42 78.94 20.37 77.57 20.90 75.67 21.27 72.93 21.48 62.53 21.48 62.32 21.27ZM1.11 18.05 0.53 19.68 0.11 21.64 0.00 23.27 0.11 25.96 0.53 27.97 1.00 29.29 2.27 31.66 4.17 33.93 5.59 35.15 7.34 36.31 9.13 37.26 10.92 37.99 13.19 38.73 15.94 39.37 20.84 39.95 24.12 40.00 27.55 39.79 31.66 39.10 33.83 38.52 36.78 37.41 39.05 36.25 40.47 35.30 41.95 34.09 43.32 32.61 44.27 31.29 45.22 29.45 46.07 26.54 46.28 24.75 46.28 22.85 45.80 19.79 45.22 18.15 44.49 16.68 43.11 14.72 40.84 12.56 38.42 10.98 35.15 9.50 32.35 8.65 30.18 8.18 27.23 7.76 24.70 7.60 19.10 7.76 14.78 8.44 11.29 9.45 7.97 10.92 5.38 12.61 4.33 13.51 2.96 14.99 1.95 16.41ZM12.56 15.25 14.30 14.04 16.83 12.98 19.53 12.40 21.79 12.19 25.12 12.24 27.97 12.61 30.87 13.51 32.88 14.62 34.67 16.25 35.30 17.10 36.41 19.37 36.83 21.06 37.04 23.01 37.04 24.64 36.83 26.60 36.36 28.39 35.20 30.66 33.67 32.35 31.82 33.61 29.34 34.62 26.65 35.20 22.48 35.41 18.36 34.99 15.57 34.14 13.25 32.88 11.72 31.50 10.24 29.23 9.55 27.23 9.18 24.22 9.34 21.48 9.97 19.00 11.08 16.89ZM270.34 2.22 270.71 2.96 270.71 6.28 270.29 6.97 270.45 7.07 272.08 7.02 271.72 6.44 271.72 5.01 272.03 4.75 272.51 4.70 273.14 5.38 273.61 6.23 273.56 7.02 275.09 7.02 275.09 6.81 273.56 4.38 273.61 4.12 274.30 3.43 274.41 3.11 274.30 2.59 274.04 2.32 273.51 2.16ZM273.09 2.74 273.30 2.96 273.25 3.43 272.45 4.06 271.82 4.22 271.72 4.12 271.82 2.80 272.08 2.64ZM271.50 0.11 270.66 0.37 269.76 0.90 268.55 2.22 267.97 3.64 267.97 5.59 268.65 7.18 269.45 8.07 270.08 8.55 271.50 9.13 273.46 9.13 275.20 8.34 276.41 7.02 276.99 5.59 276.99 3.59 276.25 1.95 274.99 0.74 273.46 0.11 272.66 0.00ZM271.72 0.74 273.25 0.74 274.78 1.42 275.88 2.64 276.36 3.91 276.36 5.33 275.78 6.75 274.78 7.81 273.40 8.44 272.66 8.55 271.56 8.44 270.34 7.92 269.60 7.28 269.13 6.65 268.60 5.28 268.60 3.96 269.18 2.48 270.18 1.42Z"/></symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></symbol>
+    <symbol id="i-ig" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.1"/></g><circle cx="17.4" cy="6.6" r="1.25" fill="currentColor"/></symbol>
+    <symbol id="i-tt" viewBox="0 0 24 24"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10.3-6.4a.8.8 0 0 0 0-1.4L9.2 4.9A.8.8 0 0 0 8 5.6z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.05-4.95M5 4.5v3.2h3.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></g></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M9 2.8h6a2 2 0 0 1 2 2v11.7a5 5 0 0 1-10 0V4.8a2 2 0 0 1 2-2z"/><circle cx="12" cy="7" r="1.6"/></g></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="8.5" width="17" height="4" rx="1"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5C10.6 5 7 4.4 7 6.8 7 8.5 12 8.5 12 8.5zM12 8.5c1.4-3.5 5-4.1 5-1.7 0 1.7-5 1.7-5 1.7z"/></g></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M14 6.6l3.4 3.4"/></g></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.5 2.5 7.2 12 12l9.5-4.8z"/><path d="M2.5 16.8 12 21.5l9.5-4.7M2.5 12 12 16.7l9.5-4.7"/></g></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-price" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.3" fill="currentColor"/></g></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M12 20.5s-8.5-4.9-8.5-11A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11-8.5 11z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></g></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 20.5v-15A1.5 1.5 0 0 1 6 4h7a1.5 1.5 0 0 1 1.5 1.5v15M14.5 9.5H18a1.5 1.5 0 0 1 1.5 1.5v9.5M2.5 20.5h19"/><path d="M8 8h3M8 11.5h3M8 15h3M17 13.5h0M17 17h0"/></g></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="18" rx="2.2"/><path d="M3.5 7.5h17M10 7.5v2.6l2 1.9 2-1.9V7.5M7 17.5h10"/></g></symbol>
+    <symbol id="i-steps" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.8 6.4l1.7 1.7L8.6 5M3.8 12.4l1.7 1.7 3.1-3.1M3.8 18.4l1.7 1.7 3.1-3.1M12 6.8h8.2M12 12.8h8.2M12 18.8h8.2"/></g></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4"/></g><circle cx="12" cy="17.3" r="1.05" fill="currentColor"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20.5v-14A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8.5 9.5h7M8.5 13h4.5"/></g></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 8.5l4.2 3.6L12 5.5l4.3 6.6 4.2-3.6-1.7 9.5H5.2z"/><path d="M5.6 20.5h12.8" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l2.5 2.5M14 9l2 2"/></g></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h14a1.5 1.5 0 0 1 1.5 1.5v2a2.5 2.5 0 0 0 0 5v2A1.5 1.5 0 0 1 19 18H5a1.5 1.5 0 0 1-1.5-1.5v-2a2.5 2.5 0 0 0 0-5z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2"/></g></symbol>
+    <symbol id="i-clover" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="7.3" r="3.3"/><circle cx="16.7" cy="12" r="3.3"/><circle cx="12" cy="16.7" r="3.3"/><circle cx="7.3" cy="12" r="3.3"/><path d="M14.6 14.6l4.6 5.6" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14.5v-11M8 7.2l4-3.9 4 3.9"/><path d="M8 10.5H6.5a2 2 0 0 0-2 2v6.2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6.2a2 2 0 0 0-2-2H16"/></g></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <!-- ===================== NAVEGACIÓN ===================== -->
+  <header class="gnav" id="gnav" data-theme="dark">
+    <nav class="gnav__inner" aria-label="Principal">
+      <a class="gnav__logo" href="#inicio" aria-label="Obeket, ir al inicio">
+        <svg class="logo-mark" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <svg class="logo-word" aria-hidden="true"><use href="#logo-word"/></svg>
+      </a>
+      <ul class="gnav__links">
+        <li><a href="#servicios">Servicios</a></li>
+        <li><a href="#productos">Productos</a></li>
+        <li><a href="#crea">Crea tu llavero</a></li>
+        <li data-advent hidden><a href="#adviento">Calendario</a></li>
+        <li><a href="#empresas">Empresas</a></li>
+        <li><a href="#taller">El taller</a></li>
+        <li><a href="#proceso">Cómo funciona</a></li>
+        <li><a href="#contacto">Contacto</a></li>
+      </ul>
+      <a class="gnav__cta" data-wa="Hola Obeket 👋 Me gustaría pedir un presupuesto." href="https://wa.me/34611531541">
+        <span class="gnav__cta-long">Pedir presupuesto</span><span class="gnav__cta-short">Presupuesto</span>
+      </a>
+      <button class="gnav__burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="mmenu">
+        <span></span><span></span>
+      </button>
+    </nav>
+    <div class="mmenu" id="mmenu" hidden>
+      <ul class="mmenu__links">
+        <li style="--i:0"><a href="#inicio">Inicio</a></li>
+        <li style="--i:1"><a href="#servicios">Servicios</a></li>
+        <li style="--i:2"><a href="#productos">Productos</a></li>
+        <li style="--i:3"><a href="#crea">Crea tu llavero</a></li>
+        <li style="--i:4" data-advent hidden><a href="#adviento">Calendario de adviento</a></li>
+        <li style="--i:4"><a href="#empresas">Empresas</a></li>
+        <li style="--i:5"><a href="#taller">El taller</a></li>
+        <li style="--i:6"><a href="#proceso">Cómo funciona</a></li>
+        <li style="--i:7"><a href="#faq">Preguntas frecuentes</a></li>
+        <li style="--i:8"><a href="#contacto">Contacto</a></li>
+      </ul>
+      <div class="mmenu__foot">
+        <a class="btn btn--wa-dark btn--block" data-wa="Hola Obeket 👋 Me gustaría pedir un presupuesto." href="https://wa.me/34611531541">
+          <svg aria-hidden="true"><use href="#i-wa"/></svg>Escríbenos por WhatsApp
+        </a>
+        <div class="mmenu__social">
+          <a href="https://www.instagram.com/obeket.co/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ig"/></svg>@obeket.co</a>
+          <a href="https://www.tiktok.com/@obeket.co" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-tt"/></svg>@obeket.co</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ===================== HERO ===================== -->
+    <section class="hero" id="inicio" data-nav="dark" data-view="inicio" aria-labelledby="hero-title">
+      <nav class="chapternav" aria-label="Apartados de la web">
+        <ul class="chapternav__list">
+          <li><a class="chapternav__item" href="#servicios"><svg aria-hidden="true"><use href="#i-layers"/></svg><span>Servicios</span></a></li>
+          <li><a class="chapternav__item" href="#productos"><svg aria-hidden="true"><use href="#i-tag"/></svg><span>Productos</span></a></li>
+          <li><a class="chapternav__item" href="#crea"><svg aria-hidden="true"><use href="#i-pencil"/></svg><span>Crea tu llavero</span><span class="chapternav__new">Nuevo</span></a></li>
+          <li data-advent hidden><a class="chapternav__item" href="#adviento"><svg aria-hidden="true"><use href="#i-gift"/></svg><span>Calendario</span><span class="chapternav__new">1–24 dic</span></a></li>
+          <li><a class="chapternav__item" href="#empresas"><svg aria-hidden="true"><use href="#i-building"/></svg><span>Empresas</span></a></li>
+          <li><a class="chapternav__item" href="#taller"><svg aria-hidden="true"><use href="#i-printer"/></svg><span>El taller</span></a></li>
+          <li><a class="chapternav__item" href="#proceso"><svg aria-hidden="true"><use href="#i-steps"/></svg><span>Cómo funciona</span></a></li>
+          <li><a class="chapternav__item" href="#faq"><svg aria-hidden="true"><use href="#i-help"/></svg><span>Preguntas</span></a></li>
+          <li><a class="chapternav__item" href="#contacto"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Contacto</span></a></li>
+        </ul>
+      </nav>
+      <div class="hero__inner">
+        <div class="hero__copy">
+          <!-- Aviso del calendario de adviento (solo con el calendario activo; el texto cambia cada día) -->
+          <a class="hero__promo" href="#adviento" data-advent hidden>
+            <span class="hero__promo-ic" aria-hidden="true"><svg><use href="#i-gift"/></svg></span>
+            <span class="hero__promo-txt"><span class="hero__promo-long" data-adv-promo>Calendario de adviento con premios · Se abre el 1 de diciembre</span><span class="hero__promo-short" data-adv-promo-short>Calendario de adviento con premios</span></span>
+            <svg class="hero__promo-chev" aria-hidden="true"><use href="#i-chev-r"/></svg>
+          </a>
+          <p class="eyebrow hero__eyebrow">Estudio de impresión 3D</p>
+          <h1 class="hero__title" id="hero-title">
+            <span class="hero__line">Lo imaginas.</span>
+            <span class="hero__line"><span class="text-grad">Lo imprimimos.</span></span>
+          </h1>
+          <p class="hero__sub">Figuras, llaveros, regalos personalizados y merchandising para empresas. Diseñado a tu medida e impreso pieza a pieza.</p>
+          <div class="cta-row hero__ctas">
+            <a class="btn btn--light btn--lg" data-wa="Hola Obeket 👋 Me gustaría pedir un presupuesto." href="https://wa.me/34611531541">Pide tu presupuesto</a>
+            <a class="link-arrow" href="#productos">Ver productos</a>
+          </div>
+          <p class="hero__badge">
+            <span class="ams-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            Impreso en Bambu Lab P1S con AMS · hasta 4 colores por pieza
+          </p>
+        </div>
+        <figure class="hero__media">
+          <div class="hero__glow" aria-hidden="true"></div>
+          <img src="assets/img/hero-figura.webp" width="591" height="987" fetchpriority="high" decoding="async"
+               alt="Figura impresa en 3D de un chico con antenas tocando la guitarra, hecha por Obeket">
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===================== QUÉ ES OBEKET ===================== -->
+    <section class="manifesto s-light" id="manifiesto" data-nav="light" data-view="inicio" aria-labelledby="manifesto-title">
+      <div class="container">
+        <h2 class="eyebrow" id="manifesto-title">Qué es Obeket</h2>
+        <p class="manifesto__text" data-words>Obeket es un estudio de impresión 3D. Convertimos ideas en objetos que se pueden tocar: un llavero con tu nombre, la figura de tu personaje favorito, un recuerdo para un día especial o el merchandising de tu empresa. Cada pieza se diseña a medida, se imprime con precisión y se revisa a mano antes de llegar a ti.</p>
+        <ul class="values">
+          <li class="value" data-reveal>
+            <svg class="value__icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <h3 class="value__k">A medida</h3>
+            <p class="value__t">Tu idea, tu diseño y tus colores. Nada de catálogos cerrados.</p>
+          </li>
+          <li class="value" data-reveal style="--d:.08s">
+            <svg class="value__icon" aria-hidden="true"><use href="#i-layers"/></svg>
+            <h3 class="value__k">Multicolor</h3>
+            <p class="value__t">Hasta 4 colores en una sola impresión, con un acabado limpio.</p>
+          </li>
+          <li class="value" data-reveal style="--d:.16s">
+            <svg class="value__icon" aria-hidden="true"><use href="#i-cube"/></svg>
+            <h3 class="value__k">Una pieza o una serie</h3>
+            <p class="value__t">Desde un regalo único hasta pedidos al por mayor para empresas.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================== SERVICIOS ===================== -->
+    <section class="services s-gray section" id="servicios" data-nav="light" data-view="servicios" aria-labelledby="services-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow">Servicios</p>
+          <h2 class="section-title" id="services-title">Si se puede imaginar,<br>se puede imprimir.</h2>
+          <p class="section-lead">Diseñamos e imprimimos en 3D todo tipo de piezas, para particulares y para empresas. Estas son algunas de las cosas que hacemos.</p>
+        </header>
+
+        <div class="bento">
+          <article class="tile tile--wide tile--figure" data-reveal>
+            <div class="tile__body">
+              <p class="tile__eyebrow">Figuras y muñecos</p>
+              <h3 class="tile__title">Personajes con mucha personalidad.</h3>
+              <p class="tile__text">Figuras a medida a partir de una idea, un dibujo o una foto. Multicolor y con detalles finos.</p>
+            </div>
+            <div class="tile__media" aria-hidden="true">
+              <img src="assets/img/hero-figura.webp" width="591" height="987" alt="" loading="lazy" decoding="async">
+            </div>
+            <button class="tile__hit" type="button" data-modal="m-figuras" aria-label="Más información sobre figuras y muñecos">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </article>
+
+          <article class="tile tile--keys" data-reveal style="--d:.06s">
+            <div class="tile__body">
+              <p class="tile__eyebrow">Llaveros personalizados</p>
+              <h3 class="tile__title">Tu nombre, tu logo, tu estilo.</h3>
+              <p class="tile__text">Con relieve y hasta 4 colores. Diséñalo tú y míralo al momento.</p>
+            </div>
+            <svg class="tile__key" viewBox="0 0 400 330" aria-hidden="true">
+              <defs>
+                <linearGradient id="tk-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f7f7"/><stop offset=".35" stop-color="#9fa3a8"/><stop offset=".6" stop-color="#eef0f2"/><stop offset="1" stop-color="#7b8086"/></linearGradient>
+                <mask id="tk-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="330"><rect width="400" height="330" fill="#fff"/><circle cx="200" cy="96" r="9" fill="#000"/></mask>
+              </defs>
+              <g transform="translate(200 40)"><circle r="50" fill="none" stroke="#6e7378" stroke-width="10"/><circle r="50" fill="none" stroke="url(#tk-metal)" stroke-width="7"/></g>
+              <g transform="translate(0 9)"><path mask="url(#tk-hole)" fill="#3a3a3c" d="M86 110H314A36 36 0 0 1 350 146V214A36 36 0 0 1 314 250H86A36 36 0 0 1 50 214V146A36 36 0 0 1 86 110ZM222 96A22 22 0 1 1 178 96A22 22 0 1 1 222 96Z"/></g>
+              <path mask="url(#tk-hole)" fill="#1d1d1f" d="M86 110H314A36 36 0 0 1 350 146V214A36 36 0 0 1 314 250H86A36 36 0 0 1 50 214V146A36 36 0 0 1 86 110ZM222 96A22 22 0 1 1 178 96A22 22 0 1 1 222 96Z"/>
+              <text x="200" y="182" dy=".35em" text-anchor="middle" fill="#8e8e93" font-size="62" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" transform="translate(0 3)">OBEKET</text>
+              <text x="200" y="182" dy=".35em" text-anchor="middle" fill="#f5f5f7" font-size="62" font-weight="800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif">OBEKET</text>
+            </svg>
+            <a class="tile__link link-arrow" href="#crea">Crear el mío</a>
+          </article>
+
+          <article class="tile" data-reveal>
+            <svg class="tile__icon" aria-hidden="true"><use href="#i-gift"/></svg>
+            <div class="tile__body">
+              <p class="tile__eyebrow">Regalos y eventos</p>
+              <h3 class="tile__title">Detalles que se recuerdan.</h3>
+              <p class="tile__text">Bolas de Navidad con nombre, recuerdos de bautizo, comunión o boda y regalos para cualquier ocasión.</p>
+            </div>
+            <ul class="tags"><li>Navidad</li><li>Bautizos</li><li>Bodas</li><li>Cumpleaños</li></ul>
+            <button class="tile__hit" type="button" data-modal="m-regalos" aria-label="Más información sobre regalos y eventos">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </article>
+
+          <article class="tile tile--wide tile--dark tile--biz" data-reveal style="--d:.06s">
+            <div class="tile__body">
+              <p class="tile__eyebrow">Para empresas</p>
+              <h3 class="tile__title">Tu marca, en objetos de verdad.</h3>
+              <p class="tile__text">Merchandising con tu logo: llaveros, imanes, soportes, posavasos, trofeos y mucho más. Venta al por mayor.</p>
+              <a class="link-arrow tile__link" href="#empresas">Obeket para empresas</a>
+            </div>
+            <div class="tile__strip" aria-hidden="true">
+              <img src="assets/img/emp-llaveros.webp" width="640" height="480" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/emp-imanes.webp" width="600" height="450" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/emp-posavasos.webp" width="640" height="480" alt="" loading="lazy" decoding="async">
+            </div>
+          </article>
+
+          <article class="tile" data-reveal>
+            <svg class="tile__icon" aria-hidden="true"><use href="#i-pencil"/></svg>
+            <div class="tile__body">
+              <p class="tile__eyebrow">Diseño 3D</p>
+              <h3 class="tile__title">¿Solo tienes una idea?</h3>
+              <p class="tile__text">La modelamos en 3D desde cero. Y si ya tienes el archivo, lo imprimimos tal cual.</p>
+            </div>
+            <ul class="tags"><li>STL</li><li>3MF</li><li>OBJ</li><li>STEP</li></ul>
+            <button class="tile__hit" type="button" data-modal="m-diseno" aria-label="Más información sobre diseño 3D">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </article>
+
+          <article class="tile" data-reveal style="--d:.06s">
+            <svg class="tile__icon" aria-hidden="true"><use href="#i-tool"/></svg>
+            <div class="tile__body">
+              <p class="tile__eyebrow">Piezas funcionales</p>
+              <h3 class="tile__title">Lo práctico, también.</h3>
+              <p class="tile__text">Repuestos, soportes, organizadores, adaptadores y prototipos en materiales resistentes.</p>
+            </div>
+            <ul class="tags"><li>Repuestos</li><li>Soportes</li><li>Prototipos</li></ul>
+            <button class="tile__hit" type="button" data-modal="m-funcional" aria-label="Más información sobre piezas funcionales">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </article>
+
+          <article class="tile tile--cta" data-reveal style="--d:.12s">
+            <div class="tile__body">
+              <p class="tile__eyebrow">Y mucho más</p>
+              <h3 class="tile__title">¿Tienes otra idea?</h3>
+              <p class="tile__text">Cuéntanosla. Si se puede imprimir, la hacemos realidad.</p>
+            </div>
+            <a class="btn btn--dark tile__btn" data-wa="Hola Obeket 👋 Tengo una idea y me gustaría saber si la podéis imprimir." href="https://wa.me/34611531541">
+              <svg aria-hidden="true"><use href="#i-wa"/></svg>Escríbenos
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== GALERÍA ===================== -->
+    <section class="gallery s-light section" id="galeria" data-nav="light" data-view="inicio" aria-labelledby="gallery-title">
+      <div class="container">
+        <header class="section-head section-head--row" data-reveal>
+          <h2 class="section-title" id="gallery-title">Hecho en Obeket.</h2>
+          <p class="section-lead">Trabajos reales, recién salidos del taller.</p>
+        </header>
+      </div>
+      <div class="hl" data-highlights role="region" aria-roledescription="carrusel" aria-label="Galería de trabajos" tabindex="0">
+        <div class="hl__viewport">
+          <ul class="hl__track">
+            <li class="hl__slide is-active" id="hl-1">
+              <div class="hl__card">
+                <div class="hl__caption">
+                  <h3>Tres colores.<br>Una sola impresión.</h3>
+                  <p>Bolas de Navidad con el nombre de cada mascota, recién salidas de la impresora.</p>
+                </div>
+                <div class="hl__media">
+                  <img src="assets/img/gal-multicolor.webp" srcset="assets/img/gal-multicolor-700.webp 700w, assets/img/gal-multicolor.webp 1200w" sizes="(max-width: 734px) 88vw, 640px" width="1200" height="1200" loading="lazy" decoding="async"
+                       alt="Tres bolas de Navidad blancas, rojas y verdes con huella y los nombres Blue, Mia y Canela sobre la cama de la impresora">
+                </div>
+              </div>
+            </li>
+            <li class="hl__slide" id="hl-2">
+              <div class="hl__card">
+                <div class="hl__caption">
+                  <h3>Un nombre.<br>Mil estilos.</h3>
+                  <p>Caladas, con montañas, lazos o renos. En el color que quieras.</p>
+                </div>
+                <div class="hl__media">
+                  <img src="assets/img/gal-nombres.webp" srcset="assets/img/gal-nombres-700.webp 700w, assets/img/gal-nombres.webp 900w" sizes="(max-width: 734px) 88vw, 640px" width="900" height="900" loading="lazy" decoding="async"
+                       alt="Bolas de Navidad caladas de colores con nombres personalizados sobre una mesa">
+                </div>
+              </div>
+            </li>
+            <li class="hl__slide" id="hl-3">
+              <div class="hl__card">
+                <div class="hl__caption">
+                  <h3>Personajes con<br>mucha personalidad.</h3>
+                  <p>Figuras multicolor creadas a partir de una idea, un dibujo o una foto.</p>
+                </div>
+                <div class="hl__media">
+                  <img src="assets/img/gal-figura.webp" srcset="assets/img/gal-figura-700.webp 700w, assets/img/gal-figura.webp 1200w" sizes="(max-width: 734px) 88vw, 640px" width="1200" height="1200" loading="lazy" decoding="async"
+                       alt="Figura multicolor del guitarrista sobre un fondo de estudio">
+                </div>
+              </div>
+            </li>
+            <li class="hl__slide" id="hl-4">
+              <div class="hl__card">
+                <div class="hl__caption">
+                  <h3>Tu escudo.<br>En tus manos.</h3>
+                  <p>Medallas y llaveros para clubs, asociaciones y empresas.</p>
+                </div>
+                <div class="hl__media">
+                  <img src="assets/img/gal-club.webp" srcset="assets/img/gal-club-700.webp 700w, assets/img/gal-club.webp 1000w" sizes="(max-width: 734px) 88vw, 640px" width="1000" height="1000" loading="lazy" decoding="async"
+                       alt="Medalla naranja impresa en 3D con el escudo de un radioclub">
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <div class="hl__controls">
+          <div class="hl__dots" role="tablist" aria-label="Elegir diapositiva">
+            <button class="hl__dot is-active" type="button" role="tab" aria-selected="true" aria-controls="hl-1" aria-label="Diapositiva 1 de 4"><span class="hl__bar"><span class="hl__fill"></span></span></button>
+            <button class="hl__dot" type="button" role="tab" aria-selected="false" aria-controls="hl-2" aria-label="Diapositiva 2 de 4"><span class="hl__bar"><span class="hl__fill"></span></span></button>
+            <button class="hl__dot" type="button" role="tab" aria-selected="false" aria-controls="hl-3" aria-label="Diapositiva 3 de 4"><span class="hl__bar"><span class="hl__fill"></span></span></button>
+            <button class="hl__dot" type="button" role="tab" aria-selected="false" aria-controls="hl-4" aria-label="Diapositiva 4 de 4"><span class="hl__bar"><span class="hl__fill"></span></span></button>
+          </div>
+          <button class="hl__play" type="button" data-state="pause" aria-label="Pausar galería">
+            <svg class="i-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+            <svg class="i-play" aria-hidden="true"><use href="#i-play"/></svg>
+            <svg class="i-replay" aria-hidden="true"><use href="#i-replay"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PRODUCTOS ===================== -->
+    <section class="products s-gray section" id="productos" data-nav="light" data-view="productos" aria-labelledby="products-title">
+      <div data-scroller>
+        <div class="container">
+          <header class="section-head" data-reveal>
+            <h2 class="section-title" id="products-title">Explora los productos.</h2>
+            <p class="section-lead">Algunos de nuestros trabajos. Todos se pueden personalizar a tu gusto.</p>
+          </header>
+          <div class="chips" role="group" aria-label="Filtrar productos">
+            <button class="chip" type="button" data-filter="todos" aria-pressed="true">Todos</button>
+            <button class="chip" type="button" data-filter="figuras" aria-pressed="false">Figuras</button>
+            <button class="chip" type="button" data-filter="navidad" aria-pressed="false">Navidad</button>
+            <button class="chip" type="button" data-filter="llaveros" aria-pressed="false">Llaveros</button>
+            <button class="chip" type="button" data-filter="eventos" aria-pressed="false">Eventos</button>
+            <button class="chip" type="button" data-filter="empresas" aria-pressed="false">Empresas</button>
+          </div>
+        </div>
+
+        <ul class="scroller__track" aria-label="Productos">
+          <li class="pcard" data-cat="figuras">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Figuras</p>
+              <h3 class="pcard__title">Figuras multicolor a medida.</h3>
+            </div>
+            <div class="pcard__media">
+              <img src="assets/img/hero-figura.webp" width="591" height="987" loading="lazy" decoding="async" alt="Figura multicolor impresa en 3D de un chico tocando la guitarra">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-figuras" aria-label="Ver más: figuras multicolor a medida">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard pcard--dark" data-cat="figuras">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Esculturas</p>
+              <h3 class="pcard__title">Esculturas con peana.</h3>
+            </div>
+            <div class="pcard__media">
+              <img src="assets/img/prod-escultura.webp" width="830" height="1111" loading="lazy" decoding="async" alt="Escultura blanca de un perro saltando sobre una peana redonda">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-esculturas" aria-label="Ver más: esculturas con peana">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard pcard--dark" data-cat="eventos">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Bautizos y comuniones</p>
+              <h3 class="pcard__title">Recuerdos para días especiales.</h3>
+            </div>
+            <div class="pcard__media">
+              <img src="assets/img/prod-bautizo.webp" width="744" height="910" loading="lazy" decoding="async" alt="Escena blanca del bautismo de Jesús impresa en 3D con mucho detalle">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-eventos" aria-label="Ver más: recuerdos para días especiales">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard" data-cat="navidad">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Navidad · Mascotas</p>
+              <h3 class="pcard__title">La bola de Navidad de tu mascota.</h3>
+            </div>
+            <div class="pcard__media pcard__media--center">
+              <img src="assets/img/prod-bola-mascota.webp" width="647" height="1100" loading="lazy" decoding="async" alt="Render 3D de la bola de Navidad para mascotas: huella verde, copos de nieve y el nombre Blue en un hueso">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-bola-mascota" aria-label="Ver más: bola de Navidad para mascotas">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard" data-cat="navidad">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Navidad</p>
+              <h3 class="pcard__title">Bolas caladas con nombre.</h3>
+            </div>
+            <div class="pcard__media pcard__media--center">
+              <img src="assets/img/prod-bola-nombre.webp" width="760" height="1100" loading="lazy" decoding="async" alt="Render 3D de la bola de Navidad calada naranja con montañas, pinos y el nombre Toñi">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-bola-nombre" aria-label="Ver más: bolas de Navidad caladas con nombre">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard" data-cat="llaveros">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Llaveros</p>
+              <h3 class="pcard__title">Llaveros con tu diseño.</h3>
+            </div>
+            <div class="pcard__media pcard__media--center">
+              <img src="assets/img/prod-llavero.webp" width="1006" height="1100" loading="lazy" decoding="async" alt="Render 3D del llavero verde, negro y blanco Kate Full Gas con anilla metálica">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-llaveros" aria-label="Ver más: llaveros personalizados">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard pcard--merch" data-cat="empresas">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">Empresas</p>
+              <h3 class="pcard__title">Merchandising con tu logo.</h3>
+            </div>
+            <div class="pcard__media pcard__media--cover">
+              <img src="assets/img/prod-merch.webp" width="820" height="1024" loading="lazy" decoding="async" alt="Simulación de llaveros, marcapáginas y soportes de móvil con el logotipo de Obeket">
+            </div>
+            <button class="pcard__hit" type="button" data-modal="m-empresas" aria-label="Ver más: merchandising con tu logo">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+          <li class="pcard pcard--dark pcard--any" data-cat="*">
+            <div class="pcard__text">
+              <p class="pcard__eyebrow">A medida</p>
+              <h3 class="pcard__title">Y todo lo que imagines.</h3>
+            </div>
+            <ul class="pcard__list" aria-label="Ejemplos">
+              <li>Repuestos</li><li>Soportes</li><li>Organizadores</li><li>Macetas</li><li>Cosplay</li><li>Prototipos</li><li>Toppers de tarta</li><li>Maquetas</li>
+            </ul>
+            <button class="pcard__hit" type="button" data-modal="m-funcional" aria-label="Ver más: piezas a medida">
+              <span class="plus"><svg aria-hidden="true"><use href="#i-plus"/></svg></span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="paddles">
+          <button class="paddle" type="button" data-dir="prev" aria-label="Productos anteriores"><svg aria-hidden="true"><use href="#i-chev-l"/></svg></button>
+          <button class="paddle" type="button" data-dir="next" aria-label="Más productos"><svg aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CONFIGURADOR ===================== -->
+    <section class="configurator s-light section" id="crea" data-nav="light" data-view="crea" aria-labelledby="cfg-title">
+      <div class="container">
+        <header class="section-head section-head--center" data-reveal>
+          <p class="eyebrow eyebrow--grad">Crea tu llavero</p>
+          <h2 class="section-title" id="cfg-title">Diséñalo a tu gusto.<br>Míralo antes de pedirlo.</h2>
+          <p class="section-lead">Elige la forma, escribe tu texto y combina colores. Cuando te guste, envíanoslo por WhatsApp y te confirmamos precio y plazo.</p>
+          <button class="cfg-new" type="button" data-printer><span class="cfg-new__tag">Nuevo</span><span class="cfg-new__long">Escribe tu nombre y míralo imprimirse</span><span class="cfg-new__short">Mira tu nombre imprimirse</span><svg aria-hidden="true"><use href="#i-chev-r"/></svg></button>
+        </header>
+
+        <div class="cfg" id="cfg">
+          <div class="cfg__stage" id="imprime" data-reveal>
+            <button class="cfg__print" type="button" data-printer><svg aria-hidden="true"><use href="#i-play"/></svg><span class="cfg__print-long">Míralo imprimirse</span><span class="cfg__print-short">Imprímelo</span></button>
+            <div class="cfg__float">
+              <div class="cfg__tilt">
+                <svg id="kc" viewBox="0 0 400 420" role="img" aria-label="Vista previa del llavero">
+                  <defs>
+                    <linearGradient id="kc-metal" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#f7f7f7"/><stop offset=".35" stop-color="#9fa3a8"/><stop offset=".55" stop-color="#eef0f2"/><stop offset=".8" stop-color="#7b8086"/><stop offset="1" stop-color="#d9dcdf"/>
+                    </linearGradient>
+                    <linearGradient id="kc-gloss" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".1"/>
+                    </linearGradient>
+                    <linearGradient id="kc-gold" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#f3e3a1"/><stop offset=".45" stop-color="#c9a23a"/><stop offset=".7" stop-color="#8f6b17"/><stop offset="1" stop-color="#e9d48c"/>
+                    </linearGradient>
+                    <mask id="kc-hole" maskUnits="userSpaceOnUse" x="-100" y="-100" width="600" height="620">
+                      <rect x="-100" y="-100" width="600" height="620" fill="#fff"/>
+                      <g id="kc-holes" fill="#000"></g>
+                    </mask>
+                    <clipPath id="kc-clip"><path id="kc-clip-path" d="M0 0"/></clipPath>
+                    <filter id="kc-blur" x="-30%" y="-300%" width="160%" height="700%"><feGaussianBlur stdDeviation="7"/></filter>
+                  </defs>
+                  <ellipse id="kc-shadow" cx="200" cy="318" rx="150" ry="11" fill="#000" opacity=".18" filter="url(#kc-blur)"/>
+                  <g id="kc-rings"></g>
+                  <g transform="translate(0 9)"><g id="kc-ext" mask="url(#kc-hole)"></g></g>
+                  <g id="kc-top" mask="url(#kc-hole)"></g>
+                  <g id="kc-deco" mask="url(#kc-hole)"></g>
+                  <g id="kc-type">
+                    <text id="kc-text-sh" x="200" y="222" dy=".35em" text-anchor="middle" transform="translate(0 3)">OBEKET</text>
+                    <text id="kc-text" x="200" y="222" dy=".35em" text-anchor="middle">OBEKET</text>
+                    <text id="kc-text2-sh" x="279" y="230" dy=".35em" text-anchor="middle" transform="translate(0 3)" style="display:none"></text>
+                    <text id="kc-text2" x="279" y="230" dy=".35em" text-anchor="middle" style="display:none"></text>
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <p class="cfg__note">Vista previa orientativa. El acabado real puede variar ligeramente.</p>
+          </div>
+
+          <form class="cfg__panel" id="cfgForm" novalidate>
+            <fieldset class="opt">
+              <legend class="opt__head">Forma <span class="opt__val" data-label="shape">Placa</span></legend>
+              <div class="choices choices--shapes">
+                <label class="choice"><input type="radio" name="shape" value="placa" checked><span><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="12" width="30" height="18" rx="5"/><circle cx="20" cy="9" r="3"/></svg>Placa</span></label>
+                <label class="choice"><input type="radio" name="shape" value="circulo"><span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="13"/><circle cx="20" cy="6.5" r="3"/></svg>Círculo</span></label>
+                <label class="choice"><input type="radio" name="shape" value="hueso"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 16a4 4 0 1 1 5-3.6h12A4 4 0 1 1 31 16a4 4 0 1 1-5 7.6H14A4 4 0 1 1 9 16z" transform="translate(0 4)"/></svg>Hueso</span></label>
+                <label class="choice"><input type="radio" name="shape" value="corazon"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 33S6 25 6 15.5A6.5 6.5 0 0 1 20 12a6.5 6.5 0 0 1 14 3.5C34 25 20 33 20 33z"/></svg>Corazón</span></label>
+                <label class="choice"><input type="radio" name="shape" value="nombre"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 27c2.5-7 6.5-11 9-9s-2.5 7-4.5 6 2.5-7 6.5-6 1 6 4 5 2.5-5 5-4 2 5 5.5 3"/><circle cx="8" cy="14.5" r="2.6"/></svg>Nombre</span></label>
+                <label class="choice"><input type="radio" name="shape" value="arco"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 18c0-5 5-8 11-8s11 3 11 8v11a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z"/><circle cx="20" cy="8.5" r="2.6"/></svg>Arco</span></label>
+                <label class="choice"><input type="radio" name="shape" value="cohete"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M29 6c-6 0-11 5-14 11l8 8c6-3 11-8 11-14 0-3-2-5-5-5z"/><path d="M15 17l-5 1-3 4 6 1M23 25l-1 5-4 3-1-6M13 27c-3 0-5 3-5 6 3 0 6-2 6-5"/><circle cx="24" cy="16" r="2.4"/></svg>Cohete</span></label>
+                <label class="choice"><input type="radio" name="shape" value="partido"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M18.5 32.5S6 25 6 16a6.2 6.2 0 0 1 12-2.5l-2 4.5 3 4-1.5 4.5z"/><path d="M21.5 32.5S34 25 34 16a6.2 6.2 0 0 0-12-2.5l2 4.5-3 4 1.5 4.5z"/></svg>Corazones</span></label>
+                <label class="choice"><input type="radio" name="shape" value="medalla"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20.0 10.5A3.4 3.4 0 0 1 26.0 12.1A3.4 3.4 0 0 1 30.4 16.5A3.4 3.4 0 0 1 32.0 22.5A3.4 3.4 0 0 1 30.4 28.5A3.4 3.4 0 0 1 26.0 32.9A3.4 3.4 0 0 1 20.0 34.5A3.4 3.4 0 0 1 14.0 32.9A3.4 3.4 0 0 1 9.6 28.5A3.4 3.4 0 0 1 8.0 22.5A3.4 3.4 0 0 1 9.6 16.5A3.4 3.4 0 0 1 14.0 12.1A3.4 3.4 0 0 1 20.0 10.5Z"/><circle cx="20" cy="22.5" r="5.5"/></svg>Medalla</span></label>
+                <label class="choice"><input type="radio" name="shape" value="recuerdo"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 33V20a11 11 0 0 1 22 0v13z"/><circle cx="20" cy="8.5" r="2.6"/><path d="M15.5 27c-2-3-2-6 0-9M24.5 27c2-3 2-6 0-9"/></svg>Recuerdo</span></label>
+                <label class="choice"><input type="radio" name="shape" value="dorsal"><span><svg viewBox="0 0 40 40" aria-hidden="true"><text x="20" y="27.5" text-anchor="middle" font-size="19" font-weight="900" font-style="italic">27</text></svg>Dorsal</span></label>
+                <label class="choice"><input type="radio" name="shape" value="camara"><span><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 14h6l2.5-3.5h7L26 14h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3z"/><circle cx="20" cy="22.5" r="5.5"/></svg>Cámara</span></label>
+                <label class="choice"><input type="radio" name="shape" value="globo"><span><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="17" r="10.5"/><path d="M12.5 25h15l2.5 7.5h-20z"/></svg>Bola de nieve</span></label>
+              </div>
+            </fieldset>
+
+            <div class="opt">
+              <div class="opt__head"><label for="kcText">Tu texto</label> <span class="opt__val" id="kcCount" aria-live="polite">6/12</span></div>
+              <input class="input" id="kcText" type="text" maxlength="12" value="OBEKET" placeholder="Escribe un nombre" autocomplete="off" spellcheck="false">
+            </div>
+
+            <fieldset class="opt">
+              <legend class="opt__head">Tipografía <span class="opt__val" data-label="font">Moderna</span></legend>
+              <div class="choices choices--3">
+                <label class="choice"><input type="radio" name="font" value="moderna" checked><span><b class="ff ff--moderna">Aa</b>Moderna</span></label>
+                <label class="choice"><input type="radio" name="font" value="clasica"><span><b class="ff ff--clasica">Aa</b>Clásica</span></label>
+                <label class="choice"><input type="radio" name="font" value="manuscrita"><span><b class="ff ff--manuscrita">Aa</b>Manuscrita</span></label>
+              </div>
+            </fieldset>
+
+            <fieldset class="opt">
+              <legend class="opt__head">Color base <span class="opt__val" data-label="base">Negro</span></legend>
+              <div class="swatches" data-swatches="base"></div>
+            </fieldset>
+
+            <fieldset class="opt">
+              <legend class="opt__head">Color del texto <span class="opt__val" data-label="ink">Blanco</span></legend>
+              <div class="swatches" data-swatches="ink"></div>
+            </fieldset>
+
+            <fieldset class="opt">
+              <legend class="opt__head"><span data-label="accent-name">Borde</span> <span class="opt__val" data-label="border">Sin borde</span></legend>
+              <div class="swatches" data-swatches="border"></div>
+            </fieldset>
+
+            <div class="opt opt--row">
+              <label class="opt__head" for="kcQty">Cantidad</label>
+              <div class="qty">
+                <button type="button" data-qty="-1" aria-label="Quitar uno">−</button>
+                <input id="kcQty" type="number" inputmode="numeric" min="1" max="999" value="1">
+                <button type="button" data-qty="1" aria-label="Añadir uno">+</button>
+              </div>
+            </div>
+
+            <div class="cfg__submit">
+              <button class="btn btn--dark btn--lg btn--block" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir este llavero por WhatsApp</button>
+              <p class="cfg__hint">Te confirmamos precio y plazo antes de imprimir. Sin compromiso.</p>
+            </div>
+          </form>
+        </div>
+
+        <div class="ideas" data-reveal>
+          <h3 class="ideas__title">¿Buscas inspiración?</h3>
+          <p class="ideas__lead">Toca una idea y pruébala en tu llavero.</p>
+          <ul class="ideas__grid">
+            <li><button class="idea" type="button" data-preset="nombres"><span class="idea__img"><img src="assets/img/idea-nombres.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Nombres</button></li>
+            <li><button class="idea" type="button" data-preset="empresas"><span class="idea__img"><img src="assets/img/idea-empresas.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Empresas</button></li>
+            <li><button class="idea" type="button" data-preset="ninos"><span class="idea__img"><img src="assets/img/idea-ninos.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Niños</button></li>
+            <li><button class="idea" type="button" data-preset="parejas"><span class="idea__img"><img src="assets/img/idea-parejas.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Parejas</button></li>
+            <li><button class="idea" type="button" data-preset="mascotas"><span class="idea__img"><img src="assets/img/idea-mascotas.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Mascotas</button></li>
+            <li><button class="idea" type="button" data-preset="eventos"><span class="idea__img"><img src="assets/img/idea-eventos.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Eventos</button></li>
+            <li><button class="idea" type="button" data-preset="deporte"><span class="idea__img"><img src="assets/img/idea-deporte.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Deporte</button></li>
+            <li><button class="idea" type="button" data-preset="aficiones"><span class="idea__img"><img src="assets/img/idea-aficiones.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Aficiones</button></li>
+            <li><button class="idea" type="button" data-preset="navidad"><span class="idea__img"><img src="assets/img/idea-navidad.webp" width="464" height="464" alt="" loading="lazy" decoding="async"></span>Navidad</button></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CALENDARIO DE ADVIENTO =====================
+         Solo en Navidad. Está oculto hasta poner ADVENT_LIVE = true en main.js
+         (vista previa fuera de obeket.com: ?adviento=1, y &fecha=2026-12-07 para probar un día). -->
+    <section class="advent s-dark section" id="adviento" data-nav="dark" data-view="adviento" aria-labelledby="adv-title" data-advent hidden>
+      <div class="container">
+        <header class="section-head section-head--center" data-reveal>
+          <p class="eyebrow eyebrow--grad">Calendario de adviento</p>
+          <h2 class="section-title" id="adv-title">Una ventana cada día<br>hasta Navidad.</h2>
+          <p class="section-lead">Entra cada día, abre la ventana de hoy y suma estrellas. Hay premios, diseños exclusivos y puertas doradas.</p>
+          <p class="adv-status" data-adv-status></p>
+        </header>
+
+        <ol class="adv-steps" data-reveal>
+          <li><span class="adv-steps__n">1</span><div><h3>Abre la de hoy</h3><p>Cada ventana solo se abre su día.</p></div></li>
+          <li><span class="adv-steps__n">2</span><div><h3>Suma estrellas</h3><p>Una por ventana, dos en las de juego. Algunas traen premio.</p></div></li>
+          <li><span class="adv-steps__n">3</span><div><h3>No te la pierdas</h3><p>Pasado el día se cierra y verás lo que había.</p></div></li>
+        </ol>
+
+        <div class="adv-main">
+          <div class="adv-house" data-adv-house data-reveal>
+            <svg class="adv-house__art" viewBox="0 0 600 800" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="adv-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8323b"/><stop offset="1" stop-color="#8c1d28"/></linearGradient>
+                <linearGradient id="adv-roof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22332c"/><stop offset=".5" stop-color="#33493f"/><stop offset="1" stop-color="#22332c"/></linearGradient>
+                <pattern id="adv-planks" width="22" height="12" patternUnits="userSpaceOnUse"><path d="M0 0V12" stroke="#000" stroke-opacity=".13" stroke-width="2"/></pattern>
+                <radialGradient id="adv-halo"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".3"/><stop offset=".6" stop-color="#ffcf7a" stop-opacity=".08"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+                <radialGradient id="adv-puff"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+                <linearGradient id="adv-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f2"/><stop offset=".55" stop-color="#f1efe9"/><stop offset="1" stop-color="#d3dbe5"/></linearGradient>
+                <radialGradient id="adv-drop"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+              </defs>
+              <ellipse cx="300" cy="460" rx="340" ry="340" fill="url(#adv-halo)"/>
+              <g class="adv-smoke" fill="url(#adv-puff)"><circle cx="424" cy="146" r="17"/><circle cx="424" cy="146" r="17"/><circle cx="424" cy="146" r="17"/></g>
+              <rect x="400" y="150" width="48" height="110" fill="#7c3a2c"/>
+              <path d="M400 172H448M400 194H448M400 216H448M424 150V172M412 172V194M436 172V194M424 194V216M412 216V238M436 216V238" stroke="#5e2a1f" stroke-width="2"/>
+              <path d="M394 154C396 142 408 138 424 138C440 138 452 142 454 154C450 160 442 156 434 160C426 164 418 158 410 162C402 164 396 160 394 154Z" fill="#fbf8f2"/>
+              <path d="M80 728V362L300 150L520 362V728Z" fill="url(#adv-wall)"/>
+              <path d="M80 728V362L300 150L520 362V728Z" fill="url(#adv-planks)"/>
+              <rect x="80" y="362" width="12" height="366" fill="#f3ead8"/>
+              <rect x="508" y="362" width="12" height="366" fill="#f3ead8"/>
+              <path d="M88 367H512" stroke="#f3ead8" stroke-width="6"/>
+              <rect x="74" y="714" width="452" height="18" rx="3" fill="#e2d9cb"/>
+              <path d="M40 376L300 104L560 376H530L300 136L70 376Z" fill="url(#adv-roof)"/>
+              <path d="M44 371L300 100L556 371" fill="none" stroke="#fbf8f2" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+              <g fill="#fbf8f2"><circle cx="82" cy="326" r="9"/><circle cx="134" cy="272" r="10"/><circle cx="185" cy="218" r="8"/><circle cx="236" cy="164" r="9"/><circle cx="518" cy="326" r="9"/><circle cx="466" cy="272" r="10"/><circle cx="415" cy="218" r="8"/><circle cx="364" cy="164" r="9"/></g>
+              <ellipse cx="300" cy="792" rx="320" ry="7" fill="url(#adv-drop)"/>
+              <path d="M-44 768C-44 748 -16 736 30 730C130 718 214 720 300 714C390 708 474 718 570 726C616 730 644 746 644 768C644 784 560 794 300 794C40 794 -44 784 -44 768Z" fill="url(#adv-snow)"/>
+              <ellipse cx="300" cy="732" rx="236" ry="9" fill="#000" opacity=".1"/>
+              <rect x="246" y="726" width="108" height="10" rx="3" fill="#d6cdbf"/>
+              <g id="adv-trees"></g>
+              <g id="adv-lights"></g>
+            </svg>
+          </div>
+
+          <aside class="adv-side" data-reveal>
+            <div class="adv-stars">
+              <p class="adv-stars__top"><span class="adv-stars__n"><svg aria-hidden="true"><use href="#i-star"/></svg><b data-adv-stars>0</b> estrellas</span><span class="adv-stars__next" data-adv-next></span></p>
+              <div class="adv-stars__bar"><span data-adv-fill></span><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
+              <ul class="adv-goals" data-adv-goals></ul>
+              <p class="adv-stars__note">Se guardan en este móvil u ordenador, sin registrarte. Los premios de estrellas no se suman: canjeas uno, con tu pedido desde 15 €.</p>
+            </div>
+            <details class="adv-rules">
+              <summary>Normas del calendario</summary>
+              <ul>
+                <li>Cada ventana solo se puede abrir su día (hora de España). Pasado el día se cierra y verás lo que había.</li>
+                <li>Tus ventanas y estrellas se guardan en este móvil u ordenador. Si cambias de dispositivo o borras los datos del navegador, empiezas de cero.</li>
+                <li>Los premios se reclaman el mismo día por WhatsApp con tu código y se canjean con un pedido desde 15 €: un premio por cada 15 € de compra, hasta el 6 de enero. Uno por persona.</li>
+                <li>Los regalos van dentro de tu pedido y no se envían por separado. El envío se cobra como siempre.</li>
+                <li>Los premios de estrellas no se suman: eliges uno del nivel que alcances (5, 10 o 15). Con 20 o más entras en el gran sorteo.</li>
+                <li>Las puertas doradas son para los 3 primeros que lo pidan. Los sorteos de los días 22 y 24 se anuncian en nuestras historias de Instagram.</li>
+                <li>Los diseños exclusivos solo se pueden pedir el día de su ventana.</li>
+                <li>En el rasca y gana, el descuento se aplica a los productos, no al envío.</li>
+              </ul>
+            </details>
+          </aside>
+        </div>
+        <p class="adv-toast" data-adv-toast role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ===================== EMPRESAS ===================== -->
+    <section class="business s-gray section" id="empresas" data-nav="light" data-view="empresas" aria-labelledby="biz-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow">Obeket para empresas</p>
+          <h2 class="section-title" id="biz-title">Tu marca, en objetos<br>que la gente usa cada día.</h2>
+          <p class="section-lead">Fabricamos merchandising y regalos corporativos con tu logo, tus colores y tu estilo. Para tiendas, eventos, ferias, clubs, equipos y asociaciones. Venta al por mayor.</p>
+          <div class="cta-row">
+            <a class="btn btn--dark" href="#presupuesto-empresa">Solicitar presupuesto</a>
+            <a class="link-arrow" data-wa="Hola Obeket 👋 Os escribo de parte de una empresa: me interesa merchandising personalizado con nuestro logo." href="https://wa.me/34611531541">Hablar por WhatsApp</a>
+          </div>
+        </header>
+
+        <figure class="biz-hero" data-reveal>
+          <img src="assets/img/emp-coleccion.webp" srcset="assets/img/emp-coleccion-900.webp 900w, assets/img/emp-coleccion.webp 1536w" sizes="(max-width: 1100px) 100vw, 1080px" width="1536" height="1024" loading="lazy" decoding="async"
+               alt="Colección de merchandising en blanco y negro con logotipo: llaveros, marcapáginas, imanes, soportes de móvil y piezas decorativas">
+          <figcaption>Simulación con el logotipo de Obeket. Así puede quedar tu marca.</figcaption>
+        </figure>
+
+        <ul class="features">
+          <li class="feature" data-reveal>
+            <svg class="feature__icon" aria-hidden="true"><use href="#i-layers"/></svg>
+            <h3>Tu logo en 3D</h3>
+            <p>En relieve y con hasta 4 colores, fiel a tu identidad.</p>
+          </li>
+          <li class="feature" data-reveal style="--d:.06s">
+            <svg class="feature__icon" aria-hidden="true"><use href="#i-eye"/></svg>
+            <h3>Vista previa antes de fabricar</h3>
+            <p>Te enviamos el diseño para que lo apruebes antes de producir.</p>
+          </li>
+          <li class="feature" data-reveal style="--d:.12s">
+            <svg class="feature__icon" aria-hidden="true"><use href="#i-price"/></svg>
+            <h3>Precio por volumen</h3>
+            <p>Cuantas más unidades, mejor precio por pieza.</p>
+          </li>
+          <li class="feature" data-reveal style="--d:.18s">
+            <svg class="feature__icon" aria-hidden="true"><use href="#i-sliders"/></svg>
+            <h3>Hecho a tu medida</h3>
+            <p>Forma, tamaño, colores y acabado: tú decides.</p>
+          </li>
+        </ul>
+
+        <div class="biz-ideas" data-tabs>
+          <div class="biz-ideas__head" data-reveal>
+            <h3 class="sub-title">Ideas para tu marca.</h3>
+            <div class="seg" role="tablist" aria-label="Productos para empresas">
+              <span class="seg__indicator" aria-hidden="true"></span>
+              <button class="seg__tab" type="button" role="tab" id="bt-1" aria-controls="bp-1" aria-selected="true">Llaveros</button>
+              <button class="seg__tab" type="button" role="tab" id="bt-2" aria-controls="bp-2" aria-selected="false" tabindex="-1">Soportes de móvil</button>
+              <button class="seg__tab" type="button" role="tab" id="bt-3" aria-controls="bp-3" aria-selected="false" tabindex="-1">Imanes</button>
+              <button class="seg__tab" type="button" role="tab" id="bt-4" aria-controls="bp-4" aria-selected="false" tabindex="-1">Posavasos</button>
+              <button class="seg__tab" type="button" role="tab" id="bt-5" aria-controls="bp-5" aria-selected="false" tabindex="-1">Expositores</button>
+              <button class="seg__tab" type="button" role="tab" id="bt-6" aria-controls="bp-6" aria-selected="false" tabindex="-1">Trofeos</button>
+            </div>
+          </div>
+          <div class="tabpanels">
+            <div class="tabpanel is-active" role="tabpanel" id="bp-1" aria-labelledby="bt-1">
+              <img src="assets/img/emp-llaveros.webp" width="640" height="480" loading="lazy" decoding="async" alt="Llaveros redondos negro y blanco con logotipo">
+              <div><h4>El clásico que nunca falla.</h4><p>Llaveros con tu logo en relieve, a una o varias tintas. Ligeros, resistentes y perfectos para regalar.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> ferias, bienvenida de clientes, inmobiliarias y talleres.</p></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="bp-2" aria-labelledby="bt-2" inert aria-hidden="true">
+              <img src="assets/img/emp-soportes.webp" width="640" height="480" loading="lazy" decoding="async" alt="Soportes de móvil negro y blanco con logotipo">
+              <div><h4>Siempre a la vista.</h4><p>Un soporte de escritorio con tu marca que se queda en la mesa de tus clientes y de tu equipo.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> oficinas, recepciones y regalos corporativos.</p></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="bp-3" aria-labelledby="bt-3" inert aria-hidden="true">
+              <img src="assets/img/emp-imanes.webp" width="600" height="450" loading="lazy" decoding="async" alt="Imanes redondos y cuadrados con logotipo">
+              <div><h4>Pequeños, económicos y eficaces.</h4><p>Imanes y chapas con tu logo para repartir en eventos o incluir en cada pedido.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> eventos, tiendas online y hostelería.</p></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="bp-4" aria-labelledby="bt-4" inert aria-hidden="true">
+              <img src="assets/img/emp-posavasos.webp" width="640" height="480" loading="lazy" decoding="async" alt="Posavasos negros con logotipo blanco en relieve">
+              <div><h4>Tu marca en cada mesa.</h4><p>Posavasos con relieve, en los colores de tu marca.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> bares, restaurantes, cafeterías y packs de regalo.</p></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="bp-5" aria-labelledby="bt-5" inert aria-hidden="true">
+              <img src="assets/img/emp-expositores.webp" width="640" height="480" loading="lazy" decoding="async" alt="Cartel de mostrador negro con logotipo en relieve">
+              <div><h4>Que te vean desde la puerta.</h4><p>Carteles con relieve, displays de mostrador y señalética para tu negocio.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> tiendas, stands y recepciones.</p></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="bp-6" aria-labelledby="bt-6" inert aria-hidden="true">
+              <img src="assets/img/emp-trofeos.webp" width="600" height="450" loading="lazy" decoding="async" alt="Trofeo con el símbolo del logotipo sobre una base blanca">
+              <div><h4>Premios con diseño propio.</h4><p>Trofeos y reconocimientos únicos para torneos, eventos y equipos.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> clubs deportivos, torneos y empresas.</p></div>
+            </div>
+          </div>
+          <p class="biz-ideas__more">Y también marcapáginas, colgantes, medallas, chapas, organizadores de cables, soportes de auriculares…</p>
+        </div>
+
+        <ol class="steps-row">
+          <li data-reveal><span class="steps-row__n">1</span><h3>Envíanos tu logo</h3><p>En SVG, PDF o PNG, junto con tu idea.</p></li>
+          <li data-reveal style="--d:.06s"><span class="steps-row__n">2</span><h3>Propuesta y presupuesto</h3><p>Te mandamos el diseño y el precio por unidad.</p></li>
+          <li data-reveal style="--d:.12s"><span class="steps-row__n">3</span><h3>Aprobación y producción</h3><p>Fabricamos tu pedido cuando das el visto bueno.</p></li>
+          <li data-reveal style="--d:.18s"><span class="steps-row__n">4</span><h3>Entrega</h3><p>Recibes tus piezas listas para repartir.</p></li>
+        </ol>
+
+        <div class="quote" id="presupuesto-empresa" data-reveal>
+          <div class="quote__intro">
+            <h3 class="sub-title">Pide presupuesto para tu empresa.</h3>
+            <p>Cuéntanos qué necesitas y te respondemos con una propuesta. Al enviar, se abrirá WhatsApp con tu mensaje listo.</p>
+            <p class="quote__alt">¿Prefieres email o Instagram? Escríbenos a <a href="mailto:hello.obeket@hotmail.com">hello.obeket@hotmail.com</a> o a <a href="https://www.instagram.com/obeket.co/" target="_blank" rel="noopener">@obeket.co</a>.</p>
+          </div>
+          <form class="form-grid" id="bizForm">
+            <div class="field">
+              <label for="b-nombre">Nombre</label>
+              <input class="input" id="b-nombre" name="nombre" type="text" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="b-empresa">Empresa</label>
+              <input class="input" id="b-empresa" name="empresa" type="text" autocomplete="organization" required>
+            </div>
+            <div class="field">
+              <label for="b-producto">Producto</label>
+              <select class="input" id="b-producto" name="producto" required>
+                <option value="" disabled selected>Elige uno</option>
+                <option>Llaveros</option>
+                <option>Soportes de móvil</option>
+                <option>Imanes o chapas</option>
+                <option>Posavasos</option>
+                <option>Expositores o carteles</option>
+                <option>Trofeos o medallas</option>
+                <option>Marcapáginas</option>
+                <option>Varios productos</option>
+                <option>Otro (lo explico abajo)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="b-cantidad">Cantidad aproximada</label>
+              <select class="input" id="b-cantidad" name="cantidad" required>
+                <option value="" disabled selected>Elige una</option>
+                <option>Menos de 25 unidades</option>
+                <option>25 – 49 unidades</option>
+                <option>50 – 99 unidades</option>
+                <option>100 – 249 unidades</option>
+                <option>250 – 499 unidades</option>
+                <option>500 unidades o más</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="b-fecha">Fecha deseada <span class="field__opt">(opcional)</span></label>
+              <input class="input" id="b-fecha" name="fecha" type="date">
+            </div>
+            <div class="field">
+              <label for="b-logo">¿Tienes logo?</label>
+              <select class="input" id="b-logo" name="logo" required>
+                <option>Sí, en vector (SVG, PDF, AI)</option>
+                <option>Sí, en imagen (PNG, JPG)</option>
+                <option>No, necesito diseño</option>
+              </select>
+            </div>
+            <div class="field field--full">
+              <label for="b-mensaje">Detalles <span class="field__opt">(opcional)</span></label>
+              <textarea class="input" id="b-mensaje" name="mensaje" rows="3" placeholder="Colores, tamaño, para qué evento es…"></textarea>
+            </div>
+            <div class="field field--full">
+              <button class="btn btn--dark btn--lg" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Enviar por WhatsApp</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== EL TALLER ===================== -->
+    <section class="workshop s-dark section" id="taller" data-nav="dark" data-view="taller" aria-labelledby="ws-title">
+      <div class="container">
+        <header class="section-head section-head--center" data-reveal>
+          <p class="eyebrow eyebrow--grad">El taller</p>
+          <h2 class="section-title" id="ws-title">Bambu Lab P1S con AMS.<br>Precisión en cada capa.</h2>
+          <p class="section-lead">Trabajamos con una impresora 3D cerrada de alta velocidad y el sistema AMS, que cambia de filamento automáticamente para crear piezas de hasta cuatro colores en una sola impresión.</p>
+        </header>
+
+        <div class="ws-grid">
+          <figure class="ws-media" data-reveal>
+            <div class="ws-media__frame">
+              <img src="assets/img/taller-p1s.webp" srcset="assets/img/taller-p1s-600.webp 600w, assets/img/taller-p1s.webp 900w" sizes="(max-width: 834px) 100vw, 460px" width="900" height="1200" loading="lazy" decoding="async"
+                   alt="Cuatro bolas de Navidad caladas con nombres, recién impresas en la cama de la Bambu Lab P1S">
+              <div class="ws-pip vid" data-vid>
+                <img src="assets/img/taller-imprimiendo.webp" width="432" height="768" alt="" loading="lazy" decoding="async">
+                <video muted playsinline loop preload="none" aria-hidden="true">
+                  <source src="assets/video/taller-imprimiendo.webm" type="video/webm">
+                  <source src="assets/video/taller-imprimiendo.mp4" type="video/mp4">
+                </video>
+                <span class="ws-pip__tag" aria-hidden="true"><i></i>Imprimiendo</span>
+                <button class="vid__btn" type="button" aria-label="Pausar vídeo"><svg class="vid__i-pause" aria-hidden="true"><use href="#i-pause"/></svg><svg class="vid__i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+              </div>
+            </div>
+            <figcaption>Nuestra P1S imprimiendo bolas de Navidad personalizadas.</figcaption>
+          </figure>
+          <ul class="stats">
+            <li class="stat" data-reveal>
+              <p class="stat__num"><span data-count="4">4</span></p>
+              <p class="stat__label">colores en una sola pieza gracias al AMS</p>
+            </li>
+            <li class="stat" data-reveal style="--d:.06s">
+              <p class="stat__num"><span data-count="0.08" data-decimals="2">0,08</span><span class="stat__unit">mm</span></p>
+              <p class="stat__label">de altura de capa para el máximo detalle</p>
+            </li>
+            <li class="stat" data-reveal style="--d:.12s">
+              <p class="stat__num"><span data-count="25.6" data-decimals="1">25,6</span><span class="stat__unit">cm</span></p>
+              <p class="stat__label">por lado de volumen de impresión. Y más grande, por piezas</p>
+            </li>
+            <li class="stat" data-reveal style="--d:.18s">
+              <p class="stat__num"><span data-count="500">500</span><span class="stat__unit">mm/s</span></p>
+              <p class="stat__label">de velocidad máxima, con cámara cerrada para materiales técnicos</p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="ams" data-reveal>
+          <div class="ams__text">
+            <h3 class="sub-title">Multicolor de verdad.</h3>
+            <p>El AMS carga cuatro bobinas a la vez y cambia de color durante la impresión. Así salen piezas como nuestras bolas de Navidad para mascotas: tres colores, una sola pieza y sin pintar.</p>
+          </div>
+          <div class="ams__unit" aria-hidden="true">
+            <div class="spool" style="--c:#f4f3ef"><span>Blanco</span></div>
+            <div class="spool" style="--c:#d7302f"><span>Rojo</span></div>
+            <div class="spool" style="--c:#1e8a4d"><span>Verde</span></div>
+            <div class="spool" style="--c:#2c2c2e"><span>Negro</span></div>
+          </div>
+        </div>
+
+        <div class="materials" data-tabs data-reveal>
+          <div class="materials__head" data-reveal>
+            <h3 class="sub-title">Materiales para cada idea.</h3>
+            <div class="seg seg--dark" role="tablist" aria-label="Materiales">
+              <span class="seg__indicator" aria-hidden="true"></span>
+              <button class="seg__tab" type="button" role="tab" id="mt-1" aria-controls="mp-1" aria-selected="true">PLA</button>
+              <button class="seg__tab" type="button" role="tab" id="mt-3" aria-controls="mp-3" aria-selected="false" tabindex="-1">PETG</button>
+              <button class="seg__tab" type="button" role="tab" id="mt-4" aria-controls="mp-4" aria-selected="false" tabindex="-1">TPU</button>
+              <button class="seg__tab" type="button" role="tab" id="mt-5" aria-controls="mp-5" aria-selected="false" tabindex="-1">ASA / ABS</button>
+            </div>
+          </div>
+          <div class="tabpanels">
+            <div class="tabpanel mat is-active" role="tabpanel" id="mp-1" aria-labelledby="mt-1">
+              <div><h4>El más versátil.</h4><p>Colores vivos, acabado mate o brillante y muchísimo detalle. Es el material de la mayoría de nuestras figuras, llaveros y regalos.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> figuras, llaveros, decoración y regalos.</p></div>
+              <ul class="bars">
+                <li class="bar"><span>Detalle</span><span class="bar__track"><span class="bar__fill" style="--v:.95"></span></span></li>
+                <li class="bar"><span>Resistencia</span><span class="bar__track"><span class="bar__fill" style="--v:.6"></span></span></li>
+                <li class="bar"><span>Flexibilidad</span><span class="bar__track"><span class="bar__fill" style="--v:.15"></span></span></li>
+                <li class="bar"><span>Calor y sol</span><span class="bar__track"><span class="bar__fill" style="--v:.3"></span></span></li>
+              </ul>
+            </div>
+            <div class="tabpanel mat" role="tabpanel" id="mp-3" aria-labelledby="mt-3" inert aria-hidden="true">
+              <div><h4>Resistente para el día a día.</h4><p>Aguanta golpes, humedad y uso diario mejor que el PLA. Para piezas funcionales y objetos que van a trabajar.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> soportes, repuestos y piezas de exterior.</p></div>
+              <ul class="bars">
+                <li class="bar"><span>Detalle</span><span class="bar__track"><span class="bar__fill" style="--v:.75"></span></span></li>
+                <li class="bar"><span>Resistencia</span><span class="bar__track"><span class="bar__fill" style="--v:.85"></span></span></li>
+                <li class="bar"><span>Flexibilidad</span><span class="bar__track"><span class="bar__fill" style="--v:.35"></span></span></li>
+                <li class="bar"><span>Calor y sol</span><span class="bar__track"><span class="bar__fill" style="--v:.55"></span></span></li>
+              </ul>
+            </div>
+            <div class="tabpanel mat" role="tabpanel" id="mp-4" aria-labelledby="mt-4" inert aria-hidden="true">
+              <div><h4>Flexible como la goma.</h4><p>Se dobla sin romperse y absorbe impactos. Perfecto para piezas que necesitan agarre o elasticidad.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> fundas, topes, correas y juntas.</p></div>
+              <ul class="bars">
+                <li class="bar"><span>Detalle</span><span class="bar__track"><span class="bar__fill" style="--v:.6"></span></span></li>
+                <li class="bar"><span>Resistencia</span><span class="bar__track"><span class="bar__fill" style="--v:.8"></span></span></li>
+                <li class="bar"><span>Flexibilidad</span><span class="bar__track"><span class="bar__fill" style="--v:.95"></span></span></li>
+                <li class="bar"><span>Calor y sol</span><span class="bar__track"><span class="bar__fill" style="--v:.45"></span></span></li>
+              </ul>
+            </div>
+            <div class="tabpanel mat" role="tabpanel" id="mp-5" aria-labelledby="mt-5" inert aria-hidden="true">
+              <div><h4>Para condiciones exigentes.</h4><p>Resistencia técnica al calor y, en el caso del ASA, también al sol. La cámara cerrada de la P1S permite imprimirlos con calidad.</p><p class="tabpanel__ideal"><strong>Ideal para</strong> piezas de coche, exterior y uso técnico.</p></div>
+              <ul class="bars">
+                <li class="bar"><span>Detalle</span><span class="bar__track"><span class="bar__fill" style="--v:.7"></span></span></li>
+                <li class="bar"><span>Resistencia</span><span class="bar__track"><span class="bar__fill" style="--v:.9"></span></span></li>
+                <li class="bar"><span>Flexibilidad</span><span class="bar__track"><span class="bar__fill" style="--v:.25"></span></span></li>
+                <li class="bar"><span>Calor y sol</span><span class="bar__track"><span class="bar__fill" style="--v:.88"></span></span></li>
+              </ul>
+            </div>
+          </div>
+          <p class="materials__note">Disponibilidad de materiales y colores bajo consulta.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CÓMO FUNCIONA ===================== -->
+    <section class="process s-light section" id="proceso" data-nav="light" data-view="proceso" aria-labelledby="process-title">
+      <div class="container">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow">Cómo funciona</p>
+          <h2 class="section-title" id="process-title">De tu idea a tus manos.<br>En cuatro pasos.</h2>
+        </header>
+        <div class="process__grid">
+          <div class="process__visual" aria-hidden="true">
+            <div class="pv pv--chat is-active" data-step="1">
+              <div class="chat">
+                <div class="chat__head">
+                  <span class="chat__avatar"><svg><use href="#logo-mark"/></svg></span>
+                  <span class="chat__who"><strong>Obeket</strong><span>en línea</span></span>
+                </div>
+                <div class="chat__body">
+                  <p class="bubble bubble--me">Hola 👋 ¿Me hacéis un llavero con el nombre de mi perra?</p>
+                  <p class="bubble bubble--them">¡Claro! ¿Cómo se llama y qué colores te gustan? 🎨</p>
+                  <p class="bubble bubble--me">Se llama Lola. Verde y blanco 💚</p>
+                  <p class="bubble bubble--them">Genial. En un rato te enseñamos una vista previa.</p>
+                </div>
+              </div>
+            </div>
+            <div class="pv" data-step="2"><img src="assets/img/proc-render.webp" width="800" height="800" alt="" loading="lazy" decoding="async"></div>
+            <div class="pv" data-step="3">
+              <div class="vid" data-vid>
+                <img src="assets/img/proceso-impresion.webp" width="576" height="576" alt="" loading="lazy" decoding="async">
+                <video muted playsinline loop preload="none">
+                  <source src="assets/video/proceso-impresion.webm" type="video/webm">
+                  <source src="assets/video/proceso-impresion.mp4" type="video/mp4">
+                </video>
+              </div>
+            </div>
+            <div class="pv" data-step="4"><img src="assets/img/proc-entrega.webp" width="800" height="800" alt="" loading="lazy" decoding="async"></div>
+          </div>
+          <ol class="process__steps">
+            <li class="step" data-step="1">
+              <div class="step__media step__media--chat" aria-hidden="true">
+                <div class="chat chat--mini">
+                  <div class="chat__body">
+                    <p class="bubble bubble--me">Hola 👋 ¿Me hacéis un llavero con el nombre de mi perra?</p>
+                    <p class="bubble bubble--them">¡Claro! ¿Cómo se llama y qué colores te gustan? 🎨</p>
+                  </div>
+                </div>
+              </div>
+              <span class="step__num">Paso 1</span>
+              <h3>Cuéntanos tu idea.</h3>
+              <p>Escríbenos por WhatsApp, Instagram o TikTok. Una foto, un dibujo o una simple descripción nos basta para empezar.</p>
+            </li>
+            <li class="step" data-step="2">
+              <div class="step__media"><img src="assets/img/proc-render.webp" width="800" height="800" alt="Vista previa de un llavero y un marcapáginas con logotipo" loading="lazy" decoding="async"></div>
+              <span class="step__num">Paso 2</span>
+              <h3>Diseño y presupuesto.</h3>
+              <p>Preparamos el diseño y te enseñamos una vista previa con el precio. Sin compromiso: no imprimimos nada hasta que lo apruebes.</p>
+            </li>
+            <li class="step" data-step="3">
+              <div class="step__media vid" data-vid>
+                <img src="assets/img/proceso-impresion.webp" width="576" height="576" alt="La impresora 3D imprimiendo adornos rojos con nombre" loading="lazy" decoding="async">
+                <video muted playsinline loop preload="none" aria-hidden="true">
+                  <source src="assets/video/proceso-impresion.webm" type="video/webm">
+                  <source src="assets/video/proceso-impresion.mp4" type="video/mp4">
+                </video>
+                <button class="vid__btn" type="button" aria-label="Pausar vídeo"><svg class="vid__i-pause" aria-hidden="true"><use href="#i-pause"/></svg><svg class="vid__i-play" aria-hidden="true"><use href="#i-play"/></svg></button>
+              </div>
+              <span class="step__num">Paso 3</span>
+              <h3>Impresión y acabado.</h3>
+              <p>Imprimimos tu pieza con el material y los colores elegidos, y la revisamos a mano para que salga perfecta.</p>
+            </li>
+            <li class="step" data-step="4">
+              <div class="step__media"><img src="assets/img/proc-entrega.webp" width="800" height="800" alt="Bolas de Navidad personalizadas empaquetadas y listas para entregar" loading="lazy" decoding="async"></div>
+              <span class="step__num">Paso 4</span>
+              <h3>Listo para ti.</h3>
+              <p>Te lo entregamos bien protegido, listo para usar o para regalar.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FAQ ===================== -->
+    <section class="faq-section s-gray section" id="faq" data-nav="light" data-view="proceso" aria-labelledby="faq-title">
+      <div class="container">
+        <header class="section-head section-head--center" data-reveal>
+          <h2 class="section-title" id="faq-title">Preguntas frecuentes.</h2>
+        </header>
+        <div class="faq">
+          <details class="faq__item">
+            <summary>¿Cómo hago un pedido?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Escríbenos por WhatsApp al <a href="https://wa.me/34611531541" data-wa="Hola Obeket 👋 Me gustaría hacer un pedido.">+34 611 53 15 41</a>, por Instagram o TikTok (@obeket.co) o por email a <a href="mailto:hello.obeket@hotmail.com">hello.obeket@hotmail.com</a>. Cuéntanos qué quieres y, si tienes una foto, un boceto o una referencia, envíanosla. Te respondemos con una propuesta y un presupuesto sin compromiso.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Cuánto cuesta una pieza?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Depende del tamaño, el material, el número de colores y la cantidad. Por eso cada presupuesto es personalizado y gratuito. En pedidos de varias unidades, el precio por pieza baja.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Cuánto tarda mi pedido?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Depende del diseño y de la cantidad. Antes de empezar te damos una fecha estimada de entrega. Si lo necesitas para un día concreto, avísanos cuanto antes.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Puedo enviaros mi propio archivo 3D?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Sí. Trabajamos con archivos STL, 3MF, OBJ y STEP. Los revisamos y te avisamos si hace falta algún ajuste antes de imprimir.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Y si solo tengo una idea o una foto?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Perfecto. Diseñamos el modelo 3D desde cero a partir de tu idea, un dibujo o fotos de referencia, y te enseñamos una vista previa antes de imprimir.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Hacéis pedidos para empresas y al por mayor?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Sí. Personalizamos productos con tu logo y tus colores, desde pequeñas tiradas hasta pedidos grandes, con precio por volumen. Puedes pedir presupuesto en el <a href="#presupuesto-empresa">apartado de empresas</a>.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Qué materiales y colores usáis?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Sobre todo PLA (mate y brillante), y también PETG, TPU y ASA/ABS para piezas técnicas. Gracias al AMS podemos combinar hasta 4 colores en una misma pieza.</div></div>
+          </details>
+          <details class="faq__item">
+            <summary>¿Hacéis envíos?<span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__a"><div>Sí. Escríbenos y te indicamos las opciones de entrega o envío y su coste según tu zona.</div></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CONTACTO ===================== -->
+    <section class="contact s-dark section" id="contacto" data-nav="dark" data-view="contacto" aria-labelledby="contact-title">
+      <div class="container">
+        <header class="section-head section-head--center" data-reveal>
+          <h2 class="section-title contact__title" id="contact-title">Hablemos.</h2>
+          <p class="section-lead">Cuéntanos qué quieres crear y te enviamos un presupuesto sin compromiso.</p>
+        </header>
+        <div class="ccards">
+          <a class="ccard ccard--wa" data-reveal data-wa="Hola Obeket 👋 Me gustaría pedir un presupuesto." href="https://wa.me/34611531541">
+            <span class="ccard__icon"><svg aria-hidden="true"><use href="#i-wa"/></svg></span>
+            <h3>WhatsApp</h3>
+            <p class="ccard__handle">+34 611 53 15 41</p>
+            <p class="ccard__text">La forma más rápida de pedir presupuesto.</p>
+            <span class="link-arrow">Abrir chat</span>
+          </a>
+          <a class="ccard ccard--ig" data-reveal style="--d:.06s" href="https://www.instagram.com/obeket.co/" target="_blank" rel="noopener">
+            <span class="ccard__icon"><svg aria-hidden="true"><use href="#i-ig"/></svg></span>
+            <h3>Instagram</h3>
+            <p class="ccard__handle">@obeket.co</p>
+            <p class="ccard__text">Trabajos, novedades e ideas.</p>
+            <span class="link-arrow">Seguir en Instagram</span>
+          </a>
+          <a class="ccard ccard--tt" data-reveal style="--d:.12s" href="https://www.tiktok.com/@obeket.co" target="_blank" rel="noopener">
+            <span class="ccard__icon"><svg aria-hidden="true"><use href="#i-tt"/></svg></span>
+            <h3>TikTok</h3>
+            <p class="ccard__handle">@obeket.co</p>
+            <p class="ccard__text">Vídeos del taller y de cómo se hacen las piezas.</p>
+            <span class="link-arrow">Ver en TikTok</span>
+          </a>
+        </div>
+        <p class="contact__mail" data-reveal>¿Prefieres email? Escríbenos a <a href="mailto:hello.obeket@hotmail.com">hello.obeket@hotmail.com</a></p>
+
+        <div class="quick" data-reveal>
+          <div class="quick__intro">
+            <h3 class="sub-title">¿Te lo ponemos fácil?</h3>
+            <p>Rellena esto y se abrirá WhatsApp con tu mensaje listo para enviar.</p>
+          </div>
+          <form class="quick__form" id="quickForm">
+            <fieldset class="quick__types">
+              <legend>¿Qué quieres crear?</legend>
+              <label class="pill"><input type="radio" name="tipo" value="una figura" checked><span>Figura</span></label>
+              <label class="pill"><input type="radio" name="tipo" value="un llavero"><span>Llavero</span></label>
+              <label class="pill"><input type="radio" name="tipo" value="un regalo o recuerdo para un evento"><span>Regalo o evento</span></label>
+              <label class="pill"><input type="radio" name="tipo" value="algo para Navidad"><span>Navidad</span></label>
+              <label class="pill"><input type="radio" name="tipo" value="un pedido para mi empresa"><span>Para mi empresa</span></label>
+              <label class="pill"><input type="radio" name="tipo" value="otra cosa"><span>Otra cosa</span></label>
+            </fieldset>
+            <div class="field">
+              <label for="q-nombre">Tu nombre</label>
+              <input class="input" id="q-nombre" name="nombre" type="text" autocomplete="given-name" required>
+            </div>
+            <div class="field">
+              <label for="q-mensaje">Cuéntanos tu idea</label>
+              <textarea class="input" id="q-mensaje" name="mensaje" rows="3" required placeholder="Ej.: una figura de mi perro para regalar en su cumpleaños"></textarea>
+            </div>
+            <button class="btn btn--light btn--lg" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Enviar por WhatsApp</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <!-- ===================== SIGUE EXPLORANDO (al final de cada apartado) ===================== -->
+    <nav class="explore" data-nav="light" aria-labelledby="explore-title">
+      <h2 class="explore__title" id="explore-title">Sigue explorando</h2>
+      <ul class="chapternav__list">
+        <li><a class="chapternav__item" href="#inicio"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Inicio</span></a></li>
+        <li><a class="chapternav__item" href="#servicios"><svg aria-hidden="true"><use href="#i-layers"/></svg><span>Servicios</span></a></li>
+        <li><a class="chapternav__item" href="#productos"><svg aria-hidden="true"><use href="#i-tag"/></svg><span>Productos</span></a></li>
+        <li><a class="chapternav__item" href="#crea"><svg aria-hidden="true"><use href="#i-pencil"/></svg><span>Crea tu llavero</span></a></li>
+        <li data-advent hidden><a class="chapternav__item" href="#adviento"><svg aria-hidden="true"><use href="#i-gift"/></svg><span>Calendario</span></a></li>
+        <li><a class="chapternav__item" href="#empresas"><svg aria-hidden="true"><use href="#i-building"/></svg><span>Empresas</span></a></li>
+        <li><a class="chapternav__item" href="#taller"><svg aria-hidden="true"><use href="#i-printer"/></svg><span>El taller</span></a></li>
+        <li><a class="chapternav__item" href="#proceso"><svg aria-hidden="true"><use href="#i-steps"/></svg><span>Cómo funciona</span></a></li>
+        <li><a class="chapternav__item" href="#faq"><svg aria-hidden="true"><use href="#i-help"/></svg><span>Preguntas</span></a></li>
+        <li><a class="chapternav__item" href="#contacto"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Contacto</span></a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <!-- ===================== PIE ===================== -->
+  <footer class="footer">
+    <div class="container">
+      <a class="footer__brand" href="#inicio" aria-label="Obeket, volver arriba">
+        <svg class="logo-mark" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <svg class="logo-word" aria-hidden="true"><use href="#logo-word"/></svg>
+      </a>
+      <div class="footer__notes">
+        <p>Los productos que se muestran son trabajos reales de Obeket, en foto o en render 3D creado a partir de su diseño. Las imágenes de merchandising para empresas y las ideas de llaveros son simulaciones orientativas.</p>
+        <p>Impresión 3D bajo pedido. Precios y plazos según presupuesto.</p>
+        <div class="footer__privacy">
+          <p><strong>Privacidad.</strong> Esta web no usa cookies ni guarda datos<span data-advent hidden> (salvo el calendario de adviento, que guarda en tu propio móvil qué ventanas has abierto)</span>: los formularios solo preparan un mensaje de WhatsApp que tú decides enviar. Lo que nos escribas lo usamos solo para atenderte y preparar tu pedido, y lo borramos si nos lo pides por WhatsApp o en <a href="mailto:hello.obeket@hotmail.com">hello.obeket@hotmail.com</a>.</p>
+          <details class="footer__more">
+            <summary>Más información sobre tus datos</summary>
+            <ul>
+              <li><strong>Quién los trata:</strong> Obeket. Contacto: WhatsApp +34 611 53 15 41, Instagram @obeket.co o <a href="mailto:hello.obeket@hotmail.com">hello.obeket@hotmail.com</a>.</li>
+              <li><strong>Para qué:</strong> responder a tus mensajes, prepararte presupuestos y gestionar y enviar tus pedidos. Si participas en el sorteo semanal de Instagram, también tu usuario para el sorteo y, si ganas, tu nombre y dirección para mandarte el premio.</li>
+              <li><strong>Por qué:</strong> porque tú nos escribes y para preparar o cumplir el encargo que nos pides.</li>
+              <li><strong>Con quién se comparten:</strong> con nadie más, salvo lo necesario para enviarte el pedido (la empresa de transporte) o lo que exija la ley. Los mensajes pasan por la plataforma que elijas (WhatsApp e Instagram, de Meta; TikTok; o Hotmail, de Microsoft, si nos escribes al email), que los trata según sus propias normas y puede hacerlo fuera de la UE con las garantías que exige la ley.</li>
+              <li><strong>Cuánto tiempo:</strong> mientras dure la conversación o el pedido; después, solo lo que obligue la ley (por ejemplo, las facturas).</li>
+              <li><strong>Tus derechos:</strong> puedes pedirnos ver, corregir o borrar tus datos, o limitar u oponerte a su uso. Si no te atendemos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</li>
+              <li><strong>La web:</strong> está alojada en Vercel, que puede registrar datos técnicos de la visita (como la dirección IP) por seguridad. No usamos cookies, analítica ni publicidad, y las fotos y vídeos se sirven desde la propia web. La imagen de «Imprime tu nombre» se crea en tu propio móvil u ordenador y no nos llega, salvo que tú la compartas.</li>
+              <li data-advent hidden><strong>Calendario de adviento:</strong> las ventanas que abres, tus estrellas y un código al azar para tus premios se guardan solo en tu navegador (almacenamiento local), para que el calendario funcione. No nos llega nada salvo que nos escribas por WhatsApp para reclamar un premio. Puedes borrarlo borrando los datos del navegador.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+      <nav class="footer__cols" aria-label="Pie de página">
+        <div>
+          <h3>Servicios</h3>
+          <ul>
+            <li><a href="#servicios">Figuras y muñecos</a></li>
+            <li><a href="#servicios">Llaveros personalizados</a></li>
+            <li><a href="#servicios">Regalos y eventos</a></li>
+            <li><a href="#servicios">Diseño 3D</a></li>
+            <li><a href="#servicios">Piezas funcionales</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Productos</h3>
+          <ul>
+            <li><a href="#productos">Explorar productos</a></li>
+            <li><a href="#crea">Crea tu llavero</a></li>
+            <li data-advent hidden><a href="#adviento">Calendario de adviento</a></li>
+            <li><a href="#galeria">Galería</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Empresas</h3>
+          <ul>
+            <li><a href="#empresas">Obeket para empresas</a></li>
+            <li><a href="#presupuesto-empresa">Presupuesto para empresas</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Obeket</h3>
+          <ul>
+            <li><a href="#taller">El taller</a></li>
+            <li><a href="#proceso">Cómo funciona</a></li>
+            <li><a href="#faq">Preguntas frecuentes</a></li>
+            <li><a href="#contacto">Contacto</a></li>
+          </ul>
+        </div>
+      </nav>
+      <div class="footer__bottom">
+        <p>© <span id="year">2026</span> Obeket. Todos los derechos reservados.</p>
+        <div class="footer__social">
+          <a href="https://wa.me/34611531541" data-wa="Hola Obeket 👋" aria-label="WhatsApp"><svg aria-hidden="true"><use href="#i-wa"/></svg></a>
+          <a href="https://www.instagram.com/obeket.co/" target="_blank" rel="noopener" aria-label="Instagram"><svg aria-hidden="true"><use href="#i-ig"/></svg></a>
+          <a href="https://www.tiktok.com/@obeket.co" target="_blank" rel="noopener" aria-label="TikTok"><svg aria-hidden="true"><use href="#i-tt"/></svg></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botón flotante -->
+  <a class="wa-fab" data-wa="Hola Obeket 👋 Me gustaría pedir un presupuesto." href="https://wa.me/34611531541" aria-label="Escríbenos por WhatsApp">
+    <span class="wa-fab__label">¿Hablamos?</span>
+    <span class="wa-fab__icon"><svg aria-hidden="true"><use href="#i-wa"/></svg></span>
+  </a>
+
+  <!-- Modal -->
+  <dialog class="modal" id="modal" aria-label="Información del producto">
+    <div class="modal__scrim"></div>
+    <div class="modal__panel">
+      <button class="modal__close" type="button" data-close aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="modal__body"></div>
+    </div>
+  </dialog>
+
+  <!-- Calendario de adviento: lo que hay detrás de cada ventana (main.js, «Calendario de adviento») -->
+  <dialog class="adv-dlg" id="advDlg" aria-labelledby="advDlgTitle" data-advent hidden>
+    <div class="adv-dlg__scrim" data-close></div>
+    <div class="adv-dlg__panel">
+      <button class="adv-dlg__close" type="button" data-close aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="adv-dlg__head">
+        <span class="adv-dlg__icon" data-dlg-icon></span>
+        <div><p class="adv-dlg__kicker" data-dlg-kicker></p><h2 class="adv-dlg__title" id="advDlgTitle" data-dlg-title tabindex="-1"></h2></div>
+      </div>
+      <div class="adv-dlg__body" data-dlg-body></div>
+    </div>
+  </dialog>
+
+  <!-- «Imprime tu nombre»: el llavero elegido se imprime en pantalla, capa a capa (main.js, «Imprime tu nombre») -->
+  <dialog class="printer" id="printer" aria-labelledby="printer-title">
+    <div class="printer__scrim" data-close></div>
+    <div class="printer__panel">
+      <button class="printer__close" type="button" data-close aria-label="Cerrar"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <div class="printer__bed" aria-hidden="true">
+        <svg class="printer__svg" viewBox="0 0 400 420"></svg>
+        <span class="printer__plate">OBEKET</span>
+      </div>
+      <div class="printer__body">
+        <form class="printer__step" data-step="ask" novalidate>
+          <p class="eyebrow eyebrow--grad">Imprime tu nombre</p>
+          <h2 class="printer__title" id="printer-title">¿Qué nombre imprimimos?</h2>
+          <p class="printer__lead">Escríbelo y mira cómo sale de la impresora, capa a capa.</p>
+          <div class="printer__field">
+            <input class="printer__input" id="prName" type="text" maxlength="12" placeholder="Escribe un nombre" aria-label="Nombre o texto del llavero" autocomplete="off" spellcheck="false" enterkeyhint="go">
+            <button class="btn btn--light btn--lg" type="submit"><svg aria-hidden="true"><use href="#i-play"/></svg>Imprimir</button>
+          </div>
+          <p class="printer__hint" data-hint>Con la forma y los colores que tengas elegidos. Luego puedes cambiarlos.</p>
+        </form>
+        <div class="printer__step" data-step="run" hidden>
+          <p class="eyebrow printer__kicker">Imprimiendo</p>
+          <p class="printer__status" aria-live="polite">Preparando la impresora…</p>
+          <div class="printer__bar"><span></span></div>
+          <div class="printer__meta"><span data-layer>Capa 1 de 20</span><button class="printer__skip" type="button" data-skip>Saltar</button></div>
+        </div>
+        <div class="printer__step" data-step="done" hidden>
+          <p class="eyebrow eyebrow--grad">Recién impreso</p>
+          <h2 class="printer__title" data-done-title tabindex="-1">¡Listo!</h2>
+          <div class="printer__actions">
+            <button class="btn btn--light btn--lg" type="button" data-share><svg aria-hidden="true"><use href="#i-share"/></svg>Compártelo</button>
+            <button class="btn btn--wa-dark btn--lg" type="button" data-order><svg aria-hidden="true"><use href="#i-wa"/></svg>Lo quiero</button>
+          </div>
+          <p class="printer__toast" role="status"></p>
+          <p class="printer__promo">Súbelo a tu historia y menciona a <strong>@obeket.co</strong>: cada semana sorteamos un llavero gratis entre las historias.</p>
+          <details class="printer__rules">
+            <summary>Bases del sorteo</summary>
+            <ul>
+              <li><strong>Organiza:</strong> Obeket (@obeket.co en Instagram).</li>
+              <li><strong>Quién puede participar:</strong> personas que vivan en España y tengan 14 años o más. Es gratis y no hace falta comprar nada.</li>
+              <li><strong>Cómo:</strong> sube a tu historia de Instagram la imagen de tu llavero hecha en obeket.com y menciona a @obeket.co. Si tu cuenta es privada, puede que no nos llegue la mención.</li>
+              <li><strong>Cuándo:</strong> cada semana, de lunes a domingo. El lunes siguiente elegimos al azar una de las historias que nos hayan mencionado, lo anunciamos en nuestras historias y escribimos a quien gane por mensaje directo.</li>
+              <li><strong>Premio:</strong> el llavero que hayas diseñado, impreso y enviado gratis a una dirección de España. Si en 7 días no nos responde, elegimos a otra persona.</li>
+              <li><strong>Tus datos:</strong> solo usamos tu usuario de Instagram para el sorteo y, si ganas, tu nombre y dirección para mandarte el premio.</li>
+              <li>Instagram no patrocina, avala ni administra este sorteo, ni está asociado a él. Al participar, eximes a Instagram de cualquier responsabilidad.</li>
+            </ul>
+          </details>
+          <p class="printer__more"><button type="button" data-again>Imprimir otro nombre</button><button type="button" data-edit>Cambiar forma y colores</button></p>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== CONTENIDO DE LOS MODALES ===================== -->
+  <template id="m-figuras">
+    <p class="eyebrow">Figuras y muñecos</p>
+    <h2 class="modal__title">Figuras únicas, hechas para ti.</h2>
+    <p class="modal__lead">Creamos figuras a partir de una idea, un dibujo, una foto o un personaje. Multicolor, con detalles finos y revisadas a mano.</p>
+    <div class="modal__media"><img src="assets/img/hero-figura.webp" width="591" height="987" alt="Figura multicolor del guitarrista impresa en 3D"></div>
+    <div class="modal__cols">
+      <div><h3>Ideal para</h3><ul class="checklist"><li>Regalos personalizados</li><li>Mascotas de marca y personajes</li><li>Coleccionismo y caricaturas</li><li>Toppers para tartas y eventos</li></ul></div>
+      <div><h3>Personaliza</h3><ul class="checklist"><li>Pose, colores y tamaño</li><li>Peana con nombre o fecha</li><li>Acabado mate o brillante</li><li>Piezas montadas a mano</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Me interesa una figura personalizada."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir una figura</a><a class="link-arrow" href="#proceso">Cómo funciona</a></div>
+  </template>
+
+  <template id="m-esculturas">
+    <p class="eyebrow">Esculturas</p>
+    <h2 class="modal__title">Esculturas con peana.</h2>
+    <p class="modal__lead">Piezas decorativas con mucho detalle, montadas sobre peana. Animales, personajes o lo que tengas en mente, en blanco o en el color que elijas.</p>
+    <div class="modal__media modal__media--dark"><img src="assets/img/prod-escultura.webp" width="830" height="1111" alt="Escultura de perro sobre peana"></div>
+    <div class="modal__cols">
+      <div><h3>Ideal para</h3><ul class="checklist"><li>Decoración de casa u oficina</li><li>Recuerdos de mascotas</li><li>Regalos especiales</li></ul></div>
+      <div><h3>Personaliza</h3><ul class="checklist"><li>Tamaño y color</li><li>Peana con placa o nombre</li><li>Diseño a partir de fotos</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Me interesa una escultura con peana."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir presupuesto</a></div>
+  </template>
+
+  <template id="m-eventos">
+    <p class="eyebrow">Bautizos, comuniones y bodas</p>
+    <h2 class="modal__title">Recuerdos para días especiales.</h2>
+    <p class="modal__lead">Escenas, figuras y detalles para invitados, personalizados con nombres y fechas. Un recuerdo que se guarda para siempre.</p>
+    <div class="modal__media modal__media--dark"><img src="assets/img/prod-bautizo.webp" width="744" height="910" alt="Escena del bautismo impresa en 3D"></div>
+    <div class="modal__cols">
+      <div><h3>Ideal para</h3><ul class="checklist"><li>Bautizos y comuniones</li><li>Bodas y aniversarios</li><li>Detalles para invitados</li><li>Centros de mesa y toppers</li></ul></div>
+      <div><h3>Personaliza</h3><ul class="checklist"><li>Nombres y fechas</li><li>Colores a juego con el evento</li><li>Packs de varias unidades</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Quiero detalles personalizados para un evento (bautizo, comunión o boda)."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir para mi evento</a></div>
+  </template>
+
+  <template id="m-bola-mascota">
+    <p class="eyebrow">Navidad · Mascotas</p>
+    <h2 class="modal__title">La bola de Navidad de tu mascota.</h2>
+    <p class="modal__lead">Huella y hueso con el nombre de tu mascota, impresa en tres colores en una sola pieza gracias al AMS. Con cordón para colgar en el árbol.</p>
+    <div class="modal__media"><img src="assets/img/prod-bola-mascota.webp" width="647" height="1100" alt="Render 3D de la bola de Navidad para mascotas con el nombre Blue"></div>
+    <div class="modal__cols">
+      <div><h3>Incluye</h3><ul class="checklist"><li>Nombre de tu mascota</li><li>Copos de nieve en relieve</li><li>Cordón para colgar</li></ul></div>
+      <div><h3>Personaliza</h3><ul class="checklist"><li>Colores de la bola y la huella</li><li>Tipografía del nombre</li><li>Packs para toda la familia</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Quiero una bola de Navidad con el nombre de mi mascota."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir la mía</a></div>
+  </template>
+
+  <template id="m-bola-nombre">
+    <p class="eyebrow">Navidad</p>
+    <h2 class="modal__title">Bolas de Navidad caladas con nombre.</h2>
+    <p class="modal__lead">Diseños calados con montañas y pinos, lazos y flores o renos, con el nombre que quieras. Ligeras y perfectas para regalar a toda la familia.</p>
+    <div class="modal__media"><img src="assets/img/prod-bola-nombre.webp" width="760" height="1100" alt="Render 3D de la bola de Navidad calada con el nombre Toñi"></div>
+    <div class="modal__cols">
+      <div><h3>Diseños</h3><ul class="checklist"><li>Montañas y pinos</li><li>Lazos y flores</li><li>Renos y estrellas</li></ul></div>
+      <div><h3>Personaliza</h3><ul class="checklist"><li>Cualquier nombre</li><li>El color que prefieras</li><li>Packs con descuento por cantidad</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Quiero bolas de Navidad caladas con nombre."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir bolas con nombre</a></div>
+  </template>
+
+  <template id="m-llaveros">
+    <p class="eyebrow">Llaveros personalizados</p>
+    <h2 class="modal__title">Llaveros con tu diseño.</h2>
+    <p class="modal__lead">Nombres, logos, números, mascotas o cualquier forma. En relieve y con hasta 4 colores, con anilla metálica incluida.</p>
+    <div class="modal__media"><img src="assets/img/prod-llavero.webp" width="1006" height="1100" alt="Render 3D del llavero personalizado Kate Full Gas"></div>
+    <div class="modal__cols">
+      <div><h3>Ideal para</h3><ul class="checklist"><li>Regalos con nombre</li><li>Equipos, clubs y eventos</li><li>Marcas y negocios</li></ul></div>
+      <div><h3>Personaliza</h3><ul class="checklist"><li>Forma y tamaño</li><li>Texto y tipografía</li><li>Hasta 4 colores</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" href="#crea">Diseñar el mío</a><a class="link-arrow" data-wa="Hola Obeket 👋 Me interesan llaveros personalizados.">Pedir por WhatsApp</a></div>
+  </template>
+
+  <template id="m-empresas">
+    <p class="eyebrow">Empresas</p>
+    <h2 class="modal__title">Merchandising con tu logo.</h2>
+    <p class="modal__lead">Llaveros, imanes, soportes de móvil, posavasos, expositores y trofeos con tu marca. Precio por volumen y vista previa antes de fabricar.</p>
+    <div class="modal__media modal__media--cover"><img src="assets/img/emp-coleccion-900.webp" width="900" height="600" alt="Simulación de merchandising con logotipo"></div>
+    <div class="cta-row"><a class="btn btn--dark" href="#presupuesto-empresa">Pedir presupuesto</a><a class="link-arrow" href="#empresas">Ver Obeket para empresas</a></div>
+  </template>
+
+  <template id="m-regalos">
+    <p class="eyebrow">Regalos y eventos</p>
+    <h2 class="modal__title">Detalles que se recuerdan.</h2>
+    <p class="modal__lead">Regalos personalizados para cualquier ocasión: con nombre, fecha, frase o el diseño que imagines.</p>
+    <div class="modal__cols">
+      <div><h3>Ocasiones</h3><ul class="checklist"><li>Navidad y Reyes</li><li>Bautizos, comuniones y bodas</li><li>Cumpleaños y aniversarios</li><li>Día de la Madre y del Padre</li><li>San Valentín</li></ul></div>
+      <div><h3>Ideas</h3><ul class="checklist"><li>Bolas de Navidad con nombre</li><li>Figuras y toppers de tarta</li><li>Llaveros y colgantes</li><li>Placas y decoración</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Busco un regalo personalizado."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir un regalo</a></div>
+  </template>
+
+  <template id="m-diseno">
+    <p class="eyebrow">Diseño 3D</p>
+    <h2 class="modal__title">De la idea al modelo 3D.</h2>
+    <p class="modal__lead">¿Solo tienes una idea, un dibujo o unas fotos? Diseñamos el modelo desde cero y te enseñamos una vista previa antes de imprimir. ¿Ya tienes el archivo? Lo revisamos y lo imprimimos.</p>
+    <div class="modal__cols">
+      <div><h3>Partimos de</h3><ul class="checklist"><li>Una descripción o boceto</li><li>Fotos de referencia</li><li>Un logo o imagen</li></ul></div>
+      <div><h3>Archivos que aceptamos</h3><ul class="checklist"><li>STL y 3MF</li><li>OBJ</li><li>STEP</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Necesito diseñar una pieza en 3D."><svg aria-hidden="true"><use href="#i-wa"/></svg>Contar mi idea</a></div>
+  </template>
+
+  <template id="m-funcional">
+    <p class="eyebrow">A medida</p>
+    <h2 class="modal__title">Piezas funcionales y a medida.</h2>
+    <p class="modal__lead">Si se puede modelar, se puede imprimir. Fabricamos piezas útiles en el material adecuado para cada uso.</p>
+    <div class="modal__cols">
+      <div><h3>Ejemplos</h3><ul class="checklist"><li>Repuestos y recambios</li><li>Soportes y organizadores</li><li>Adaptadores y piezas técnicas</li><li>Prototipos y maquetas</li></ul></div>
+      <div><h3>Materiales</h3><ul class="checklist"><li>PLA para piezas de uso ligero</li><li>PETG para el día a día</li><li>TPU para piezas flexibles</li><li>ASA/ABS para calor y exterior</li></ul></div>
+    </div>
+    <div class="cta-row"><a class="btn btn--dark" data-wa="Hola Obeket 👋 Necesito una pieza a medida."><svg aria-hidden="true"><use href="#i-wa"/></svg>Pedir mi pieza</a><a class="link-arrow" href="#taller">Ver materiales</a></div>
+  </template>
+</body>
+</html>

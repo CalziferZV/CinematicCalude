@@ -17,6 +17,8 @@ let S, CAL, NZ, SNOW, GLOW, PIECE, PED, DIM, DIA, SC, GOLD;
 
 function cta(dia, key, estrellas, dorada) {
   const web = CONFIG.web, U = CONFIG.usuario, MIN = A.pedidoMinimo;
+  // diseño exclusivo (llaveros): no es un regalo, se compra ese día con el nombre que quieras
+  if (/^(llavero|ganador)-/.test(key)) return ['Ábrela hoy en', web, 'Diseña el tuyo con tu nombre', 'Diseño exclusivo · solo se puede pedir hoy'];
   if (dia === 5) return ['Vota hoy en', 'nuestras historias', '+2 estrellas por votar', 'El diseño ganador sale el día 9'];
   if (dia === 16) return ['Súbelo a tu historia', `y menciona a ${U}`, '+2 estrellas por compartirlo', `Ábrela hoy en ${web}`];
   if (dorada) return ['Puerta dorada:', 'solo los 3 primeros', 'Escríbenos por WhatsApp', `Con tu pedido desde ${MIN} · ${web}`];
