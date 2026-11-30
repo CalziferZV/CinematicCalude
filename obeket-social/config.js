@@ -44,6 +44,8 @@ export const CONFIG = {
     ],
     // el día 9 depende de la votación del día 5: se generan las tres versiones
     dia9: { 'ganador-estrella': 'Estrella', 'ganador-campana': 'Campana', 'ganador-calcetin': 'Calcetín' },
+    // Los premios solo se canjean con compra: uno por cada pedidoMinimo de pedido (no se pierde dinero con los regalos)
+    pedidoMinimo: '15 €',
     estrellas: [[5, 'Texto por detrás gratis en tu pedido'], [10, 'Llavero personalizado gratis con tu pedido'], [15, 'Bola de Navidad con nombre gratis con tu pedido'], [20, 'Entras en el gran sorteo del día 24']],
   },
 };

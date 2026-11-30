@@ -253,7 +253,8 @@ export const POSTS = [
       <div class="abs center h-l white" style="top:170px">1 <span class="emoji">⭐</span> por ventana,<br><span class="gold">2 en las de juego</span></div>
       <div class="abs" style="left:110px;right:110px;top:440px;display:grid;gap:14px">
         ${[[5, 'Texto por detrás gratis en tu pedido'], [10, 'Llavero personalizado gratis'], [15, 'Bola de Navidad con nombre gratis'], [20, 'Entras en el gran sorteo del día 24']].map(([n, t]) => `<div style="display:flex;align-items:center;gap:22px;padding:16px 22px;border-radius:22px;background:rgba(255,255,255,.08);border:2px solid rgba(242,193,78,.35)"><b style="min-width:120px;font-size:44px;font-weight:900;color:#f2c14e;font-family:Inter,'Noto Color Emoji',sans-serif">${n} ⭐</b><span style="font-size:34px;font-weight:600;color:#fff">${t}</span></div>`).join('')}
-      </div>`,
+      </div>
+      <div class="abs center sub white" style="top:890px;padding:0 120px;font-size:33px;line-height:1.35">No se suman: eliges <b style="color:#f2c14e">un premio</b> del nivel que alcances y lo canjeas con tu pedido desde {min}</div>`,
     objs: [], glow: 'gold', cam: [7.6, 0.3, 0.3, 0, 0.3],
   }),
   P('adviento-como-3', F, {
@@ -261,7 +262,7 @@ export const POSTS = [
     html: `<div class="abs center kicker" style="top:110px">Normas</div>
       <div class="abs center h-l white" style="top:170px">Cómo pedir<br><span class="grad">tu premio</span></div>
       <div class="abs" style="left:100px;right:100px;top:440px;display:grid;gap:16px;font-size:35px;font-weight:600;color:#f3ece2;line-height:1.3">
-        ${['Cada ventana solo se abre su día', 'Pide tu premio por WhatsApp con el código que te salga, el mismo día', 'Uno por persona, con un pedido hasta el 6 de enero', 'Los diseños exclusivos solo se piden el día de su ventana', 'Los premios por estrellas valen hasta el 6 de enero'].map((t) => `<div style="display:flex;gap:18px"><span style="color:#ff6a13;font-weight:900">•</span><span>${t}</span></div>`).join('')}
+        ${['Cada ventana solo se abre su día', 'Pide tu premio por WhatsApp con el código que te salga, ese mismo día (uno por persona)', 'Se canjea con tu pedido desde {min}: un premio por cada {min} de compra', 'Los regalos van dentro de tu pedido, nunca sueltos', 'Los diseños exclusivos solo se piden el día de su ventana', 'Todo vale hasta el 6 de enero'].map((t) => `<div style="display:flex;gap:18px"><span style="color:#ff6a13;font-weight:900">•</span><span>${t}</span></div>`).join('')}
       </div>`,
     objs: [], cam: [7.6, 0.3, 0.3, 0, 0.3],
   }),

@@ -16,14 +16,14 @@ const A = CONFIG.adviento;
 let S, CAL, NZ, SNOW, GLOW, PIECE, PED, DIM, DIA, SC, GOLD;
 
 function cta(dia, key, estrellas, dorada) {
-  const web = CONFIG.web, U = CONFIG.usuario;
+  const web = CONFIG.web, U = CONFIG.usuario, MIN = A.pedidoMinimo;
   if (dia === 5) return ['Vota hoy en', 'nuestras historias', '+2 estrellas por votar', 'El diseño ganador sale el día 9'];
   if (dia === 16) return ['Súbelo a tu historia', `y menciona a ${U}`, '+2 estrellas por compartirlo', `Ábrela hoy en ${web}`];
-  if (dorada) return ['Puerta dorada:', 'solo los 3 primeros', 'Escríbenos por WhatsApp', `Ábrela hoy en ${web}`];
+  if (dorada) return ['Puerta dorada:', 'solo los 3 primeros', 'Escríbenos por WhatsApp', `Con tu pedido desde ${MIN} · ${web}`];
   if (estrellas === 2) return ['Juega hoy en', web, '+2 estrellas hoy', 'Con estrellas ganas premios: 5, 10, 15 y 20 ⭐'];
   if (key === 'gordo') return ['Ábrela hoy en', web, 'Participa en el sorteo', 'Anunciamos el ganador en historias'];
   if (key === 'gran-sorteo') return ['Ábrela hoy en', web, 'Participa con 20 ⭐ o más', 'Anunciamos el ganador en historias'];
-  return ['Ábrela hoy en', web, 'Pide tu premio por WhatsApp', 'Con el código que te salga · solo hoy'];
+  return ['Ábrela hoy en', web, 'Pide tu premio por WhatsApp', `Con tu pedido desde ${MIN} · solo hoy`];
 }
 
 export async function init(q) {

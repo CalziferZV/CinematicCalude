@@ -10,6 +10,21 @@
 
 **Lo que te toca a ti:** días 3, 12 y 18 atender a los 3 primeros (puerta dorada); día 5 subir la votación y pasar el ganador a la web antes del día 9; días 22 y 24 anunciar los ganadores (plantillas en `out/posts/historia-adviento-gordo.png` y `historia-adviento-gran-sorteo.png`); cada día comprobar que el número detrás de OBK- coincide con el día del mensaje.
 
+**Para no perder dinero con los premios:** todos se canjean con un pedido desde **15 €** (uno por cada 15 € de compra), los regalos van dentro del pedido (nunca sueltos, el envío se cobra como siempre) y las estrellas no se suman: se elige un premio del nivel alcanzado. Lo caro ya está limitado: las puertas doradas son para 3 personas y los sorteos tienen un solo ganador. Antes de añadir un regalo, comprueba que el pedido llega a 15 €.
+
+## Normas para la web (pegar en obeket.com)
+```
+NORMAS DEL CALENDARIO DE ADVIENTO
+· Cada ventana solo se abre su día. Si no entras ese día, se cierra y verás lo que había.
+· Pide tu premio por WhatsApp con el código que te salga, ese mismo día. Un premio por persona y ventana.
+· Los premios se canjean con un pedido desde 15 €: un premio por cada 15 € de compra.
+· Los regalos van dentro de tu pedido y no se envían por separado. El envío se cobra como siempre.
+· Estrellas: ganas 1 por ventana y 2 en las de juego. No se suman: eliges un premio del nivel que alcances (5, 10 o 15 ⭐). Con 20 ⭐ o más entras en el gran sorteo del día 24.
+· Los diseños exclusivos solo se pueden pedir el día de su ventana.
+· Rasca y gana: el descuento se aplica a los productos, no al envío.
+· Todos los premios valen hasta el 6 de enero.
+```
+
 ## Calendario
 
 | Fecha | Hora | Qué publicar |
@@ -47,7 +62,7 @@
 ```
 🎄 Calendario de Adviento · Ventana 1
 Rasca y gana: Descuento sorpresa del 5 al 20 % en tu pedido.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 2 🎁
 
@@ -60,7 +75,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 2
 Llavero Reno con tu nombre: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 3 🎁
 
@@ -73,7 +88,7 @@ Música: "Adeste Fideles Waltz" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 3 · 🟡 Puerta dorada
 Bola con nombre + llavero a juego: Para los 3 primeros que nos escriban.
-Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código.
+Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código. Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 4 🎁
 
@@ -86,7 +101,7 @@ Música: "O Little Town of Bethlehem" de Kevin MacLeod (incompetech.com) · CC B
 ```
 🎄 Calendario de Adviento · Ventana 4
 Multicolor gratis: Hasta 4 colores al precio de uno.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 5 🎁
 
@@ -112,7 +127,7 @@ Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · C
 ```
 🎄 Calendario de Adviento · Ventana 6
 Llavero Copo de nieve: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 7 🎁
 
@@ -125,7 +140,7 @@ Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 7
 Etiqueta de regalo con nombre: Impresa en 3D con el nombre de quien recibe el regalo.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 8 🎁
 
@@ -138,7 +153,7 @@ Música: "It Came Upon a Midnight Clear" de Kevin MacLeod (incompetech.com) · C
 ```
 🎄 Calendario de Adviento · Ventana 8
 Pack familia: 4 × 3: 4 bolas de Navidad con nombre al precio de 3.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 9 🎁
 
@@ -151,7 +166,7 @@ Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) ·
 ```
 🎄 Calendario de Adviento · Ventana 9
 Llavero Estrella: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 10 🎁
 
@@ -164,7 +179,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 9
 Llavero Campana: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 10 🎁
 
@@ -177,7 +192,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 9
 Llavero Calcetín: el diseño que elegisteis en la votación. Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 10 🎁
 
@@ -203,7 +218,7 @@ Música: "Adeste Fideles Waltz" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 11
 Pase prioritario: Tu pedido se imprime antes que los demás.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 12 🎁
 
@@ -216,7 +231,7 @@ Música: "O Little Town of Bethlehem" de Kevin MacLeod (incompetech.com) · CC B
 ```
 🎄 Calendario de Adviento · Ventana 12 · 🟡 Puerta dorada
 Pack de 4 bolas con nombres: Con los nombres de tu familia, para los 3 primeros.
-Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código.
+Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código. Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 13 🎁
 
@@ -242,7 +257,7 @@ Música: "We Wish You a Merry Christmas" de Kevin MacLeod (incompetech.com) · C
 ```
 🎄 Calendario de Adviento · Ventana 14
 Llavero Gorro de Papá Noel: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 15 🎁
 
@@ -255,7 +270,7 @@ Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 15
 Tamaño XL: Al precio del tamaño normal.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 16 🎁
 
@@ -281,7 +296,7 @@ Música: "Dance of the Sugar Plum Fairies" de Kevin MacLeod (incompetech.com) ·
 ```
 🎄 Calendario de Adviento · Ventana 17
 Llavero Muñeco de nieve: Diseño exclusivo: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 18 🎁
 
@@ -294,7 +309,7 @@ Música: "Wish Background" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 18 · 🟡 Puerta dorada
 Llavero XL multicolor + bola: Con tu nombre, para los 3 primeros.
-Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código.
+Solo para los 3 primeros: ábrela hoy en obeket.com y escríbenos por WhatsApp con tu código. Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 19 🎁
 
@@ -307,7 +322,7 @@ Música: "Adeste Fideles Waltz" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 19
 2 × 1 en llaveros con nombre: Uno para ti y otro para regalar.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 20 🎁
 
@@ -333,7 +348,7 @@ Música: "Silent Night" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 21
 Envoltorio de regalo gratis: Tu pedido, listo para regalar.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 22 🎁
 
@@ -359,7 +374,7 @@ Música: "Easy Lemon" de Kevin MacLeod (incompetech.com) · CC BY 4.0
 ```
 🎄 Calendario de Adviento · Ventana 23
 Llavero Árbol de Navidad: Diseño exclusivo para Reyes: solo se puede pedir hoy.
-Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy).
+Ábrela hoy en obeket.com y pide tu premio por WhatsApp con el código que te salga (solo hoy). Se canjea con tu pedido desde 15 €.
 ⭐ +1 estrella por abrirla. Con 5, 10, 15 y 20 ⭐ consigues más premios.
 Mañana, la ventana 24 🎁
 
@@ -406,8 +421,8 @@ Guárdalo y activa las notificaciones para no perderte ninguna 🔔
 Así funciona nuestro Calendario de Adviento 👉
 1️⃣ Cada día se abre una ventana en obeket.com (solo ese día).
 2️⃣ Ganas 1 ⭐ por cada ventana y 2 en las de juego. Con 5, 10, 15 y 20 ⭐ consigues premios.
-3️⃣ Pide tu premio por WhatsApp con el código que te salga, el mismo día.
-Uno por persona, con un pedido hasta el 6 de enero. ¡Guárdalo! 🎁
+3️⃣ Pide tu premio por WhatsApp con el código que te salga, el mismo día, y canjéalo con tu pedido desde 15 € (un premio por cada 15 € de compra).
+Uno por persona. Los regalos van dentro de tu pedido, las estrellas no se suman y todo vale hasta el 6 de enero. ¡Guárdalo! 🎁
 
 #calendariodeadviento #adviento #navidad #impresion3d #obeket
 ```
