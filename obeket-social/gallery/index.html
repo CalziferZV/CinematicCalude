@@ -239,7 +239,7 @@ document.getElementById('advTop').innerHTML = `
     <div class="meta">${tags('n', 'Lun 30 nov · 20:00', '3 imágenes')}<h3>Carrusel «Cómo funciona»: ventanas, estrellas y normas</h3><div class="file">adviento-como-1…3.png</div>${capBlock('advC', ADVK.como)}<p class="tip">Fíjalo también: es donde la gente mira las normas y los premios por estrellas.</p></div>
   </article>
   <article class="item wide">
-    <div class="meta">${tags('n', 'Antes del 1 dic', 'Web')}<h3>Normas para poner en obeket.com</h3><div class="file">Pégalas en la página del calendario</div>${capBlock('advN', ADVK.normas)}<p class="tip">Que la web diga lo mismo que el carrusel: pedido mínimo de 15 €, regalos dentro del pedido y estrellas que no se suman. En el Rasca y gana, haz que el 20 % salga poco.</p></div>
+    <div class="meta">${tags('n', 'Publicadas el 30 nov', 'Web')}<h3>Normas del calendario en obeket.com</h3><div class="file">Ya están puestas en la web</div>${capBlock('advN', ADVK.normas)}<p class="tip">Ya están en obeket.com, igual que en el carrusel. Si vuelves a publicar la web desde tu ordenador, copia antes los dos archivos que te pasé (index.html y main.js), o volverán las normas antiguas.</p></div>
   </article>
   <div class="stories" style="margin-top:8px">${ADVS.map(([f, c]) => `<figure><img src="img/${f}.jpg" alt="${esc(c)}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('')}</div>`;
 document.getElementById('advList').innerHTML = ADV.map((d, i) => `<div class="advcard"><img src="img/${d.img}.jpg" alt="Ventana ${d.n}: ${esc(d.name)}" loading="lazy"><h4>Ventana ${d.n} · ${esc(d.name)}</h4><div class="file">${d.when} · 13:30 · ${d.file}</div>${capBlock('adv' + i, d.cap)}</div>`).join('');

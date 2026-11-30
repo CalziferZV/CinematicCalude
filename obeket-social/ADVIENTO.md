@@ -12,7 +12,8 @@
 
 **Para no perder dinero con los premios:** todos se canjean con un pedido desde **15 €** (uno por cada 15 € de compra), los regalos van dentro del pedido (nunca sueltos, el envío se cobra como siempre) y las estrellas no se suman: se elige un premio del nivel alcanzado. Lo caro ya está limitado: las puertas doradas son para 3 personas y los sorteos tienen un solo ganador. Antes de añadir un regalo, comprueba que el pedido llega a 15 €.
 
-## Normas para la web (pegar en obeket.com)
+## Normas de la web (ya publicadas en obeket.com el 30 de noviembre)
+Si vuelves a publicar la web desde tu ordenador, copia antes `web-obeket/src/index.html` y `web-obeket/src/assets/js/main.js` encima de los tuyos (ver `web-obeket/README.md`).
 ```
 NORMAS DEL CALENDARIO DE ADVIENTO
 · Cada ventana solo se abre su día. Si no entras ese día, se cierra y verás lo que había.
