@@ -112,7 +112,7 @@ docs/          MODEL.md (ecuaciones) y ASSUMPTIONS.md (libro de supuestos)
 - **Cuerpo:** energía, fuerza, lesiones y envejecimiento. La comida se pudre con coste convexo.
 - **Acciones:** en cada decisión se elige una física (recolectar, descansar, ir a la mejor celda, explorar, acercarse, alejarse) y una social (nada, transferir, tomar por la fuerza, vincularse, imitar la señal de otro).
 - **Contienda:** función de Tullock. Quien confía en la víctima tiende a defenderla por reflejo y quien confía en el agresor tiende a apoyarle. Robar destruye parte del botín.
-- **Vínculo:** el seguidor cede una fracción de lo que recolecta mientras está cerca y forrajea en el radio del seguido. El seguido **no queda obligado a nada**.
+- **Vínculo:** el seguidor cede una fracción de lo que recolecta mientras está cerca del seguido (quedarse cerca es otra decisión). El seguido **no queda obligado a nada**.
 - **Memoria:**
   - confianza: regalos, ayudas, flujos, familiaridad y reputación;
   - miedo: daño sufrido o visto, modulado por la fuerza actual;
@@ -136,6 +136,7 @@ Todas las ecuaciones están en [`docs/MODEL.md`](docs/MODEL.md).
 | `npm run sim -- --seed 7 --ticks 24000 --events` | Un universo sin interfaz, con telemetría e hitos en consola |
 | `npm run batch -- --presets templado,hostil --seeds 1-6 --ticks 24000` | Modo multiverso → `runs/*.json` y `*.csv` |
 | `node scripts/exec.mjs scripts/calibrate.ts --patch '{…}'` | Probar un parche de física |
+| `node scripts/e2e.mjs [url]` | Prueba de extremo a extremo de la interfaz (opcional, requiere Playwright y la app arrancada) |
 
 Los scripts sin interfaz se empaquetan con esbuild antes de ejecutarse, así el
 motor corre tan rápido como en el navegador.
