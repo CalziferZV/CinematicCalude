@@ -43,6 +43,9 @@ export function MetricsPanel({ snapshot: s, seasonPeriod, onSelectAgent }: Props
         <StatTile label="Altruismo (ρ medio)" value={s.cognition.meanOtherRegard.toFixed(3)} hint="Gen de consideración por otros; partió de ~0.01" />
         <StatTile label="Reflejo de ayuda" value={s.cognition.meanHelpReflex.toFixed(2)} hint="Propensión heredable a defender a quien se tiene confianza" />
         <StatTile label="Generación máx." value={String(s.population.maxGeneration)} />
+        <StatTile label="Profundidad jerárquica" value={String(st.maxDepth)} hint="Niveles de seguimiento contando solo nodos que ramifican (≥2 seguidores)" />
+        <StatTile label="Vínculos con miedo" value={`${Math.round(st.fearBondFraction * 100)}%`} hint="Vínculos en los que el seguidor teme más de lo que confía en el seguido" />
+        <StatTile label="Defensas colectivas" value={String(s.conflict.collectiveDefenses)} hint="Ataques con 3 o más defensores en la última ventana" />
       </section>
 
       <section className="grid grid-cols-1 gap-4">

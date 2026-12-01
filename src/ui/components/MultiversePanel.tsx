@@ -43,6 +43,7 @@ const COLUMNS: [string, string, number][] = [
   ['bonded', 'vinculados', 2],
   ['maxFollowers', 'máx. seg.', 1],
   ['consent', 'consent.', 2],
+  ['fearBonds', 'v. miedo', 2],
   ['otherRegard', 'ρ', 3],
 ];
 

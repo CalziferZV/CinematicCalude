@@ -156,12 +156,16 @@ export class TelemetryCollector {
     const bonds = analyzeBonds(ids, targetOf);
     let consentT = 0;
     let consentF = 0;
+    let distrustBonds = 0;
+    let fearBonds = 0;
     for (const [f, l] of targetOf) {
       const fa = agents[indexOf.get(f)!];
       for (const e of fa.memory.entries) {
         if (e.other === l) {
           if (e.trust > 0) consentT += e.trust;
           consentF += e.fear;
+          if (e.trust < 0) distrustBonds++;
+          if (e.fear > Math.max(0, e.trust)) fearBonds++;
           break;
         }
       }
@@ -487,6 +491,8 @@ export class TelemetryCollector {
         bonds: bonds.bonds,
         bondedFraction,
         mutualBondFraction: bonds.bonds > 0 ? (2 * bonds.mutualPairs) / bonds.bonds : 0,
+        distrustBondFraction: bonds.bonds > 0 ? distrustBonds / bonds.bonds : 0,
+        fearBondFraction: bonds.bonds > 0 ? fearBonds / bonds.bonds : 0,
         hubCount: hubList.length,
         maxFollowers,
         maxDepth: bonds.maxDepth,

@@ -266,6 +266,10 @@ export class EventDetector {
         this.hubs.delete(id);
       }
     }
+    // Limpieza: candidatos que ya no son nodos (murieron o perdieron seguidores)
+    for (const id of [...this.candidates.keys()]) if (!current.has(id)) this.candidates.delete(id);
+    for (const [id, last] of [...this.redistributionSeen]) if (t - last > 1500 || !ctx.alive.has(id)) this.redistributionSeen.delete(id);
+
     // Memoria de seguidores y posiciones para detectar sucesiones al morir
     this.lastFollowers = new Map();
     this.lastPos = new Map();

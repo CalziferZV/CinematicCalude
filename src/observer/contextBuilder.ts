@@ -47,7 +47,7 @@ export function buildContext(s: ReadonlySnapshot, chronicle: Chronicle, maxChars
       `episodios con ayuda ${s.conflict.helpEvents} (media ${f(s.conflict.meanHelpers, 1)} ayudantes); defensas colectivas (≥3) ${s.conflict.collectiveDefenses}.`,
   );
   L.push(
-    `Estructura: ${pct(st.bondedFraction)} de los agentes sigue a alguien (vínculos mutuos ${pct(st.mutualBondFraction)}); ${st.hubCount} nodos con ≥3 seguidores, máximo ${st.maxFollowers}; ` +
+    `Estructura: ${pct(st.bondedFraction)} de los agentes sigue a alguien (vínculos mutuos ${pct(st.mutualBondFraction)}; con confianza negativa hacia el seguido ${pct(st.distrustBondFraction)}; con más miedo que confianza ${pct(st.fearBondFraction)}); ${st.hubCount} nodos con ≥3 seguidores, máximo ${st.maxFollowers}; ` +
       `profundidad jerárquica máxima ${st.maxDepth} (niveles con ramificación); centralización de grado ${f(st.degreeCentralization, 3)}; jerarquía de flujo ${f(st.flowHierarchy)}; rotación de nodos ${st.hubTurnover}. ` +
       `Comunidades (≥4 miembros) ${st.clusterCount}, la mayor reúne el ${pct(st.largestClusterShare)}; modularidad ${f(st.modularity)}.`,
   );

@@ -58,6 +58,7 @@ function runJob(job: Job): RunResult {
       add('centralization', s.structure.degreeCentralization);
       add('depth', s.structure.maxDepth);
       add('consent', s.cognition.consentCoercionRatio);
+      add('fearBonds', s.structure.fearBondFraction);
       add('clusters', s.structure.clusterCount);
       add('largestCluster', s.structure.largestClusterShare);
       add('collectiveDefenses', s.conflict.collectiveDefenses);
@@ -142,7 +143,7 @@ async function main(): Promise<void> {
   results.sort((a, b) => presets.indexOf(a.preset) - presets.indexOf(b.preset) || a.seed - b.seed);
 
   // Resumen por entorno
-  const metricKeys = ['population', 'gini', 'takes', 'transfers', 'bonded', 'maxFollowers', 'centralization', 'depth', 'consent', 'clusters', 'largestCluster', 'collectiveDefenses', 'meanEnergy'];
+  const metricKeys = ['population', 'gini', 'takes', 'transfers', 'bonded', 'maxFollowers', 'centralization', 'depth', 'consent', 'fearBonds', 'clusters', 'largestCluster', 'collectiveDefenses', 'meanEnergy'];
   const summary = presets.map((preset) => {
     const rs = results.filter((r) => r.preset === preset);
     const row: Record<string, number | string> = { preset, runs: rs.length, survival: rs.filter((r) => r.survived).length / Math.max(1, rs.length) };

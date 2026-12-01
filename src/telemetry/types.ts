@@ -105,6 +105,8 @@ export interface TelemetrySnapshot {
     bonds: number;
     bondedFraction: number;
     mutualBondFraction: number;
+    distrustBondFraction: number; // vínculos donde el seguidor tiene confianza negativa en el seguido
+    fearBondFraction: number; // vínculos donde el miedo del seguidor supera a su confianza
     hubCount: number;
     maxFollowers: number;
     maxDepth: number;
