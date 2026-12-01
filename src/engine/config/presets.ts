@@ -45,6 +45,16 @@ export const PRESETS: readonly EnvironmentPreset[] = [
     patch: { ecology: { shockRate: 0.003, shockRadius: 70, shockSeverity: 0.95, shockDuration: 500 } },
   },
   {
+    id: 'excedente',
+    name: 'Excedente',
+    description: 'Se puede almacenar mucho y la comida dura más; los recursos acumulados dan fuerza.',
+    patch: {
+      body: { carryCapacity: 110, spoilLinear: 0.0003, spoilQuadratic: 0.000008, wealthStrength: 0.6 },
+      reproduction: { matterThreshold: 55 },
+      contest: { lootFraction: 0.6 },
+    },
+  },
+  {
     id: 'valles',
     name: 'Valles cercados',
     description: 'Islas fértiles rodeadas de desierto: huir es difícil (circunscripción).',

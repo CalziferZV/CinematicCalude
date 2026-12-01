@@ -29,6 +29,10 @@ export function computeStrength(agent: Agent, tick: number, cfg: WorldConfig): n
   const b = cfg.body;
   const age = ageOf(agent, tick);
   let s = agent.genome.strengthGene * Math.sqrt(Math.max(0, agent.energy) / b.maxEnergy) * (1 - agent.injury);
+  if (b.wealthStrength > 0) {
+    const carried = (agent.matter[0] + agent.matter[1]) / b.carryCapacity;
+    s *= 1 + b.wealthStrength * (carried > 1 ? 1 : carried);
+  }
   if (age < b.maturityAge) s *= 0.4 + (0.6 * Math.max(0, age)) / b.maturityAge;
   else if (age > b.senescenceAge) s *= dexp(-(age - b.senescenceAge) / b.senescenceScale);
   return s > 0.01 ? s : 0.01;

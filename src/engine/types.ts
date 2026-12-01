@@ -34,6 +34,7 @@ export interface WorldConfig {
     gompertzRate: number; // b
     maxAge: number;
     injuryHealRate: number;
+    wealthStrength: number; // cuánto aumenta la fuerza la materia cargada (recursos -> capacidad de lucha)
   };
   perception: { radius: number; interactionRadius: number; maxCandidates: number; salientCandidates: boolean };
   gather: {
@@ -81,7 +82,13 @@ export interface WorldConfig {
     maxHelpers: number;
     injuryEnergyCost: number; // energía perdida por unidad de lesión recibida
   };
-  bond: { flowFraction: number; duration: number; keepRadius: number; flowRadius: number };
+  bond: {
+    flowFraction: number;
+    duration: number;
+    keepRadius: number;
+    flowRadius: number;
+    restrictForaging: boolean; // si es true, quien sigue a otro solo forrajea en su radio
+  };
   transfer: { fraction: number; minAmount: number };
   signal: { emitCost: number; alignRate: number; driftSigma: number; driftEvery: number; inheritSigma: number };
   memory: {

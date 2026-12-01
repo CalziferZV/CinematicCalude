@@ -108,7 +108,15 @@ export function App() {
               {tab === 'metricas' && <MetricsPanel snapshot={snapshot} seasonPeriod={seasonPeriod} onSelectAgent={(id) => onSelect(id)} />}
             </div>
             <div className={`absolute inset-0 ${tab === 'agente' ? '' : 'hidden'}`}>
-              <AgentInspector data={inspection} selectedId={selectedId} follow={follow} onFollow={setFollow} onSelect={onSelect} seasonPeriod={seasonPeriod} />
+              <AgentInspector
+                data={inspection}
+                selectedId={selectedId}
+                follow={follow}
+                onFollow={setFollow}
+                onSelect={onSelect}
+                seasonPeriod={seasonPeriod}
+                carryCapacity={ready?.config.body.carryCapacity ?? 50}
+              />
             </div>
             <div className={`absolute inset-0 ${tab === 'multiverso' ? '' : 'hidden'}`}>
               <MultiversePanel

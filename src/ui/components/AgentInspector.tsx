@@ -22,6 +22,7 @@ interface Props {
   onFollow: (v: boolean) => void;
   onSelect: (id: number | null) => void;
   seasonPeriod: number;
+  carryCapacity: number;
 }
 
 function Bar({ value, max = 1, color = '#338ced' }: { value: number; max?: number; color?: string }) {
@@ -33,7 +34,7 @@ function Bar({ value, max = 1, color = '#338ced' }: { value: number; max?: numbe
   );
 }
 
-export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, seasonPeriod }: Props) {
+export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, seasonPeriod, carryCapacity }: Props) {
   if (selectedId === null) {
     return <div className="p-3 text-sm text-ink-400">Haz clic sobre un punto del mapa para inspeccionar a ese agente: su cuerpo, sus propensiones aprendidas y su memoria social.</div>;
   }
@@ -84,21 +85,21 @@ export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, s
             <span>fuerza</span>
             <span className="num text-ink-200">{data.strength.toFixed(2)}</span>
           </div>
-          <Bar value={data.strength} max={1.4} />
+          <Bar value={data.strength} max={2} />
         </div>
         <div>
           <div className="mb-0.5 flex justify-between text-ink-400">
             <span>nutriente a</span>
             <span className="num text-ink-200">{data.matter[0].toFixed(1)}</span>
           </div>
-          <Bar value={data.matter[0]} max={50} color="#f2a65a" />
+          <Bar value={data.matter[0]} max={carryCapacity} color="#f2a65a" />
         </div>
         <div>
           <div className="mb-0.5 flex justify-between text-ink-400">
             <span>nutriente b</span>
             <span className="num text-ink-200">{data.matter[1].toFixed(1)}</span>
           </div>
-          <Bar value={data.matter[1]} max={50} color="#4fc3c8" />
+          <Bar value={data.matter[1]} max={carryCapacity} color="#4fc3c8" />
         </div>
         <div>
           <div className="mb-0.5 flex justify-between text-ink-400">

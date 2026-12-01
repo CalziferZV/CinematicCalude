@@ -40,9 +40,9 @@ Cada entrada indica: **qué es**, **por qué está** y **qué sesgo puede introd
 - **Sesgo:** favorece que regalar el sobrante sea barato. Es una ley física (perecibilidad), no una norma moral.
 
 ### B3. La fuerza deriva del cuerpo
-- **Qué:** S = gen · √(E/Eₘₐₓ) · (1 − lesión) · factor de edad.
+- **Qué:** S = gen · √(E/Eₘₐₓ) · (1 − lesión) · factor de edad · (1 + κ · carga/capacidad).
 - **Por qué:** el poder físico debe tener una base material.
-- **Sesgo:** la riqueza no compra fuerza directamente. Si el poder se acumula, tiene que hacerlo a través de otros (aliados).
+- **Sesgo:** con κ = 0 (por defecto) la riqueza no compra fuerza directamente; si el poder se acumula, tiene que hacerlo a través de otros (aliados). El entorno «Excedente» pone κ = 0,6 (los recursos acumulados equipan) para estudiar qué cambia cuando la riqueza se convierte en capacidad de lucha.
 
 ### B4. Las lesiones cuestan energía
 - **Qué:** cada unidad de lesión resta energía de inmediato y reduce la fuerza hasta sanar.
@@ -67,7 +67,7 @@ TOMAR consume el tick (pelear impide recolectar).
 - **Sesgo:** los parámetros de coste y botín fijan el equilibrio halcón-paloma. El entorno «Hostil» los cambia.
 
 ### C4. VINCULARSE
-- **Qué:** durante 150 ticks, el seguidor cede el 12 % de lo que recolecta mientras está cerca del seguido y forrajea en su radio.
+- **Qué:** durante 150 ticks, el seguidor cede el 12 % de lo que recolecta mientras está cerca del seguido (radio 14). Quedarse cerca es otra decisión: el vínculo no obliga a seguir. Con `bond.restrictForaging = true`, quien está vinculado solo forrajea dentro del radio del seguido. Es más restrictivo y, en las pruebas, hace que vincularse deje de compensar.
 - **Por qué:** sin una primitiva de compromiso persistente, nada parecido a una relación duradera podría estabilizarse.
 - **Sesgo:** es la primitiva más «cargada». Lo importante es lo que NO hace: el seguido no queda obligado a nada. La protección, la redistribución o la explotación tienen que emerger.
 

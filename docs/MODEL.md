@@ -42,7 +42,7 @@ s' = s − λ_suelo · (s − cap)                                       si s > 
 ```
 V(a, b)   = η · (2 · min(a,b) + q₀ · |a − b|)            η = 2, q₀ = 0,35
 W         = E + V(a, b)                                  (bienestar físico)
-S         = g_s · √(E / E_max) · (1 − lesión) · edad(a)
+S         = g_s · √(E / E_max) · (1 − lesión) · edad(a) · (1 + κ_w · min(1, carga/M_max))   (κ_w = 0 por defecto)
 edad(a)   = 0,4 + 0,6·a/a_m (a < a_m) ;  1 ;  exp(−(a − a_s)/τ) (a > a_s)
 ΔE        = −c₀ · (descanso ? 0,55 : 1) − c_mv · distancia + digestión
 pudrición = δ₀ · m + δ₁ · m²                               por nutriente
@@ -58,6 +58,7 @@ h_k = 0,9 · s_k / (s_k + 6)                         (Michaelis-Menten)
 reparto: si Σ h > 0,4 · s en la celda, cada uno recibe h · 0,4 s / Σ h
 sinergia = 1 + 0,5 · min(1, Σ_j min(T_ij, T_ji) / 3)     (j recolectando a ≤ 10)
 flujo de vínculo: si sigue a L y dist ≤ 14, cede 0,12 · cosecha a L
+(con restrictForaging = true, la «mejor celda» se busca solo en el radio 18 de L)
 familiaridad: T_ij += 0,004 · (0,4 − T_ij)   (3 vecinos recolectando, si T < 0,4 y F < 0,3)
 ```
 
@@ -139,7 +140,7 @@ hallazgos, que son en sí mismos resultados del experimento:
 1. **Sin excedente no hay política.** Con reproducción barata, la población crece hasta que nadie acumula (carga media ≈ 1). En ese régimen no hay nada que robar, compartir ni ceder, y lo social se extingue. Exigir excedente para reproducirse eleva la riqueza de equilibrio.
 2. **Los aprendices miopes no descubren la reciprocidad.** Con horizonte corto, regalar siempre «pierde». Solo aparece si cooperar paga pronto (sinergia mutua) o si la evolución sube ρ.
 3. **El altruismo evoluciona.** En todas las corridas largas, ρ medio crece desde ~0,01 sin que nada lo empuje salvo la selección: de 0,02 a 0,06-0,21 en 18 años según el entorno. En el entorno Hostil también sube el reflejo de ayuda (de 0,49 a 0,62).
-4. **Bandas antes que jerarquías.** Con la física por defecto emergen muchas comunidades pequeñas (4-10 miembros) con confianza interna, defensa colectiva y vínculos cortos. Los nodos con muchos seguidores son raros y efímeros. Encaja con la antropología de forrajeadores igualitarios: sin excedente almacenable ni guerra sostenida entre grupos, no hay Estado.
+4. **Bandas antes que jerarquías.** Emergen muchas comunidades pequeñas (4-10 miembros) con confianza interna y defensa colectiva. Con el vínculo restringido (seguir obliga a forrajear junto al seguido), vincularse deja de compensar y los nodos son raros. Sin la restricción (valor por defecto), aparece una red densa de vínculos: decenas de nodos con 3-9 seguidores que nacen y caen, desvinculaciones masivas, sucesiones y, lo más llamativo, **vínculos con mucho miedo** (consentimiento 0,3-0,4): seguidores que se vinculan a quien temen. En esta física, una jerarquía no aporta ninguna ventaja funcional que una banda con confianza mutua no consiga también. Encaja con la antropología de forrajeadores igualitarios: sin problemas de coordinación a gran escala, excedente almacenable ni guerra sostenida entre grupos, no hay Estado.
 5. **Modas de señal.** En entornos depredadores, la imitación de señales llega a dominar la acción social (más del 80 %): una conformidad sin función directa que se propaga culturalmente.
 
 Los resultados comparados por entorno del modo multiverso se pueden regenerar

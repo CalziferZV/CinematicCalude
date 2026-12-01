@@ -257,7 +257,8 @@ export function buildCandidates(world: World, agent: Agent, s: DecisionScratch):
   let anchorX = 0;
   let anchorY = 0;
   let anchorR2 = Infinity;
-  if (bondedNow) {
+  const restrict = bondedNow === 1 && cfg.bond.restrictForaging;
+  if (restrict) {
     const t = world.byId.get(agent.bond.target)!;
     anchorX = t.x;
     anchorY = t.y;
@@ -281,7 +282,7 @@ export function buildCandidates(world: World, agent: Agent, s: DecisionScratch):
         if (cx < 0 || cx >= grid.cols || (dx === 0 && dy === 0)) continue;
         const px = (cx + 0.5) * cs;
         const py = (cy + 0.5) * cs;
-        if (bondedNow) {
+        if (restrict) {
           const qx = px - anchorX;
           const qy = py - anchorY;
           if (qx * qx + qy * qy > anchorR2) continue;

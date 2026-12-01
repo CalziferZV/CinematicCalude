@@ -28,6 +28,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
     gompertzRate: 0.0025,
     maxAge: 4800,
     injuryHealRate: 0.0015,
+    wealthStrength: 0,
   },
   perception: { radius: 16, interactionRadius: 4, maxCandidates: 3, salientCandidates: true },
   gather: { rate: 0.9, halfSaturation: 6, maxShareOfStock: 0.4, cooperationBonus: 0.5, cooperationRadius: 10 },
@@ -69,7 +70,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
     maxHelpers: 8,
     injuryEnergyCost: 25,
   },
-  bond: { flowFraction: 0.12, duration: 150, keepRadius: 12, flowRadius: 14 },
+  bond: { flowFraction: 0.12, duration: 150, keepRadius: 12, flowRadius: 14, restrictForaging: false },
   transfer: { fraction: 0.15, minAmount: 0.1 },
   signal: { emitCost: 0.05, alignRate: 0.25, driftSigma: 0.012, driftEvery: 10, inheritSigma: 0.03 },
   memory: {
