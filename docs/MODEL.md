@@ -143,6 +143,23 @@ hallazgos, que son en sí mismos resultados del experimento:
 4. **Bandas antes que jerarquías.** Emergen muchas comunidades pequeñas (4-10 miembros) con confianza interna y defensa colectiva. Con el vínculo restringido (seguir obliga a forrajear junto al seguido), vincularse deja de compensar y los nodos son raros. Sin la restricción (valor por defecto), aparece una red densa de vínculos: decenas de nodos con 3-9 seguidores que nacen y caen, desvinculaciones masivas, sucesiones y, lo más llamativo, **vínculos con mucho miedo** (consentimiento 0,3-0,4): seguidores que se vinculan a quien temen. En esta física, una jerarquía no aporta ninguna ventaja funcional que una banda con confianza mutua no consiga también. Encaja con la antropología de forrajeadores igualitarios: sin problemas de coordinación a gran escala, excedente almacenable ni guerra sostenida entre grupos, no hay Estado.
 5. **Modas de señal.** En entornos depredadores, la imitación de señales llega a dominar la acción social (más del 80 %): una conformidad sin función directa que se propaga culturalmente.
 
-Los resultados comparados por entorno del modo multiverso se pueden regenerar
-con `npm run batch` y cargar en la pestaña Multiverso para que el Cronista los
-compare.
+6. **Multiverso de referencia** (`docs/multiverso-referencia.json`): 7 entornos × 2 semillas × 12 años, con medias de la segunda mitad. Tomas y regalos se cuentan por 100 agentes y 100 ticks.
+
+| entorno | población | Gini | tomas | regalos | vinculados | máx. seguidores | profundidad | consentimiento | ρ final |
+|---|---|---|---|---|---|---|---|---|---|
+| Templado | 1173 | 0,22 | 25,5 | 12,6 | 96 % | 7,1 | 5,3 | 0,33 | 0,061 |
+| Hostil | 676 | **0,12** | **85,5** | **22,0** | 91 % | 5,5 | 3,7 | 0,37 | **0,082** |
+| Escasez | 865 | 0,23 | 22,6 | 11,5 | 97 % | 6,2 | 4,7 | 0,31 | 0,058 |
+| Abundancia | **1467** | 0,21 | 28,9 | 13,9 | 97 % | **8,9** | 5,4 | **0,27** | 0,064 |
+| Volátil | 1150 | 0,22 | 25,4 | 12,8 | 96 % | 7,1 | 5,5 | 0,35 | 0,060 |
+| Excedente | 755 | 0,20 | **81,9** | 18,8 | 93 % | 7,2 | 3,9 | 0,34 | **0,084** |
+| Valles cercados | 679 | 0,22 | 25,5 | 13,0 | 95 % | 6,9 | 4,6 | 0,35 | 0,061 |
+
+Patrones que se repiten en ambas semillas:
+- **Donde robar es fácil o hay mucho que robar (Hostil, Excedente), la depredación se triplica, la desigualdad baja y el altruismo evoluciona más deprisa.** Encaja con la tesis de la coevolución entre conflicto y altruismo de Bowles.
+- **La abundancia sostiene más población y nodos mayores, con los vínculos más basados en el miedo.**
+- En todos los entornos casi todos siguen a alguien y se forman árboles de 4-5 niveles que ramifican, pero dominados por el miedo (consentimiento ~0,3) y con centralización baja. Son pirámides de apaciguamiento locales, no Estados.
+
+Dos semillas por entorno solo dan una indicación. Para afirmar algo, conviene
+regenerarlo con más semillas (`npm run batch -- --seeds 1-10`) y cargarlo en la
+pestaña Multiverso para que el Cronista lo compare.

@@ -9,6 +9,8 @@ A tu lado observa **el Cronista**, una IA erudita en historia y filosofía
 política. Lee la telemetría y conversa contigo, pero **no tiene ningún acceso
 a la simulación**: no puede tocar una sola variable.
 
+![POLIS-0 en marcha: terreno, agentes coloreados por su señal, vínculos y nodos con seguidores](docs/polis0-mapa.jpg)
+
 
 ---
 
@@ -147,8 +149,9 @@ Los hallazgos honestos de la calibración (detalle en `docs/MODEL.md` §7):
 
 - **Sin excedente no hay política:** si nadie puede acumular, no hay nada que robar, compartir ni ceder.
 - **El altruismo evoluciona solo:** el gen ρ crece desde ~0,01 en todas las corridas largas. En entornos depredadores sube también el reflejo de defensa.
-- **Bandas antes que jerarquías:** con la física por defecto emergen muchas comunidades pequeñas con confianza interna y defensa colectiva. Los nodos con muchos seguidores son raros y efímeros. Es coherente con los forrajeadores igualitarios de la antropología.
-- **Modas de señal:** en entornos hostiles, imitar señales llega a dominar la acción social, una conformidad sin función directa.
+- **Pirámides de apaciguamiento, no Estados:** casi todos acaban siguiendo a alguien. Se forman árboles de 4-5 niveles con nodos de 6-9 seguidores que nacen, caen y a veces tienen sucesores. Pero esos vínculos están dominados por el miedo (consentimiento ~0,3): muchos se vinculan a quien temen. Junto a ellos persisten bandas pequeñas con confianza mutua y defensa colectiva.
+- **Conflicto y altruismo:** donde robar es fácil o hay mucho que robar, la depredación se triplica, la desigualdad baja y el altruismo evoluciona más deprisa (multiverso de referencia en `docs/MODEL.md` §7; el informe se puede cargar en la pestaña Multiverso).
+- **Modas de señal:** en algunos universos, imitar señales llega a dominar la acción social, una conformidad sin función directa.
 
 No hay garantía de que emerja un «Estado». Que no emerja también es un resultado.
 
