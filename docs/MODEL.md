@@ -143,7 +143,7 @@ hallazgos, que son en sí mismos resultados del experimento:
 4. **Bandas antes que jerarquías.** Emergen muchas comunidades pequeñas (4-10 miembros) con confianza interna y defensa colectiva. Con el vínculo restringido (seguir obliga a forrajear junto al seguido), vincularse deja de compensar y los nodos son raros. Sin la restricción (valor por defecto), aparece una red densa de vínculos: decenas de nodos con 3-9 seguidores que nacen y caen, desvinculaciones masivas, sucesiones y, lo más llamativo, **vínculos con mucho miedo** (consentimiento 0,3-0,4): seguidores que se vinculan a quien temen. En esta física, una jerarquía no aporta ninguna ventaja funcional que una banda con confianza mutua no consiga también. Encaja con la antropología de forrajeadores igualitarios: sin problemas de coordinación a gran escala, excedente almacenable ni guerra sostenida entre grupos, no hay Estado.
 5. **Modas de señal.** En entornos depredadores, la imitación de señales llega a dominar la acción social (más del 80 %): una conformidad sin función directa que se propaga culturalmente.
 
-6. **Multiverso de referencia** (`docs/multiverso-referencia.json`): 7 entornos × 2 semillas × 12 años, con medias de la segunda mitad. Tomas y regalos se cuentan por 100 agentes y 100 ticks.
+6. **Multiverso de referencia** (`public/multiverso-referencia.json`, cargable con un clic en la pestaña Multiverso): 7 entornos × 2 semillas × 12 años, con medias de la segunda mitad. Tomas y regalos se cuentan por 100 agentes y 100 ticks.
 
 | entorno | población | Gini | tomas | regalos | vinculados | máx. seguidores | profundidad | consentimiento | ρ final |
 |---|---|---|---|---|---|---|---|---|---|

@@ -34,7 +34,7 @@ export function TopBar({ universe, status, snapshot, speed, onSpeed, onNew, onPl
   const preset = PRESETS.find((p) => p.id === presetId);
 
   return (
-    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink-800 bg-ink-900/70 px-4 py-2 backdrop-blur">
+    <header className="gutter-x flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-ink-800 bg-ink-900/70 py-2 backdrop-blur">
       <div className="flex items-baseline gap-2">
         <h1 className="text-lg font-bold tracking-[0.2em] text-ink-100">
           POLIS<span className="text-ember">-0</span>

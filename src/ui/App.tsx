@@ -72,7 +72,7 @@ export function App() {
         onStep={controls.step}
         onAbout={() => setAbout(true)}
       />
-      <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 lg:flex-row">
+      <main className="gutter-x flex min-h-0 flex-1 flex-col gap-3 py-3 lg:flex-row">
         <section className="h-[56vh] min-h-[320px] flex-1 lg:h-auto lg:min-h-0">
           <SimCanvas bridge={bridge} ready={ready} selectedId={selectedId} relations={relations} onSelect={onSelect} focus={focus} follow={follow} />
         </section>

@@ -132,6 +132,7 @@ describe('adaptadores de proveedores (con red simulada)', () => {
   it('el modo sin IA solo devuelve datos', async () => {
     const text = await collect(offlineProvider().stream('x\n# TELEMETRÍA (solo lectura)\nPoblación 10', [{ role: 'user', content: '¿qué pasa?' }], new AbortController().signal));
     expect(text).toContain('modo sin IA');
+    expect(text).toContain('.env');
     expect(text).toContain('Población 10');
   });
 });

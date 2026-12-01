@@ -2,6 +2,7 @@ import type { AgentInspection, DeepPartial, WorldConfig } from '../engine';
 import { deepFreeze } from '../telemetry/freeze';
 import type { DeepReadonly, TelemetrySnapshot } from '../telemetry/types';
 import type { ControlCommand, FrameMessage, ReadyMessage, StatusMessage, WorkerMessage } from './protocol';
+import { createSimHost, type SimHost } from './simHost';
 
 type Listener<T> = (value: T) => void;
 
@@ -12,13 +13,21 @@ export interface SnapshotSource {
 }
 
 /**
- * Puente entre la UI y el worker de simulación.
+ * Puente entre la UI y la simulación.
+ * - La simulación corre en un Web Worker. Si el entorno no los permite (algunas
+ *   páginas incrustadas), corre en el hilo principal con el mismo protocolo.
  * - Las órdenes de control (play, pausa, velocidad...) solo las emite la UI.
  * - Los snapshots llegan por copia estructurada y se congelan antes de
- *   repartirse; nadie fuera del worker toca jamás el estado del motor.
+ *   repartirse; nadie fuera del anfitrión toca jamás el estado del motor.
  */
 export class SimulationBridge {
-  private readonly worker: Worker;
+  private worker: Worker | null = null;
+  private inline: SimHost | null = null;
+  private mode: 'pending' | 'worker' | 'inline' = 'pending';
+  private queue: ControlCommand[] = [];
+  private fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Dónde corre la simulación (informativo para la UI). */
+  runtime: 'worker' | 'inline' | 'pending' = 'pending';
   private frameListeners = new Set<Listener<FrameMessage>>();
   private snapshotListeners = new Set<Listener<DeepReadonly<TelemetrySnapshot>>>();
   private statusListeners = new Set<Listener<StatusMessage>>();
@@ -30,12 +39,50 @@ export class SimulationBridge {
   ready: ReadyMessage | null = null;
 
   constructor() {
-    this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
-    this.worker.onmessage = (ev: MessageEvent<WorkerMessage>) => this.handle(ev.data);
+    try {
+      const w = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
+      this.worker = w;
+      w.onmessage = (ev: MessageEvent<WorkerMessage>) => {
+        if (this.mode === 'pending') this.confirmWorker();
+        if (this.mode === 'worker') this.handle(ev.data);
+      };
+      w.onerror = () => this.fallback('el worker no pudo cargarse');
+      // Un worker sano envía su estado en menos de medio segundo
+      this.fallbackTimer = setTimeout(() => this.mode === 'pending' && this.fallback('el worker no respondió'), 4000);
+    } catch {
+      this.fallback('este entorno no permite Web Workers');
+    }
+  }
+
+  private confirmWorker(): void {
+    this.mode = 'worker';
+    this.runtime = 'worker';
+    this.queue = [];
+    if (this.fallbackTimer) clearTimeout(this.fallbackTimer);
+  }
+
+  private fallback(reason: string): void {
+    if (this.mode === 'inline') return;
+    if (this.fallbackTimer) clearTimeout(this.fallbackTimer);
+    this.worker?.terminate();
+    this.worker = null;
+    this.mode = 'inline';
+    this.runtime = 'inline';
+    // Misma semántica que el worker: los snapshots viajan como copia
+    this.inline = createSimHost((msg) => this.handle(msg.type === 'snapshot' ? structuredClone(msg) : msg), { budgetMs: 9 });
+    const pending = this.queue;
+    this.queue = [];
+    for (const cmd of pending) this.inline.handle(cmd);
+    console.info(`[POLIS-0] La simulación corre en el hilo principal (${reason}).`);
   }
 
   private send(cmd: ControlCommand): void {
-    this.worker.postMessage(cmd);
+    if (this.mode === 'inline') {
+      this.inline!.handle(cmd);
+      return;
+    }
+    if (this.mode === 'pending' && cmd.type !== 'frameAck') this.queue.push(cmd);
+    this.worker?.postMessage(cmd);
   }
 
   private handle(msg: WorkerMessage): void {
@@ -122,6 +169,8 @@ export class SimulationBridge {
   }
 
   dispose(): void {
-    this.worker.terminate();
+    if (this.fallbackTimer) clearTimeout(this.fallbackTimer);
+    this.worker?.terminate();
+    this.inline?.dispose();
   }
 }

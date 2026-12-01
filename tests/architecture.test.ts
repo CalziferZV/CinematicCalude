@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve } from 'node:path';
  *  - engine/     no importa nada fuera de engine/ (ni UI, ni red, ni telemetría)
  *  - telemetry/  solo importa engine/ y telemetry/
  *  - observer/   solo importa telemetry/types y observer/ (nunca engine, runtime ni ui)
- *  - server/     solo importa observer/types, observer/prompts y server/
+ *  - server/     solo importa observer/types, observer/prompts, observer/offline y server/
  */
 const ROOT = resolve(__dirname, '..');
 
@@ -73,7 +73,7 @@ describe('arquitectura y aislamiento', () => {
     expect(
       check(
         'server',
-        (t) => t.startsWith('server/') || t === 'src/observer/types' || t === 'src/observer/prompts/system',
+        (t) => t.startsWith('server/') || t === 'src/observer/types' || t === 'src/observer/prompts/system' || t === 'src/observer/offline',
         (pkg) => pkg.startsWith('node:'),
       ),
     ).toEqual([]);

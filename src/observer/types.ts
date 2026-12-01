@@ -29,5 +29,7 @@ export interface ProviderStatus {
   provider: string;
   model: string;
   configured: boolean;
+  /** platform: Claude de claude.ai · server: proxy local · local: sin IA en el navegador */
+  transport?: 'platform' | 'server' | 'local';
   note?: string;
 }

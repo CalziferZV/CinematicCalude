@@ -1,4 +1,5 @@
 import type { ChatMessage } from '../../src/observer/types';
+import { SERVER_HINT, offlineSummary } from '../../src/observer/offline';
 import type { LLMProvider } from './types';
 
 /**
@@ -15,18 +16,8 @@ export function offlineProvider(): LLMProvider {
       const marker = '# TELEMETRÍA (solo lectura)';
       const idx = system.indexOf(marker);
       const context = idx >= 0 ? system.slice(idx + marker.length).trim() : '';
-      const lines = context.split('\n').filter((l) => l.trim());
-      const head = lines.slice(0, 9).join('\n');
-      const hits = lines.filter((l) => l.startsWith('- [año')).slice(-6).join('\n');
       const question = messages[messages.length - 1]?.content ?? '';
-      const parts = [
-        '**Cronista en modo sin IA.** No hay ningún modelo de lenguaje configurado, así que no puedo interpretar; solo te muestro los datos que leería.',
-        question && !question.startsWith('Narra') ? `> Tu pregunta: «${question.slice(0, 200)}»` : '',
-        '**Datos actuales**\n' + head,
-        hits ? '**Últimos hitos**\n' + hits : '',
-        'Para activar al Cronista, copia `.env.example` a `.env`, añade una clave (Anthropic o Gemini) o arranca Ollama, y reinicia el servidor.',
-      ].filter(Boolean);
-      const text = parts.join('\n\n');
+      const text = offlineSummary(context, question, SERVER_HINT);
       for (let i = 0; i < text.length; i += 120) yield text.slice(i, i + 120);
     },
   };

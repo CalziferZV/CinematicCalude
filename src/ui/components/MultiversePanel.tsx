@@ -47,26 +47,55 @@ const COLUMNS: [string, string, number][] = [
   ['otherRegard', 'ρ', 3],
 ];
 
-function download(name: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
+type SaveFn = { save(args: { filename: string; data: Blob | string }): Promise<unknown> };
+
+/** Descarga un JSON: con la capacidad de la plataforma si existe, si no con un enlace. */
+async function download(name: string, data: unknown): Promise<string> {
+  const json = JSON.stringify(data, null, 2);
+  const c = (globalThis as { claude?: { use?: (n: string) => Promise<unknown> } }).claude;
+  if (c && typeof c.use === 'function') {
+    const downloads = (await c.use('downloads').catch(() => null)) as SaveFn | null;
+    if (downloads) {
+      try {
+        await downloads.save({ filename: name, data: new Blob([json], { type: 'application/json' }) });
+        return 'Descarga ofrecida.';
+      } catch {
+        return 'La descarga no se completó.';
+      }
+    }
+  }
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return 'Descarga iniciada.';
 }
 
 export function MultiversePanel({ snapshot, onCompare }: Props) {
   const [report, setReport] = useState<MultiverseReport | null>(null);
   const [error, setError] = useState('');
+  const [saveNote, setSaveNote] = useState('');
 
+  const accept = (data: MultiverseReport) => {
+    if (data.kind !== 'polis0-multiverse' || !Array.isArray(data.summary)) throw new Error('No es un informe de multiverso de POLIS-0.');
+    setReport(data);
+  };
   const load = async (file: File) => {
     setError('');
     try {
-      const data = JSON.parse(await file.text()) as MultiverseReport;
-      if (data.kind !== 'polis0-multiverse' || !Array.isArray(data.summary)) throw new Error('No es un informe de multiverso de POLIS-0.');
-      setReport(data);
+      accept(JSON.parse(await file.text()) as MultiverseReport);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const loadReference = async () => {
+    setError('');
+    try {
+      const res = await fetch('./multiverso-referencia.json');
+      if (!res.ok) throw new Error(`No se pudo cargar el informe de referencia (${res.status}).`);
+      accept((await res.json()) as MultiverseReport);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -80,14 +109,21 @@ export function MultiversePanel({ snapshot, onCompare }: Props) {
           Un solo universo no puede decir qué forma de organización es «mejor»: depende del entorno y del azar. El modo multiverso ejecuta muchos universos sin interfaz,
           variando entorno y semilla, y resume qué emerge en cada caso.
         </p>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-primary" onClick={loadReference}>
+            Ver el multiverso de referencia
+          </button>
+          <label className="btn cursor-pointer">
+            Cargar un informe (.json)
+            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
+          </label>
+        </div>
+        <p className="text-ink-400">
+          El de referencia son 14 universos (7 entornos × 2 semillas × 12 años). Para generar los tuyos, con POLIS-0 instalado en local:
+        </p>
         <pre className="overflow-x-auto rounded-lg border border-ink-800 bg-ink-950 p-2 font-mono text-[11px] text-ink-200">
           npm run batch -- --presets templado,hostil,escasez --seeds 1-6 --ticks 24000
         </pre>
-        <p>Genera un informe en la carpeta runs/. Cárgalo aquí para verlo y pedir al Cronista que compare.</p>
-        <label className="btn btn-primary cursor-pointer">
-          Cargar informe (.json)
-          <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
-        </label>
         {error && <p className="text-blood">{error}</p>}
       </section>
 
@@ -144,9 +180,10 @@ export function MultiversePanel({ snapshot, onCompare }: Props) {
       <section className="space-y-2 border-t border-ink-800 pt-3 text-ink-300">
         <h3 className="font-semibold text-ink-100">Exportar</h3>
         <p>Descarga el snapshot de telemetría actual (lo mismo que ve el Cronista) para analizarlo fuera.</p>
-        <button className="btn" disabled={!snapshot} onClick={() => snapshot && download(`polis0-${snapshot.runId}-t${snapshot.tick}.json`, snapshot)}>
+        <button className="btn" disabled={!snapshot} onClick={async () => snapshot && setSaveNote(await download(`polis0-${snapshot.runId}-t${snapshot.tick}.json`, snapshot))}>
           Descargar snapshot
         </button>
+        {saveNote && <p className="text-[11px] text-ink-400">{saveNote}</p>}
       </section>
     </div>
   );

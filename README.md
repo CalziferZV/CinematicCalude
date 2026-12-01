@@ -35,6 +35,16 @@ leería, pero no los interpreta.
 
 Producción: `npm run build && npm start` sirve la app y el proxy en `:8787`.
 
+### Versión web (sin instalar nada)
+
+`npm run build:web` genera en `dist-web/` una versión autocontenida: rutas relativas, el multiverso de referencia incluido y ningún servidor necesario. Está pensada para publicarse como página, por ejemplo en claude.ai:
+
+- **El Cronista** usa la cuenta de Claude de quien ve la página, mediante la capacidad `sample` de la plataforma. No hacen falta claves y tampoco recibe herramientas. La primera pregunta pide permiso.
+- **Si el entorno no permite Web Workers**, la simulación corre en el hilo principal con el mismo protocolo y el mismo resultado.
+- **Fuera de claude.ai y sin servidor**, el Cronista queda en modo sin IA en el propio navegador.
+
+El Cronista elige su vía en este orden: Claude de la plataforma, después el servidor local con clave de API y, por último, el modo sin IA.
+
 ## Qué puedes hacer
 
 - **Elegir un entorno y una semilla** y crear un universo. Los entornos solo cambian la física, nunca introducen reglas sociales:
@@ -76,7 +86,7 @@ Producción: `npm run build && npm start` sirve la app y el proxy en `:8787`.
 | Tipos | El observador solo recibe `DeepReadonly<TelemetrySnapshot>` |
 | Módulos | `tests/architecture.test.ts` impide que `observer/` importe el motor, el worker o la UI, y que `engine/` importe nada externo |
 | Ejecución | El motor corre en un Web Worker; los snapshots cruzan por copia estructurada y se congelan (`deepFreeze`) |
-| Red | El proxy no tiene ninguna ruta hacia la simulación y el modelo se llama **sin herramientas** |
+| Red | El proxy no tiene ninguna ruta hacia la simulación y el modelo se llama **sin herramientas** (también en la versión web, donde se usa la capacidad `sample` de claude.ai sin pasarle ninguna) |
 | Léxico | Ningún concepto político en `engine/` |
 | Prueba | `tests/non-interference.test.ts`: el mismo universo, con y sin toda la cadena de observación, acaba **idéntico bit a bit** |
 
@@ -133,6 +143,7 @@ Todas las ecuaciones están en [`docs/MODEL.md`](docs/MODEL.md).
 |---|---|
 | `npm run dev` | App + servidor del Cronista con recarga |
 | `npm run build` / `npm start` | Compilar y servir en producción |
+| `npm run build:web` | Versión web autocontenida en `dist-web/` |
 | `npm test` | Toda la batería de tests |
 | `npm run typecheck` | Comprobación de tipos |
 | `npm run sim -- --seed 7 --ticks 24000 --events` | Un universo sin interfaz, con telemetría e hitos en consola |

@@ -33,6 +33,11 @@ body {
 }
 
 @layer components {
+  /* Márgenes laterales que respetan las zonas seguras de móviles */
+  .gutter-x {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
   .panel {
     @apply rounded-xl border border-ink-700/70 bg-ink-900/80 backdrop-blur;
   }
