@@ -1,5 +1,5 @@
 /**
- * Contratos de datos del motor.
+ * Tipos de datos del motor.
  *
  * Vocabulario permitido aquí: física, economía y cognición. Ningún concepto
  * político (ver tests/lexicon.test.ts). Las formas sociales que aparezcan
@@ -145,10 +145,10 @@ export interface ResourceCell {
 export const ActionType = {
   GATHER: 0,
   MOVE: 1,
-  TRANSFER: 2, // ≈ SHARE_TRADE del borrador
-  TAKE: 3, // ≈ COERCE_RAID
-  ATTACH: 4, // ≈ TRIBUTE_FOLLOW
-  EMIT: 5, // ≈ SIGNAL_SYNC
+  TRANSFER: 2, // ceder materia
+  TAKE: 3, // tomar materia por la fuerza
+  ATTACH: 4, // seguir a otro y cederle parte de lo recolectado
+  EMIT: 5, // acercar la propia señal a la de otro
   REST: 6,
 } as const;
 export type ActionType = (typeof ActionType)[keyof typeof ActionType];

@@ -15,6 +15,7 @@ export interface TickInteraction {
 /** Lo que el detector necesita de cada recolección de métricas. */
 export interface CollectContext {
   tick: number;
+  burnIn: number; // antes de este tick se ignoran los hitos estructurales (transitorio del estado cero)
   population: number;
   starvationInWindow: number;
   hubs: readonly HubSummary[];
@@ -181,6 +182,9 @@ export class EventDetector {
       return;
     }
 
+    // Rodaje: en el estado cero los agentes actúan al azar; sus estructuras son ruido
+    const structural = t >= ctx.burnIn;
+
     // --- Hubs: aparición, colapso, desvinculación masiva, muerte ---
     const current = new Map<number, HubSummary>();
     for (const h of ctx.hubs) current.set(h.id, h);
@@ -188,7 +192,7 @@ export class EventDetector {
       let st = this.hubs.get(h.id);
       if (!st) {
         // Histéresis: hace falta >= 5 seguidores en tres recolecciones seguidas
-        if (h.followers >= 5) {
+        if (h.followers >= 5 && structural) {
           const c = (this.candidates.get(h.id) ?? 0) + 1;
           this.candidates.set(h.id, c);
           if (c < 3) continue;
@@ -303,15 +307,16 @@ export class EventDetector {
     }
 
     // --- Profundidad de las cadenas de seguimiento ---
-    if (ctx.maxDepth > this.depthRecord && ctx.maxDepth >= 2) {
+    if (structural && ctx.maxDepth > this.depthRecord && ctx.maxDepth >= 2) {
       this.depthRecord = ctx.maxDepth;
-      this.emit(t, 'DEPTH_INCREASED', Math.min(1, 0.4 + ctx.maxDepth * 0.12), [], `Las cadenas de seguimiento alcanzan ${ctx.maxDepth} niveles: hay seguidores de seguidores.`, { depth: ctx.maxDepth });
+      this.emit(t, 'DEPTH_INCREASED', Math.min(1, 0.4 + ctx.maxDepth * 0.15), [], `La jerarquía alcanza ${ctx.maxDepth} niveles: hay nodos con varios seguidores que a su vez siguen a otro nodo con varios seguidores.`, { depth: ctx.maxDepth });
     }
 
     // --- Redistribución desde un nodo con red ---
     for (const h of ctx.hubs) {
+      if (!structural) break;
       const r = ctx.redistribution.get(h.id);
-      if (!r || h.followers < 3 || r.inflow < 0.15 || r.ratio < 0.5) continue;
+      if (!r || h.followers < 4 || r.inflow < 0.2 || r.ratio < 0.5) continue;
       const last = this.redistributionSeen.get(h.id) ?? -1e9;
       if (t - last < 1500) continue;
       this.redistributionSeen.set(h.id, t);
@@ -321,7 +326,7 @@ export class EventDetector {
     // --- Comunidades: escisiones y fusiones ---
     const now = new Map<number, Set<number>>();
     for (const [cid, members] of ctx.clusterMembers) now.set(cid, new Set(members));
-    if (this.prevClusters.size > 0 && t - this.lastClusterEvent > 300) {
+    if (structural && this.prevClusters.size > 0 && t - this.lastClusterEvent > 300) {
       for (const [pid, pm] of this.prevClusters) {
         if (pm.size < 15) continue;
         const parts: Array<{ cid: number; n: number }> = [];
@@ -355,7 +360,7 @@ export class EventDetector {
     for (const [cid, members] of ctx.clusterMembers) for (const id of members) this.clusterOf.set(id, cid);
 
     // --- Conflicto entre comunidades ---
-    if (t - this.lastIntergroup > 600) {
+    if (structural && t - this.lastIntergroup > 600) {
       let worst = '';
       let worstN = 0;
       for (const [k, n] of this.intergroup) {

@@ -116,8 +116,8 @@ export function gainOf(agent: Agent, ha: number, hb: number, cfg: WorldConfig): 
   return bundleValue(a + ha * k, b + hb * k, cfg) - bundleValue(a, b, cfg);
 }
 
-function isBondedTo(follower: Agent, leaderId: number): boolean {
-  return follower.bond.target === leaderId && follower.bond.ticksLeft > 0;
+function isBondedTo(follower: Agent, targetId: number): boolean {
+  return follower.bond.target === targetId && follower.bond.ticksLeft > 0;
 }
 
 function pushCandidate(s: DecisionScratch, slot: Slot, target: number, tx: number, ty: number, predicted: number, withTarget: boolean): void {
@@ -254,15 +254,15 @@ export function buildCandidates(world: World, agent: Agent, s: DecisionScratch):
   let bestX = agent.x;
   let bestY = agent.y;
   let bestDist = 0;
-  let leaderX = 0;
-  let leaderY = 0;
-  let leaderR2 = Infinity;
+  let anchorX = 0;
+  let anchorY = 0;
+  let anchorR2 = Infinity;
   if (bondedNow) {
     const t = world.byId.get(agent.bond.target)!;
-    leaderX = t.x;
-    leaderY = t.y;
+    anchorX = t.x;
+    anchorY = t.y;
     const kr = cfg.bond.keepRadius;
-    leaderR2 = kr * kr * 2.25;
+    anchorR2 = kr * kr * 2.25;
     const lx = t.x - agent.x;
     const ly = t.y - agent.y;
     if (lx * lx + ly * ly > kr * kr) {
@@ -282,9 +282,9 @@ export function buildCandidates(world: World, agent: Agent, s: DecisionScratch):
         const px = (cx + 0.5) * cs;
         const py = (cy + 0.5) * cs;
         if (bondedNow) {
-          const qx = px - leaderX;
-          const qy = py - leaderY;
-          if (qx * qx + qy * qy > leaderR2) continue;
+          const qx = px - anchorX;
+          const qy = py - anchorY;
+          if (qx * qx + qy * qy > anchorR2) continue;
         }
         const ci = cy * grid.cols + cx;
         const ex = px - agent.x;

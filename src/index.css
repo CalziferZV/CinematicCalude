@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #07090d;
+}
+
+/* Barras de desplazamiento discretas */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a3444 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #2a3444;
+  border-radius: 8px;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-ink-700/70 bg-ink-900/80 backdrop-blur;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink-600 bg-ink-800 px-2.5 py-1.5 text-xs font-medium text-ink-100 transition hover:border-ink-400 hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply border-ember/60 bg-ember/15 text-ember hover:bg-ember/25;
+  }
+  .chip {
+    @apply rounded-md px-2 py-0.5 text-[11px] font-medium;
+  }
+  .label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+}
+
+.chronicle-text {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.06rem;
+  line-height: 1.5;
+}
+.chronicle-text strong {
+  color: #f2d3a9;
+  font-weight: 600;
+}
+.chronicle-text h4 {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8796ab;
+  margin: 0.6rem 0 0.2rem;
+}
+.chronicle-text ul {
+  list-style: disc;
+  padding-left: 1.1rem;
+  margin: 0.25rem 0;
+}
+.chronicle-text blockquote {
+  border-left: 2px solid #3b475a;
+  padding-left: 0.6rem;
+  color: #b5c0cf;
+}
+.chronicle-text code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8em;
+  background: #151b25;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.pulse-dot {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}

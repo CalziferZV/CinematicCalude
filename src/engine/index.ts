@@ -18,6 +18,8 @@ export { inspectAgent } from './inspect';
 export type { AgentInspection } from './inspect';
 export { wealthOf, bundleValue, ageOf } from './agents/body';
 export { FEATURE_NAMES, FEATURE_COUNT } from './agents/features';
+export { PRESETS, presetById } from './config/presets';
+export type { EnvironmentPreset } from './config/presets';
 
 /** Crea un mundo a partir de la configuración por defecto más un parche opcional. */
 export function createWorld(patch?: DeepPartial<WorldConfig>): World {

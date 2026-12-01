@@ -421,6 +421,7 @@ export class TelemetryCollector {
 
     this.detector.onCollect({
       tick,
+      burnIn: P / 2,
       population: n,
       starvationInWindow: now.deathsStarvation - prev.deathsStarvation,
       hubs: hubList,

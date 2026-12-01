@@ -9,7 +9,7 @@ export interface BondAnalysis {
   followers: Map<number, number[]>;
   inCycle: Set<number>;
   subtree: Map<number, number>;
-  depth: Map<number, number>;
+  depth: Map<number, number>; // niveles jerárquicos (solo nodos que ramifican)
   bonds: number;
   mutualPairs: number;
   maxDepth: number;
@@ -77,13 +77,16 @@ export function analyzeBonds(ids: readonly number[], targetOf: ReadonlyMap<numbe
         if (!subtree.has(child)) stack.push({ v: child, i: 0 });
         continue;
       }
+      // Profundidad jerárquica: solo cuenta un nivel si el nodo ramifica
+      // (>= 2 seguidores directos). Una cadena A->B->C no es una jerarquía.
       let size = 0;
       let d = 0;
       for (const c of kids) {
         size += 1 + (subtree.get(c) ?? 0);
-        const dc = 1 + (depth.get(c) ?? 0);
+        const dc = depth.get(c) ?? 0;
         if (dc > d) d = dc;
       }
+      if (kids.length >= 2) d += 1;
       subtree.set(top.v, size);
       depth.set(top.v, d);
       stack.pop();
