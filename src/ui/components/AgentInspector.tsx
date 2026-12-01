@@ -1,5 +1,6 @@
 import type { AgentInspection } from '../../engine';
 import { signalCss } from '../render/palette';
+import { agentName } from '../../observer/names';
 
 const SLOT_LABEL: Record<string, string> = {
   GATHER: 'recolectar',
@@ -41,7 +42,7 @@ export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, s
   if (!data) {
     return (
       <div className="space-y-2 p-3 text-sm text-ink-400">
-        <p>El agente #{selectedId} ya no existe (o aún no hay datos).</p>
+        <p>{agentName(selectedId)} (#{selectedId}) ya no existe (o aún no hay datos).</p>
         <button className="btn" onClick={() => onSelect(null)}>
           Cerrar
         </button>
@@ -56,7 +57,9 @@ export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, s
         <div className="flex items-center gap-2">
           <span className="inline-block h-4 w-4 rounded-full border border-ink-500" style={{ background: signalCss(data.signal) }} />
           <div>
-            <div className="text-sm font-semibold text-ink-100">Agente #{data.id}</div>
+            <div className="text-sm font-semibold text-ink-100">
+              {agentName(data.id)} <span className="num text-ink-400">#{data.id}</span>
+            </div>
             <div className="text-[11px] text-ink-400">
               generación {data.generation} · edad {(data.age / seasonPeriod).toFixed(1)} años · {data.parentId >= 0 ? `hijo de #${data.parentId}` : 'fundador'}
             </div>
@@ -122,7 +125,7 @@ export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, s
           Sigue a:{' '}
           {data.bondTarget >= 0 ? (
             <button className="num text-ink-100 hover:text-ember" onClick={() => onSelect(data.bondTarget)}>
-              #{data.bondTarget}
+              {agentName(data.bondTarget)} #{data.bondTarget}
             </button>
           ) : (
             <span className="text-ink-500">nadie</span>
@@ -134,7 +137,7 @@ export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, s
           {data.followers.length > 0 && (
             <span className="text-ink-500">
               {' '}
-              ({data.followers.slice(0, 6).map((f) => `#${f}`).join(', ')}
+              ({data.followers.slice(0, 6).map((f) => `${agentName(f)} #${f}`).join(', ')}
               {data.followers.length > 6 ? '…' : ''})
             </span>
           )}
@@ -178,7 +181,7 @@ export function AgentInspector({ data, selectedId, follow, onFollow, onSelect, s
                 <tr key={m.other} className="border-t border-ink-800">
                   <td className="py-0.5">
                     <button className={`${m.alive ? 'text-ink-100 hover:text-ember' : 'text-ink-500 line-through'}`} onClick={() => m.alive && onSelect(m.other)}>
-                      #{m.other}
+                      {agentName(m.other)} #{m.other}
                     </button>
                   </td>
                   <td className={`py-0.5 text-right ${m.trust > 0.15 ? 'text-moss' : m.trust < -0.15 ? 'text-ember' : 'text-ink-300'}`}>{m.trust.toFixed(2)}</td>

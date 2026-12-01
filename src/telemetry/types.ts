@@ -55,6 +55,7 @@ export interface SeriesPoint {
   clusters: number;
   stockRatio: number;
   meanEnergy: number;
+  bondPersistence: number;
 }
 
 export type ActionShare = Readonly<Record<string, number>>;
@@ -118,6 +119,7 @@ export interface TelemetrySnapshot {
     largestClusterShare: number;
     modularity: number;
     hubTurnover: number; // hubs que dejaron de serlo en la ventana
+    bondPersistence: number; // fracción de los vínculos actuales que ya existían (mismo seguidor, mismo seguido) en el snapshot anterior
   };
   readonly cognition: {
     meanTrust: number;

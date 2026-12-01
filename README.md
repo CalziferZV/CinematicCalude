@@ -9,7 +9,11 @@ A tu lado observa **el Cronista**, una IA erudita en historia y filosofía
 política. Lee la telemetría y conversa contigo, pero **no tiene ningún acceso
 a la simulación**: no puede tocar una sola variable.
 
-![POLIS-0 en marcha: terreno, agentes coloreados por su señal, vínculos y nodos con seguidores](docs/polis0-mapa.jpg)
+Se juega como un juego: eliges un mundo, miras, tocas a sus habitantes para
+conocerlos, desbloqueas logros y preguntas al Cronista. Lo técnico queda
+aparte, en el Laboratorio.
+
+![POLIS-0 en marcha: el mapa con sus habitantes y territorios, una ficha de personaje, la sociedad y el Cronista](docs/polis0-mapa.jpg)
 
 
 ---
@@ -45,29 +49,59 @@ Producción: `npm run build && npm start` sirve la app y el proxy en `:8787`.
 
 El Cronista elige su vía en este orden: Claude de la plataforma, después el servidor local con clave de API y, por último, el modo sin IA.
 
-## Qué puedes hacer
+## Cómo se juega
 
-- **Elegir un entorno y una semilla** y crear un universo. Los entornos solo cambian la física, nunca introducen reglas sociales:
-  - *Templado*
+POLIS-0 se juega como un juego de observación: no controlas a nadie, miras cómo una civilización se inventa a sí misma.
+
+![Menú principal: siete mundos con su ilustración y el código del mundo](docs/polis0-menu.jpg)
+
+- **Elige un mundo y un código.** El mismo código da siempre el mismo mundo. Los mundos solo cambian la física, nunca introducen reglas sociales:
+  - *Templado* (equilibrado)
   - *Hostil* (robar sale barato)
   - *Escasez*
   - *Abundancia*
   - *Volátil* (sequías)
+  - *Excedente* (se puede acumular)
   - *Valles cercados*
-- **Mirar:**
-  - el terreno: ámbar = nutriente a, turquesa = nutriente b;
-  - los agentes: el color es su señal;
-  - los vínculos: líneas tenues;
-  - las tomas: destellos rojos; los regalos: verdes; las defensas colectivas: anillos blancos;
-  - los nodos con seguidores: anillos dorados.
-- **Inspeccionar** a cualquier agente: su cuerpo, sus propensiones aprendidas y su memoria de confianza y miedo.
-- **Hitos:** detectores con histéresis que señalan cuándo aparece algo estructural, como la primera defensa colectiva, un nodo con red, una sucesión, una desvinculación masiva, un conflicto entre comunidades o una hambruna.
-- **Métricas:**
-  - población, desigualdad, cooperación frente a depredación, vinculación;
-  - consentimiento frente a coerción;
-  - evolución del altruismo y del reflejo de ayuda.
-- **Conversar con el Cronista,** o activar su narración automática de hitos.
-- **Multiverso:** ejecutar muchos universos sin interfaz y pedir al Cronista que los compare. Un solo universo no puede decir qué organización es «mejor»; muchos, en entornos distintos, empiezan a hacerlo.
+- **Mira el mapa.**
+  - Terreno: dorado = trigo, verde = bosque, oscuro = tierra baldía; en invierno se cubre de escarcha.
+  - Habitantes: cada punto es alguien con nombre, y su color es una marca que hereda o copia.
+  - Líderes: anillos dorados para quien tiene seguidores, banderas para quien tiene cinco o más.
+  - Territorios: zonas de color para los grupos que se conocen.
+  - Destellos: rojo = robo, verde = regalo, anillo blanco = varios defendiendo a uno.
+  - Desde el botón de capas puedes ocultar cada una de estas cosas.
+- **Controla el tiempo:** pausa con la barra espaciadora y cambia la velocidad (1×, 4×, 16× y 64×) con las teclas 1 a 4.
+- **Sigue a la sociedad:**
+  - la era actual (*El despertar*, *Era de los saqueos*, *Era de los líderes*, *Era del miedo*…);
+  - siete indicadores con nombre: Paz, Igualdad, Confianza, Unión, Lealtad, Solidaridad y Abundancia.
+- **Conoce a sus habitantes.** Toca a cualquiera para abrir su ficha y, si quieres, que la cámara le siga. La ficha muestra:
+  - su carácter, deducido de lo que ha aprendido a hacer;
+  - su energía, su comida y sus heridas;
+  - a quién sigue y quién le sigue;
+  - su familia, amistades, rencores y miedos.
+- **Noticias y logros.**
+  - Los hitos llegan como avisos legibles («Sutatar ya tiene 5 seguidores»); tócalos para ir al lugar.
+  - Hay 16 logros por desbloquear: primer regalo, nace un líder, el relevo, pirámide, desbandada, corazones generosos…
+  - Si se extingue la vida, el mundo queda en silencio y puedes preguntar qué pasó.
+- **Habla con el Cronista**, un búho que observa contigo:
+  - atajos de pregunta;
+  - narración automática de los hitos («Comenta solo»);
+  - «Preguntar al Cronista por…» desde cualquier ficha. Solo recibe lo que tú ves en ella.
+
+![Los 16 logros, con la fecha de juego en que se consiguió cada uno](docs/polis0-logros.jpg)
+
+**El Laboratorio** es opcional y guarda todo lo técnico, sin traducir:
+
+- las gráficas y métricas exactas (Gini, depredación y cooperación, vinculación, consentimiento frente a coerción, persistencia de los vínculos, evolución del altruismo…);
+- la crónica completa de hitos, con sus nombres técnicos y sus métricas;
+- la mente del habitante elegido: propensiones aprendidas, cuerpo y memoria de confianza y miedo;
+- el **Multiverso**, para comparar muchos universos ejecutados sin interfaz y pedir al Cronista que los compare. Un solo universo no puede decir qué organización es «mejor»; muchos, en entornos distintos, empiezan a hacerlo.
+
+![El Laboratorio con las gráficas y los nodos con más seguidores](docs/polis0-laboratorio.jpg)
+
+Nombres, carácter, eras, logros e indicadores son solo presentación. Viven en
+`src/ui/game/` y traducen la telemetría; el motor no sabe nada de ellos, y el
+test de léxico mantiene el vocabulario político fuera del motor.
 
 ## Principios de diseño
 
@@ -111,7 +145,8 @@ src/
   telemetry/   métricas (Gini, grafos de vínculos y confianza, comunidades), hitos, series
   runtime/     worker de simulación, protocolo y bridge
   observer/    crónica, constructor de contexto, prompt de sistema y cliente SSE
-  ui/          React + Tailwind + Canvas
+  ui/          React + Tailwind + Canvas: game/ (la interfaz de juego), components/
+               (el Laboratorio técnico), render/ (mapa en Canvas) y hooks/
 server/        proxy del Cronista (Node sin dependencias): adaptadores y validación
 scripts/       dev, ejecución sin interfaz, calibración y multiverso
 tests/         determinismo, no interferencia, léxico, arquitectura, conservación…
@@ -149,7 +184,7 @@ Todas las ecuaciones están en [`docs/MODEL.md`](docs/MODEL.md).
 | `npm run sim -- --seed 7 --ticks 24000 --events` | Un universo sin interfaz, con telemetría e hitos en consola |
 | `npm run batch -- --presets templado,hostil --seeds 1-6 --ticks 24000` | Modo multiverso → `runs/*.json` y `*.csv` |
 | `node scripts/exec.mjs scripts/calibrate.ts --patch '{…}'` | Probar un parche de física |
-| `node scripts/e2e.mjs [url]` | Prueba de extremo a extremo de la interfaz (opcional, requiere Playwright y la app arrancada) |
+| `node scripts/e2e.mjs [url]` | Prueba de extremo a extremo de la interfaz de juego, en escritorio y móvil (opcional, requiere Playwright y la app arrancada; `E2E_SHOTS=<carpeta>` guarda capturas) |
 
 Los scripts sin interfaz se empaquetan con esbuild antes de ejecutarse, así el
 motor corre tan rápido como en el navegador.
@@ -161,8 +196,9 @@ Los hallazgos honestos de la calibración (detalle en `docs/MODEL.md` §7):
 - **Sin excedente no hay política:** si nadie puede acumular, no hay nada que robar, compartir ni ceder.
 - **El altruismo evoluciona solo:** el gen ρ crece desde ~0,01 en todas las corridas largas. En entornos depredadores sube también el reflejo de defensa.
 - **Pirámides de apaciguamiento, no Estados:** casi todos acaban siguiendo a alguien. Se forman árboles de 4-5 niveles con nodos de 6-9 seguidores que nacen, caen y a veces tienen sucesores. Pero esos vínculos están dominados por el miedo (consentimiento ~0,3): muchos se vinculan a quien temen. Junto a ellos persisten bandas pequeñas con confianza mutua y defensa colectiva.
-- **Conflicto y altruismo:** donde robar es fácil o hay mucho que robar, la depredación se triplica, la desigualdad baja y el altruismo evoluciona más deprisa (multiverso de referencia en `docs/MODEL.md` §7; el informe se puede cargar en la pestaña Multiverso).
+- **Conflicto y altruismo:** donde robar es fácil o hay mucho que robar, la depredación se triplica, la desigualdad baja y el altruismo evoluciona más deprisa (multiverso de referencia en `docs/MODEL.md` §7; el informe se puede cargar en el Multiverso del Laboratorio).
 - **Modas de señal:** en algunos universos, imitar señales llega a dominar la acción social, una conformidad sin función directa.
+- **Lealtades volátiles:** los seguidores cambian de nodo casi sin parar. En 30 ticks solo se mantiene entre el 29 % y el 44 % de los vínculos, según el entorno. Un líder conserva el número de seguidores, pero no a las personas: son remolinos más que cortes. La lealtad es mayor donde robar es fácil (Hostil, Excedente). En el juego lo muestra el indicador Lealtad (`docs/MODEL.md` §7).
 
 No hay garantía de que emerja un «Estado». Que no emerja también es un resultado.
 

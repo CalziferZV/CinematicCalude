@@ -6,11 +6,16 @@
 export function offlineSummary(context: string, question: string, hint: string): string {
   const lines = context.split('\n').filter((l) => l.trim());
   const head = lines.slice(0, 9).join('\n');
-  const hits = lines.filter((l) => l.startsWith('- [año')).slice(-6).join('\n');
+  // Los hitos, sin su etiqueta técnica (DEPTH_INCREASED…): solo la descripción
+  const hits = lines
+    .filter((l) => l.startsWith('- [año'))
+    .slice(-6)
+    .map((l) => l.replace(/^(- \[año [^\]]*\]) [A-Z_]+: /, '$1 '))
+    .join('\n');
   const parts = [
-    '**Cronista en modo sin IA.** No hay ningún modelo de lenguaje disponible, así que no puedo interpretar; solo te muestro los datos que leería.',
+    '**El Cronista está en modo sin IA.** No tiene ninguna IA a mano, así que no puede interpretar: solo te lee sus apuntes tal cual.',
     question && !question.startsWith('Narra') && !question.startsWith('Hito') ? `> Tu pregunta: «${question.slice(0, 200)}»` : '',
-    '**Datos actuales**\n' + head,
+    '**Apuntes de hoy**\n' + head,
     hits ? '**Últimos hitos**\n' + hits : '',
     hint,
   ].filter(Boolean);

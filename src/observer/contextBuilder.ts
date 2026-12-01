@@ -1,5 +1,9 @@
 import type { Chronicle } from './chronicle';
 import type { ReadonlySnapshot } from './types';
+import { agentName } from './names';
+
+/** Sustituye «#123» por «Nombre (#123)» para que el Cronista hable de personas con nombre. */
+const withNames = (text: string) => text.replace(/#(\d+)/g, (_, id: string) => `${agentName(Number(id))} (#${id})`);
 
 const f = (x: number, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '—');
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -48,7 +52,7 @@ export function buildContext(s: ReadonlySnapshot, chronicle: Chronicle, maxChars
   );
   L.push(
     `Estructura: ${pct(st.bondedFraction)} de los agentes sigue a alguien (vínculos mutuos ${pct(st.mutualBondFraction)}; con confianza negativa hacia el seguido ${pct(st.distrustBondFraction)}; con más miedo que confianza ${pct(st.fearBondFraction)}); ${st.hubCount} nodos con ≥3 seguidores, máximo ${st.maxFollowers}; ` +
-      `profundidad jerárquica máxima ${st.maxDepth} (niveles con ramificación); centralización de grado ${f(st.degreeCentralization, 3)}; jerarquía de flujo ${f(st.flowHierarchy)}; rotación de nodos ${st.hubTurnover}. ` +
+      `profundidad jerárquica máxima ${st.maxDepth} (niveles con ramificación); centralización de grado ${f(st.degreeCentralization, 3)}; jerarquía de flujo ${f(st.flowHierarchy)}; rotación de nodos ${st.hubTurnover}; persistencia de los vínculos ${pct(st.bondPersistence)} (seguidores que siguen al mismo nodo que en la medición anterior, ~30 ticks antes: mide la lealtad). ` +
       `Comunidades (≥4 miembros) ${st.clusterCount}, la mayor reúne el ${pct(st.largestClusterShare)}; modularidad ${f(st.modularity)}.`,
   );
   L.push(
@@ -90,6 +94,7 @@ export function buildContext(s: ReadonlySnapshot, chronicle: Chronicle, maxChars
     L.push(`Población: ${trend(series.map((p) => p.population))}. Gini: ${trend(series.map((p) => p.giniWealth))}. Máx. seguidores: ${trend(series.map((p) => p.maxFollowers))}.`);
     L.push(`Apropiaciones/100 agentes/100 ticks: ${trend(series.map((p) => p.takesPerCapita))}. Transferencias: ${trend(series.map((p) => p.transfersPerCapita))}. Vinculados: ${trend(series.map((p) => p.bondedFraction))}.`);
     L.push(`Consentimiento: ${trend(series.map((p) => p.consent))}. Comunidades: ${trend(series.map((p) => p.clusters))}. Stock vegetal: ${trend(series.map((p) => p.stockRatio))}.`);
+    L.push(`Persistencia de los vínculos (lealtad): ${trend(series.map((p) => p.bondPersistence))}.`);
   }
 
   if (chronicle.recent.length > 0) {
@@ -109,7 +114,7 @@ export function buildContext(s: ReadonlySnapshot, chronicle: Chronicle, maxChars
       );
     }
   }
-  let out = L.join('\n');
+  let out = withNames(L.join('\n'));
   if (out.length > maxChars) out = out.slice(0, maxChars) + '\n[…recortado]';
   return out;
 }

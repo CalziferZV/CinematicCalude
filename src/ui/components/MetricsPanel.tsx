@@ -1,6 +1,7 @@
 import type { Snapshot } from '../hooks/useSimulation';
 import { LineChart, SegmentedBar, StatTile, formatNumber } from './charts';
 import { signalCss } from '../render/palette';
+import { agentName } from '../../observer/names';
 
 interface Props {
   snapshot: Snapshot | null;
@@ -40,6 +41,12 @@ export function MetricsPanel({ snapshot: s, seasonPeriod, onSelectAgent }: Props
         <StatTile label="Vinculados" value={`${Math.round(st.bondedFraction * 100)}%`} trend={col('bondedFraction')} />
         <StatTile label="Consentimiento" value={s.cognition.consentCoercionRatio.toFixed(2)} trend={col('consent')} hint="Confianza / (confianza + miedo) en los vínculos" />
         <StatTile label="Comunidades" value={String(st.clusterCount)} trend={col('clusters')} />
+        <StatTile
+          label="Persistencia de vínculos"
+          value={`${Math.round(st.bondPersistence * 100)}%`}
+          trend={col('bondPersistence')}
+          hint="Vínculos que se mantienen (mismo seguidor y mismo seguido) entre dos mediciones, ~30 ticks"
+        />
         <StatTile label="Altruismo (ρ medio)" value={s.cognition.meanOtherRegard.toFixed(3)} hint="Gen de consideración por otros; partió de ~0.01" />
         <StatTile label="Reflejo de ayuda" value={s.cognition.meanHelpReflex.toFixed(2)} hint="Propensión heredable a defender a quien se tiene confianza" />
         <StatTile label="Generación máx." value={String(s.population.maxGeneration)} />
@@ -92,7 +99,8 @@ export function MetricsPanel({ snapshot: s, seasonPeriod, onSelectAgent }: Props
                 <tr key={h.id} className="border-t border-ink-800 hover:bg-ink-800/60">
                   <td className="py-1">
                     <button className="flex items-center gap-1.5 text-ink-100 hover:text-ember" onClick={() => onSelectAgent(h.id)}>
-                      <i className="inline-block h-2 w-2 rounded-full" style={{ background: signalCss(h.signal) }} />#{h.id}
+                      <i className="inline-block h-2 w-2 rounded-full" style={{ background: signalCss(h.signal) }} />
+                      {agentName(h.id)} <span className="text-ink-400">#{h.id}</span>
                     </button>
                   </td>
                   <td className="py-1 text-right">{h.followers}</td>
@@ -136,7 +144,7 @@ export function MetricsPanel({ snapshot: s, seasonPeriod, onSelectAgent }: Props
                   <td className="py-1 text-right">
                     {c.hubId !== null ? (
                       <button className="hover:text-ember" onClick={() => onSelectAgent(c.hubId!)}>
-                        #{c.hubId}
+                        {agentName(c.hubId)} #{c.hubId}
                       </button>
                     ) : (
                       '—'

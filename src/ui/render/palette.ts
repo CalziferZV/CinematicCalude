@@ -5,6 +5,10 @@ export const COLORS = {
   nutrientA: [242, 166, 90] as const, // ámbar
   nutrientB: [79, 195, 200] as const, // turquesa
   drought: [120, 62, 38] as const,
+  // Paleta de juego: tierra baldía, trigo dorado y bosque
+  gameGround: [30, 26, 21] as const,
+  gameA: [222, 172, 72] as const,
+  gameB: [70, 168, 98] as const,
   take: '#e5484d',
   takeFail: '#f59e0b',
   transfer: '#7fc97f',

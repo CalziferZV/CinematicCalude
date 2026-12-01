@@ -143,7 +143,7 @@ hallazgos, que son en sí mismos resultados del experimento:
 4. **Bandas antes que jerarquías.** Emergen muchas comunidades pequeñas (4-10 miembros) con confianza interna y defensa colectiva. Con el vínculo restringido (seguir obliga a forrajear junto al seguido), vincularse deja de compensar y los nodos son raros. Sin la restricción (valor por defecto), aparece una red densa de vínculos: decenas de nodos con 3-9 seguidores que nacen y caen, desvinculaciones masivas, sucesiones y, lo más llamativo, **vínculos con mucho miedo** (consentimiento 0,3-0,4): seguidores que se vinculan a quien temen. En esta física, una jerarquía no aporta ninguna ventaja funcional que una banda con confianza mutua no consiga también. Encaja con la antropología de forrajeadores igualitarios: sin problemas de coordinación a gran escala, excedente almacenable ni guerra sostenida entre grupos, no hay Estado.
 5. **Modas de señal.** En entornos depredadores, la imitación de señales llega a dominar la acción social (más del 80 %): una conformidad sin función directa que se propaga culturalmente.
 
-6. **Multiverso de referencia** (`public/multiverso-referencia.json`, cargable con un clic en la pestaña Multiverso): 7 entornos × 2 semillas × 12 años, con medias de la segunda mitad. Tomas y regalos se cuentan por 100 agentes y 100 ticks.
+6. **Multiverso de referencia** (`public/multiverso-referencia.json`, cargable con un clic en el Multiverso del Laboratorio): 7 entornos × 2 semillas × 12 años, con medias de la segunda mitad. Tomas y regalos se cuentan por 100 agentes y 100 ticks.
 
 | entorno | población | Gini | tomas | regalos | vinculados | máx. seguidores | profundidad | consentimiento | ρ final |
 |---|---|---|---|---|---|---|---|---|---|
@@ -161,5 +161,21 @@ Patrones que se repiten en ambas semillas:
 - En todos los entornos casi todos siguen a alguien y se forman árboles de 4-5 niveles que ramifican, pero dominados por el miedo (consentimiento ~0,3) y con centralización baja. Son pirámides de apaciguamiento locales, no Estados.
 
 Dos semillas por entorno solo dan una indicación. Para afirmar algo, conviene
-regenerarlo con más semillas (`npm run batch -- --seeds 1-10`) y cargarlo en la
-pestaña Multiverso para que el Cronista lo compare.
+regenerarlo con más semillas (`npm run batch -- --seeds 1-10`) y cargarlo en el
+Multiverso del Laboratorio para que el Cronista lo compare.
+
+7. **Lealtades volátiles.** La telemetría mide la persistencia de los vínculos (`structure.bondPersistence`): la fracción de los vínculos actuales que ya existían en la medición anterior, 30 ticks antes, con el mismo seguidor y el mismo seguido. Es baja en todos los entornos. Datos de una ejecución de 8 años por entorno (semilla 1, desde el año 1,5):
+
+| entorno | persistencia en 30 ticks | p10–p90 |
+|---|---|---|
+| Templado | 34 % | 28–42 % |
+| Hostil | **44 %** | 39–51 % |
+| Escasez | 31 % | 25–39 % |
+| Abundancia | **29 %** | 22–38 % |
+| Volátil | 31 % | 25–39 % |
+| Excedente | **42 %** | 37–49 % |
+| Valles cercados | 31 % | 26–39 % |
+
+Un vínculo típico dura del orden de 25 a 35 ticks: uno o dos segundos a velocidad normal, cuando un año son 1200 ticks. En los nodos mayores, tras 30 ticks solo siguen el ~29 % de los mismos seguidores. El número de seguidores de un líder se sostiene mientras las personas rotan, como un remolino. La lealtad es mayor donde robar es fácil (Hostil, Excedente), lo que encaja con vínculos de apaciguamiento hacia quien protege o amenaza. Con una sola semilla por entorno es una indicación, no una conclusión.
+
+Una consecuencia práctica: la tabla de nodos del Laboratorio se calcula en la última medición y la ficha de un habitante en el instante actual. Con esta rotación, ambas pueden discrepar aunque solo las separen unas decenas de ticks.

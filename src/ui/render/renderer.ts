@@ -27,6 +27,16 @@ export interface Layers {
   bonds: boolean;
   events: boolean;
   hubs: boolean;
+  territories?: boolean;
+}
+
+export interface Territory {
+  x: number;
+  y: number;
+  r: number;
+  color: [number, number, number];
+  label: string;
+  size: number;
 }
 
 interface VisualEvent {
@@ -80,7 +90,12 @@ export class Renderer {
   selectedId: number | null = null;
   relations: { other: number; trust: number; fear: number }[] = [];
   followId: number | null = null;
-  layers: Layers = { resources: true, bonds: true, events: true, hubs: true };
+  layers: Layers = { resources: true, bonds: true, events: true, hubs: true, territories: true };
+  /** Estilo de juego: terreno en píxel, contorno de habitantes, banderas */
+  gameStyle = true;
+  private cellNoise = new Float32Array(0);
+  private seasonPhase = 0;
+  private territories: Territory[] = [];
   private dpr = 1;
   private cssW = 1;
   private cssH = 1;
@@ -99,16 +114,40 @@ export class Renderer {
     this.resCanvas.width = cols;
     this.resCanvas.height = rows;
     this.resImage = this.resCtx.createImageData(cols, rows);
+    // Textura estable por celda (solo estética)
+    this.cellNoise = new Float32Array(cols * rows);
+    for (let i = 0; i < cols * rows; i++) {
+      let h = Math.imul(i + 1, 2654435761) >>> 0;
+      h ^= h >>> 15;
+      h = Math.imul(h, 0x2c1b3c6d) >>> 0;
+      this.cellNoise[i] = ((h >>> 8) / 16777216 - 0.5) * 0.16;
+    }
+    this.territories = [];
     this.events = [];
     this.frame = null;
     this.resetView();
   }
 
+  /** La cámara sigue el encuadre automático hasta que el jugador la mueve. */
+  private autoView = true;
+
   resetView(): void {
-    this.zoom = 1;
+    this.autoView = true;
+    this.zoom = this.fitZoom();
     this.panX = 0;
     this.panY = 0;
     this.followId = null;
+  }
+
+  /**
+   * Zoom inicial: el mundo entero en pantallas apaisadas; en pantallas
+   * verticales (móvil) se encuadra a lo alto y el resto se recorre arrastrando.
+   */
+  private fitZoom(): number {
+    const screen = this.cssW / this.cssH;
+    const world = this.worldW / this.worldH;
+    if (this.cssW <= 1 || this.cssH <= 1 || screen >= world * 0.75) return 1;
+    return Math.min(2.2, (world / screen) * 0.62);
   }
 
   resize(cssW: number, cssH: number): void {
@@ -119,6 +158,11 @@ export class Renderer {
     this.canvas.height = Math.round(this.cssH * this.dpr);
     this.canvas.style.width = `${this.cssW}px`;
     this.canvas.style.height = `${this.cssH}px`;
+    if (this.autoView) {
+      this.zoom = this.fitZoom();
+      this.panX = 0;
+      this.panY = 0;
+    }
   }
 
   private baseScale(): number {
@@ -144,6 +188,7 @@ export class Renderer {
   }
 
   zoomAt(sx: number, sy: number, factor: number): void {
+    this.autoView = false;
     const [wx, wy] = this.screenToWorld(sx, sy);
     this.zoom = Math.max(0.6, Math.min(14, this.zoom * factor));
     const [nx, ny] = this.worldToScreen(wx, wy);
@@ -152,12 +197,14 @@ export class Renderer {
   }
 
   pan(dx: number, dy: number): void {
+    this.autoView = false;
     this.panX += dx;
     this.panY += dy;
     this.followId = null;
   }
 
   centerOn(x: number, y: number, zoom?: number): void {
+    this.autoView = false;
     if (zoom) this.zoom = zoom;
     const s = this.scale();
     this.panX = (this.worldW / 2 - x) * s;
@@ -180,6 +227,14 @@ export class Renderer {
       }
     }
     return best;
+  }
+
+  setSeason(phase: number): void {
+    this.seasonPhase = phase;
+  }
+
+  setTerritories(list: Territory[]): void {
+    this.territories = list;
   }
 
   setFrame(frame: FrameMessage): void {
@@ -214,20 +269,23 @@ export class Renderer {
   private paintResources(res: Uint8Array, shock?: Uint8Array): void {
     const img = this.resImage!;
     const d = img.data;
-    const [gr, gg, gb] = COLORS.ground;
-    const [ar, ag, ab] = COLORS.nutrientA;
-    const [br, bg, bb] = COLORS.nutrientB;
+    const game = this.gameStyle;
+    const [gr, gg, gb] = game ? COLORS.gameGround : COLORS.ground;
+    const [ar, ag, ab] = game ? COLORS.gameA : COLORS.nutrientA;
+    const [br, bg, bb] = game ? COLORS.gameB : COLORS.nutrientB;
     const [dr, dg, db] = COLORS.drought;
+    const gain = game ? 0.62 : 0.42;
     const n = this.cols * this.rows;
     for (let i = 0; i < n; i++) {
       const a = res[i * 2] / 255;
       const b = res[i * 2 + 1] / 255;
       const s = shock ? shock[i] / 255 : 0;
-      const ka = 0.42 * Math.sqrt(a);
-      const kb = 0.42 * Math.sqrt(b);
-      let r = gr + ar * ka + br * kb;
-      let g = gg + ag * ka + bg * kb;
-      let bl = gb + ab * ka + bb * kb;
+      const ka = gain * Math.sqrt(a);
+      const kb = gain * Math.sqrt(b);
+      const tex = game ? 1 + this.cellNoise[i] : 1;
+      let r = (gr + ar * ka + br * kb) * tex;
+      let g = (gg + ag * ka + bg * kb) * tex;
+      let bl = (gb + ab * ka + bb * kb) * tex;
       if (s > 0.02) {
         r = r * (1 - 0.5 * s) + dr * 0.5 * s;
         g = g * (1 - 0.5 * s) + dg * 0.5 * s;
@@ -264,9 +322,20 @@ export class Renderer {
 
     // Terreno
     if (this.layers.resources) {
-      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingEnabled = !this.gameStyle;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(this.resCanvas, ox, oy, this.worldW * s, this.worldH * s);
+      // Tinte de la estación: escarcha en invierno, calidez en verano
+      const cold = Math.max(0, Math.cos(2 * Math.PI * (this.seasonPhase - 0.875)));
+      const warm = Math.max(0, Math.cos(2 * Math.PI * (this.seasonPhase - 0.375)));
+      if (cold > 0.05) {
+        ctx.fillStyle = `rgba(205,225,255,${(0.2 * cold * cold).toFixed(3)})`;
+        ctx.fillRect(ox, oy, this.worldW * s, this.worldH * s);
+      }
+      if (warm > 0.05) {
+        ctx.fillStyle = `rgba(255,196,110,${(0.07 * warm * warm).toFixed(3)})`;
+        ctx.fillRect(ox, oy, this.worldW * s, this.worldH * s);
+      }
     } else {
       ctx.fillStyle = 'rgb(11,15,21)';
       ctx.fillRect(ox, oy, this.worldW * s, this.worldH * s);
@@ -277,6 +346,25 @@ export class Renderer {
     if (!f) return;
 
     const toS = (x: number, y: number): [number, number] => [ox + x * s, oy + y * s];
+
+    // Territorios de grupos
+    if (this.layers.territories !== false && this.territories.length > 0) {
+      for (const t of this.territories) {
+        const [cx, cy] = toS(t.x, t.y);
+        const rr = Math.max(14, t.r * s * 1.25);
+        const [r0, g0, b0] = t.color;
+        const grad = ctx.createRadialGradient(cx, cy, rr * 0.15, cx, cy, rr);
+        grad.addColorStop(0, `rgba(${r0},${g0},${b0},0.22)`);
+        grad.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${r0},${g0},${b0},0.45)`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
 
     // Vínculos
     if (this.layers.bonds && f.bondCount > 0) {
@@ -332,10 +420,16 @@ export class Renderer {
       if (x < -10 || y < -10 || x > this.cssW + 10 || y > this.cssH + 10) continue;
       const r = (0.9 + 1.4 * Math.min(1.4, f.agents[o + F_SIZE])) * radiusScale;
       const flags = f.agents[o + F_FLAGS];
-      ctx.fillStyle = signalColor(f.agents[o + F_R], f.agents[o + F_G], f.agents[o + F_B]);
+      const col = signalColor(f.agents[o + F_R], f.agents[o + F_G], f.agents[o + F_B]);
+      ctx.fillStyle = col;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
+      if (this.gameStyle && !(flags & (FLAG_FIGHTING | FLAG_GIVING))) {
+        ctx.strokeStyle = 'rgba(8,10,16,0.7)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
       if (flags & FLAG_FIGHTING) {
         ctx.strokeStyle = 'rgba(229,72,77,0.9)';
         ctx.lineWidth = 1.2;
@@ -352,6 +446,27 @@ export class Renderer {
         ctx.beginPath();
         ctx.arc(x, y, r + 1.5 + Math.sqrt(followers) * 1.3 * radiusScale, 0, Math.PI * 2);
         ctx.stroke();
+        if (this.gameStyle && followers >= 5) {
+          // Bandera: un mástil y un banderín con el color de su señal
+          const h = (9 + Math.min(8, followers)) * radiusScale * 0.75;
+          const px = x + r * 0.2;
+          ctx.strokeStyle = 'rgba(240,230,210,0.95)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px, y - r);
+          ctx.lineTo(px, y - r - h);
+          ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(px, y - r - h);
+          ctx.lineTo(px + h * 0.7, y - r - h * 0.78);
+          ctx.lineTo(px, y - r - h * 0.56);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(8,10,16,0.8)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
       }
     }
 
@@ -423,6 +538,24 @@ export class Renderer {
         }
       }
       this.events.length = keep;
+    }
+
+    // Nombres de los grupos mayores
+    if (this.layers.territories !== false && this.territories.length > 0) {
+      ctx.font = '700 12px Nunito, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineJoin = 'round';
+      for (const t of this.territories.slice(0, 5)) {
+        const [cx, cy] = toS(t.x, t.y);
+        const rr = Math.max(14, t.r * s * 1.25);
+        const ly = cy - rr - 4;
+        ctx.strokeStyle = 'rgba(6,8,14,0.85)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(t.label, cx, ly);
+        ctx.fillStyle = 'rgba(246,240,226,0.95)';
+        ctx.fillText(t.label, cx, ly);
+      }
+      ctx.textAlign = 'start';
     }
 
     // Selección

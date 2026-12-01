@@ -23,7 +23,7 @@ const fonts = [...html.matchAll(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[
 
 const page = [
   '<title>POLIS-0</title>',
-  '<meta name="description" content="Simulador sociopolítico emergente con un Cronista observador de solo lectura.">',
+  '<meta name="description" content="Una civilización que empieza desde cero: tú solo miras, y un Cronista te cuenta lo que pasa.">',
   '<meta name="claude:viewport-fit-sides" content="cover">',
   ...fonts,
   `<style>${css.replace(/<\/style/gi, '<\\/style')}</style>`,

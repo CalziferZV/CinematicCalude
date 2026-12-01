@@ -38,6 +38,26 @@ body {
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
+  /* --- Interfaz de juego --- */
+  .gpanel {
+    @apply rounded-2xl border border-white/10 bg-[#0b1020]/85 shadow-[0_10px_34px_rgba(0,0,0,0.5)] backdrop-blur-md;
+  }
+  .gbtn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 font-game text-sm font-bold text-[#efe8d8] transition hover:border-white/25 hover:bg-white/[0.12] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  /* Botones que flotan sobre el mapa: fondo opaco para leerse sobre terreno claro */
+  .gbtn-hud {
+    @apply border-white/10 bg-[#0b1020]/[0.88] shadow-[0_6px_18px_rgba(0,0,0,0.35)] backdrop-blur-md hover:bg-[#18203a];
+  }
+  .gbtn-gold {
+    @apply border-gold/70 bg-gold text-night hover:bg-[#ffd47a];
+  }
+  .gbtn-on {
+    @apply border-gold/60 bg-gold/20 text-gold;
+  }
+  .gchip {
+    @apply inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 font-game text-xs font-semibold text-[#e8e0cf];
+  }
   .panel {
     @apply rounded-xl border border-ink-700/70 bg-ink-900/80 backdrop-blur;
   }
@@ -91,6 +111,39 @@ body {
   background: #151b25;
   padding: 0 0.25rem;
   border-radius: 4px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.toast-in {
+  animation: toast-in 0.35s ease-out both;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in,
+  .twinkle,
+  .pulse-dot {
+    animation: none;
+  }
 }
 
 @keyframes pulse-dot {

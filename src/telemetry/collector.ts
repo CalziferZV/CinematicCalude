@@ -45,6 +45,7 @@ export class TelemetryCollector {
   private prevFlows = new Map<number, { inflow: number; outflow: number }>();
   private hubSince = new Map<number, number>();
   private prevHubs = new Set<number>();
+  private prevTargetOf = new Map<number, number>();
   private transferPairs = new Map<string, number>();
   private collectiveInWindow = 0;
   private configHashValue = '';
@@ -154,6 +155,11 @@ export class TelemetryCollector {
       if (a.bond.ticksLeft > 0 && alive.has(a.bond.target)) targetOf.set(a.id, a.bond.target);
     }
     const bonds = analyzeBonds(ids, targetOf);
+    // Persistencia: cuántos siguen al mismo que en el snapshot anterior
+    let keptBonds = 0;
+    for (const [f, l] of targetOf) if (this.prevTargetOf.get(f) === l) keptBonds++;
+    const bondPersistence = targetOf.size > 0 && this.prevTargetOf.size > 0 ? keptBonds / targetOf.size : 0;
+    this.prevTargetOf = targetOf;
     let consentT = 0;
     let consentF = 0;
     let distrustBonds = 0;
@@ -420,6 +426,7 @@ export class TelemetryCollector {
       clusters: clusterCount,
       stockRatio: cap > 0 ? stock / cap : 0,
       meanEnergy: mean(energy),
+      bondPersistence,
     };
     this.series.push(point);
 
@@ -504,6 +511,7 @@ export class TelemetryCollector {
         largestClusterShare: n > 0 ? largest / n : 0,
         modularity: comm.modularity,
         hubTurnover,
+        bondPersistence,
       },
       cognition: {
         meanTrust: memCount > 0 ? trustSum / memCount : 0,

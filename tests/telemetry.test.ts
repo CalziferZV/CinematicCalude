@@ -83,5 +83,7 @@ describe('colector de telemetría', () => {
     expect(heads).toBeCloseTo(1, 6);
     expect(last.structure.bondedFraction).toBeGreaterThanOrEqual(0);
     expect(last.structure.bondedFraction).toBeLessThanOrEqual(1);
+    expect(last.structure.bondPersistence).toBeGreaterThanOrEqual(0);
+    expect(last.structure.bondPersistence).toBeLessThanOrEqual(1);
   });
 });

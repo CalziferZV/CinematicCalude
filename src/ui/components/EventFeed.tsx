@@ -1,4 +1,5 @@
 import type { ReadonlyEvent } from '../hooks/useSimulation';
+import { agentName } from '../../observer/names';
 
 const KIND_STYLE: Record<string, { icon: string; color: string; label: string }> = {
   FIRST_TRANSFER: { icon: '◇', color: 'text-moss', label: 'primera transferencia' },
@@ -56,7 +57,7 @@ export function EventFeed({ events, seasonPeriod, onFocus, onSelectAgent }: Prop
                 )}
                 {e.actors.slice(0, 3).map((id) => (
                   <button key={id} className="chip num bg-ink-700/70 text-ink-200 hover:bg-ink-600" onClick={() => onSelectAgent(id)}>
-                    #{id}
+                    {agentName(id)} #{id}
                   </button>
                 ))}
               </div>
