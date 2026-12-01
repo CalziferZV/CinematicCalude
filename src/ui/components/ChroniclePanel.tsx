@@ -5,7 +5,7 @@ import { Markdown } from './Markdown';
 interface Msg {
   id: number;
   role: 'user' | 'assistant';
-  kind: 'chat' | 'narration' | 'compare';
+  kind: 'chat' | 'narration' | 'compare' | 'divider';
   content: string;
   label?: string;
   error?: boolean;
@@ -86,8 +86,13 @@ export function ChroniclePanel({ feed, compare }: Props) {
   }, [feed]);
 
   // Ingesta de snapshots y narración automática de hitos notables
+  const lastRun = useRef<string | null>(null);
   useEffect(() => {
     return feed.subscribe((s) => {
+      if (lastRun.current !== null && lastRun.current !== s.runId) {
+        setMessages((m) => (m.length ? [...m, { id: msgSeq++, role: 'assistant', kind: 'divider', content: `Nuevo universo: ${s.runId}` }] : m));
+      }
+      lastRun.current = s.runId;
       chronicleRef.current.ingest(s);
       if (!autoRef.current || busyRef.current) return;
       const notable = [...s.events].filter((e) => e.severity >= 0.62).sort((a, b) => b.severity - a.severity)[0];
@@ -118,8 +123,11 @@ export function ChroniclePanel({ feed, compare }: Props) {
     if (!q || busyRef.current) return;
     const ctx = currentContext();
     if (!ctx) return;
+    // Solo la conversación del universo actual
+    const lastDivider = messages.map((m) => m.kind).lastIndexOf('divider');
     const history: ChatMessage[] = messages
-      .filter((m) => m.kind !== 'compare' && !m.error && m.content.trim())
+      .slice(lastDivider + 1)
+      .filter((m) => m.kind !== 'compare' && m.kind !== 'divider' && !m.error && m.content.trim())
       .slice(-12)
       .map((m) => ({ role: m.role, content: m.kind === 'narration' ? `[Entrada de crónica] ${m.content}` : m.content }));
     setMessages((m) => [...m, { id: msgSeq++, role: 'user', kind: 'chat', content: q }]);
@@ -159,7 +167,13 @@ export function ChroniclePanel({ feed, compare }: Props) {
           </div>
         )}
         {messages.map((m) =>
-          m.role === 'user' ? (
+          m.kind === 'divider' ? (
+            <div key={m.id} className="flex items-center gap-2 py-1 text-[10px] uppercase tracking-[0.14em] text-ink-500">
+              <span className="h-px flex-1 bg-ink-700" />
+              {m.content}
+              <span className="h-px flex-1 bg-ink-700" />
+            </div>
+          ) : m.role === 'user' ? (
             <div key={m.id} className="ml-8 rounded-xl rounded-br-sm bg-ink-700/70 px-3 py-2 text-sm text-ink-100">
               {m.content}
             </div>

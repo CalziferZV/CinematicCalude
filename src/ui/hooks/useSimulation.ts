@@ -52,13 +52,15 @@ export function useSimulation() {
     return () => offs.forEach((off) => off());
   }, [bridge]);
 
-  useEffect(() => () => bridge.dispose(), [bridge]);
+  // El worker vive lo que vive la página. (No se destruye al desmontar: en
+  // desarrollo, StrictMode desmonta y vuelve a montar los efectos.)
 
   const newUniverse = useCallback(
     (spec: UniverseSpec, autoplay = true) => {
       setUniverse(spec);
       const preset = presetById(spec.presetId);
-      const runId = `${preset.id}-${spec.seed}`;
+      // Cada creación es un universo nuevo aunque repita entorno y semilla
+      const runId = `${preset.id}-${spec.seed}-${(Date.now() % 1e6).toString(36)}`;
       bridge.init({ ...preset.patch, seed: spec.seed }, runId);
       if (autoplay) bridge.play();
     },
