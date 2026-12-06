@@ -81,19 +81,18 @@ Versión corta y épica para redes, con los mismos renders del modelo real. 90 B
 
 ---
 
-## Medallas de Navidad (vertical 9:16, 42 s)
+## Medallas de Navidad (vertical 9:16, 28,5 s)
 
-Una sola medalla presentada como una joya y, después, todas las demás. Las piezas son las mallas reales de las 25 placas de impresión. "Noche de paz" a 90 BPM: cada compás dura 2 s y los cortes caen en los compases.
+Una sola medalla presentada como una joya, a oscuras, y después todas las demás. Las piezas son las mallas reales de las 25 placas de impresión. "Noche de paz" a 90 BPM: cada compás dura 2 s y los cortes caen en los compases.
 
 | Tiempo | Imagen | Texto | Música |
 |---|---|---|---|
-| 0:00 – 0:06 | Sale de negro: la cámara recorre "Elena" muy de cerca; las letras impresas, con sus capas, y una luz cálida que pasa por los cantos | — | Arpegio de celesta; empieza la melodía ("Noche de paz, noche de amor") |
-| 0:06 – 0:10 | El lazo, el corazón y la estrella colgantes, con un giro lento | — | Celesta y piano |
-| 0:10 – 0:17.2 | La flor de Pascua de cerca y, sin corte, la cámara se aleja y gira hasta dejar la medalla de frente en el centro; un brillo la cruza | — | Entra el colchón de cuerdas |
-| 0:17.2 – 0:26.7 | Alrededor de Elena van llegando las demás medallas desde el fondo, desenfocadas, y se asientan girando; la cámara se aleja hasta mostrar una pared de más de cien | — | Glissando de arpa; los violines toman la melodía y crecen hasta la nota más alta cuando se ve la pared entera |
-| 0:26.3 – 0:29.8 | La pared, con un velo suave | **+100** *medallas navideñas hechas* | La melodía baja ("duerme en paz") |
-| 0:29.9 – 0:32.9 | La pared se desenfoca | *Cada nombre, una historia.* | Resolución en Re mayor |
-| 0:33.0 – 0:36.9 | | *Para los que están… y para los que siempre estarán.* | Acorde final sostenido |
-| 0:37.0 – 0:42.0 | Cierre | *¡Feliz Navidad!* (en Lobster, la letra de los nombres) · OBEKET · @obeket.co | Coda de celesta y campanas |
+| 0:00 – 0:03 | Sale de negro. A oscuras, una franja de luz cálida recorre "Elena" muy de cerca: las letras impresas, con sus capas, y el polvo en el haz | — | Colchón grave y un destello de celesta cuando se enciende la luz; a los 2 s, la celesta sola empieza "Noche de paz, noche de amor" |
+| 0:03 – 0:06 | La luz aparece por la derecha y descubre el lazo y el corazón | — | Otro destello; sigue la celesta |
+| 0:06 – 0:12 | La luz cruza la flor de Pascua; sin corte, la cámara se aleja hasta dejar la medalla de frente en el centro y la luz principal la descubre entera | — | La armonía queda en suspenso y crece un redoble |
+| 0:12 – 0:16 | La onda: la oscuridad se va desde Elena hacia fuera; un frente de luz cálida descubre las demás medallas, que ya estaban en la pared, y cada una se mece al pasarle; la cámara se aleja hasta ver más de cien | — | Golpe grave, arpa hacia arriba y campanas; los violines toman la melodía ("duerme en paz") |
+| 0:17 – 0:20 | La pared, con un velo suave | **+100** *medallas navideñas hechas* | La nota más alta (0:18), con timbal y campana |
+| 0:20 – 0:24 | | *Para los que están… y para los que siempre estarán.* | La melodía baja |
+| 0:24 – 0:28.5 | Cierre | *¡Feliz Navidad!* (en Lobster, la letra de los nombres) · OBEKET · @obeket.co | Tónica, campanas y eco de la celesta |
 
 El texto es inclusivo a propósito: muchas medallas son para alguien que está y otras para alguien que ya no está, y la frase sirve para las dos.
