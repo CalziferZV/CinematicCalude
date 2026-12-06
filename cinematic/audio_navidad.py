@@ -1,15 +1,16 @@
 """Música de la cinemática de Navidad: "Noche de paz" (Franz X. Gruber, 1818, dominio
 público) en un arreglo instrumental propio, sincronizado con cinematic/navidad.py.
 
-Re mayor, 3/4, negra = 90 (un compás = 2 s):
-  0- 2 s   introducción: celesta en arpegio sobre el acorde de tónica
-  2-18 s   primera mitad de la melodía en celesta, con arpegios de piano (planos de Elena)
-           y un colchón de cuerdas que entra en "Alles schläft" (10 s)
- 17.2 s    arpa en glissando: empiezan a llegar las medallas
- 18-34 s   "Schlaf in himmlischer Ruh": la melodía pasa a los violines, con violonchelos,
-           piano y celesta; crece hasta la nota más alta (24 s), cuando se ve la pared
-           entera, y se resuelve en los rótulos
- 34-42     coda: celesta y campanas para "¡Feliz Navidad!" (37 s) y la firma
+Re mayor, 3/4, negra = 90 (un compás = 2 s); 28,5 s:
+  0-12 s   penumbra: un colchón grave y oscuro; cada vez que se enciende la luz, un
+           destello (celesta aguda y un soplo de aire). La celesta, sola, canta "Noche de
+           paz, noche de amor" (2-10 s) y la armonía queda en suspenso, con un redoble que
+           crece, mientras la luz descubre la medalla entera (10-12 s)
+ 12 s      la onda: resuelve en la tónica con un golpe grave, arpa hacia arriba y
+           campanas, y destellos de celesta mientras se encienden las medallas
+ 12-28 s   "Schlaf in himmlischer Ruh": la melodía en los violines, con chelos, piano y
+           trompas; la nota más alta a los 18 s (+100 medallas) y la tónica a los 24 s
+           (la firma), con campanas y el eco de la celesta hasta el final
 
 Pensada para redes (Instagram recomprime el audio y se escucha en móviles): osciladores
 de banda limitada, sin subgrave ni energía ultrasónica, compresión lenta y limitador de
@@ -29,7 +30,7 @@ from .audio import SR, apply_reverb, bell, env_exp, fade, hp, karplus, loudness,
 from .audio2 import piano
 from .audio_teaser import blep_saw, true_peak_limiter, _smooth_gain
 
-DURATION = 42.0
+DURATION = 28.5
 N = int(SR * DURATION)
 BEAT = 60.0 / 90
 BAR = 3 * BEAT                    # 2.0 s
@@ -176,7 +177,7 @@ def chime(freq, dur=4.0):
 # --------------------------------------------------------------------------- #
 # Partitura (escrita en Do mayor, en negras; compás 1 = 2 s)
 # --------------------------------------------------------------------------- #
-MEL_A = [  # compases 1-8
+MEL_A = [  # compases 1-8 (se usan los cuatro primeros)
     ("G4", 1.5), ("A4", 0.5), ("G4", 1), ("E4", 3),
     ("G4", 1.5), ("A4", 0.5), ("G4", 1), ("E4", 3),
     ("D5", 2), ("D5", 1), ("B4", 3),
@@ -200,11 +201,12 @@ CH = {
     "G7sus": ("G2", ["F3", "C4", "D4"]),
     "Cadd9": ("C3", ["G3", "D4", "E4"]),
 }
-HARM_A = ["C", "C", "Cmaj7", "Am7", "G7", "G", "C", "C"]
-HARM_B = ["G7", "G7", "C", "Fmaj7", "C/G", "G7", "C", "Cadd9"]
-T_A = BAR                          # compás 1
-T_B = BAR * 9                      # "compás 17" (18 s)
-T_CODA = BAR * 17                  # 34 s
+# la onda resuelve en la tónica: el Re agudo de "Schlaf" suena como novena de Do
+HARM_B = ["Cadd9", "G7", "C", "Fmaj7", "C/G", "G7", "C", "Cadd9"]
+T_A = BAR                          # la celesta entra en el segundo compás (2 s)
+T_ONDA = BAR * 6                   # 12 s: la onda
+T_B = T_ONDA                       # "compás 17": los violines con la melodía
+T_CODA = BAR * 12                  # 24 s: la tónica y la firma
 
 
 def melody_times(mel, t0):
@@ -228,38 +230,78 @@ def arpeggio(bus, t0, chord, bars=1, vel=0.32):
                     0.75, 0.2 - 0.08 * (k % 3))
 
 
+def air(dur, rise, f_lo=2500, f_hi=7000, seed=0):
+    """Soplo de aire que acompaña a la luz: ruido en banda que crece y se apaga."""
+    rng = np.random.default_rng(seed)
+    t = tt(dur)
+    x = rng.standard_normal((len(t), 2))
+    sos = signal.butter(2, [f_lo / (SR / 2), f_hi / (SR / 2)], "band", output="sos")
+    x = signal.sosfilt(sos, x, axis=0)
+    env = (np.clip(t / rise, 0, 1) ** 2 * np.exp(-np.maximum(t - rise, 0) / (0.4 * (dur - rise)))
+           * np.clip((dur - t) / 0.2, 0, 1))
+    return x * env[:, None]
+
+
+def shimmer(bus, fx, t0, seed):
+    """Destello cuando se enciende la luz: unas notas agudas de celesta y un soplo de aire."""
+    rng = np.random.default_rng(seed)
+    notes = list(rng.permutation(["G6", "C7", "E6", "D7", "A6"]))[:4]
+    for k, n_ in enumerate(notes):
+        bus.add(t0 + 0.10 + k * 0.14 + rng.uniform(-0.03, 0.03), celesta(hz(n_), 1.8, 0.15 - 0.015 * k),
+                1.0, rng.uniform(-0.7, 0.7))
+    fx.add(t0 - 0.10, air(2.0, 0.55, seed=seed), 0.05)
+
+
 def compose():
     cel, pno, strg, low, fx = Bus(), Bus(), Bus(), Bus(), Bus()
-    # --- introducción: arpegio de celesta subiendo y bajando, con brillo ---
-    intro = ["C5", "E5", "G5", "C6", "G5", "E5"]
-    for k, n_ in enumerate(intro):
-        cel.add(0.15 + k * BEAT / 2, celesta(hz(n_), 2.4, 0.42 - 0.03 * abs(k - 3)), 1.0, -0.3 + 0.12 * k)
-    pno.add(0.0, piano(hz("C3"), 1.9, vel=0.22, release=1.0), 0.8, -0.1)
-    # --- A: melodía en celesta (8va), arpegios de piano, colchón desde el compás 5 ---
-    for (t, n_, d) in melody_times(MEL_A, T_A):
-        v = 0.78 if d >= BEAT else 0.62
-        cel.add(t, celesta(hz(n_, 1), max(2.2, d + 1.2), v), 1.0, 0.05)
-        cel.add(t + 0.003, celesta(hz(n_), max(2.0, d + 1.0), v * 0.32), 1.0, -0.1)   # cuerpo una 8ª abajo
-    for b, ch in enumerate(HARM_A):
-        arpeggio(pno, T_A + b * BAR, ch, vel=0.23 + 0.02 * (b >= 4))
-    for b in range(4, 8):
-        bass, tones = CH[HARM_A[b]]
-        strg.add(T_A + b * BAR - 0.3, pad([hz(x) for x in tones], BAR + 0.3, attack=1.0, release=1.2, gain=0.5))
-    # arpa en glissando hacia la revelación (empiezan a llegar las medallas)
-    gl = ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5", "C6", "D6"]
+    # --- penumbra: colchón grave (quinta vacía) y un Do grave de piano, muy suaves ---
+    strg.add(0.0, pad([hz("C3"), hz("G3")], 10.2, attack=2.2, release=1.6, bright=0.12, gain=0.26))
+    low.add(0.0, pad([hz("C2"), hz("G2")], 10.2, attack=2.6, release=1.6, bright=0.05, gain=0.30))
+    pno.add(0.15, piano(hz("C2"), 3.5, vel=0.16, release=1.5), 0.8, -0.1)
+    # un destello cada vez que se enciende la luz (el nombre, el lazo, la flor)
+    for k, t0 in enumerate((0.05, 3.10, 6.10)):
+        shimmer(cel, fx, t0, seed=40 + k)
+    # --- la celesta sola: "Noche de paz, noche de amor" (compases 1-4, de 2 a 10 s) ---
+    for (t, n_, d) in melody_times(MEL_A[:8], T_A):
+        v = 0.55 if d >= BEAT else 0.46
+        cel.add(t, celesta(hz(n_, 1), max(2.4, d + 1.4), v), 1.0, 0.05)
+        cel.add(t + 0.003, celesta(hz(n_), max(2.2, d + 1.2), v * 0.30), 1.0, -0.1)   # cuerpo una 8ª abajo
+    for t, ch, dur in ((T_A, "C", 4.0), (T_A + 4.0, "Cmaj7", 2.0), (T_A + 6.0, "Am7", 2.0)):
+        bass, tones = CH[ch]
+        strg.add(t - 0.3, pad([hz(x) for x in tones], dur + 0.3, attack=1.2, release=1.4, bright=0.22, gain=0.20))
+        pno.add(t, piano(hz(bass), dur * 0.95, vel=0.15, release=1.0), 0.8, -0.15)
+    # --- suspenso (10-12 s): la luz descubre la medalla entera ---
+    for t, ch in ((10.0, "G7sus"), (11.0, "G7")):
+        bass, tones = CH[ch]
+        g7 = ch == "G7"
+        strg.add(t - 0.2, pad([hz(x) for x in tones] + [hz(tones[2], 1)], 1.25, attack=1.0, release=0.5,
+                              bright=0.30 + 0.20 * g7, gain=0.50 + 0.25 * g7))
+    low.add(9.9, pad([hz("G2"), hz("D3")], 2.1, attack=2.0, release=0.3, bright=0.25, gain=0.55))
+    low.add(10.2, timpani_roll(1.8, hz("G2"), peak=0.8), 0.70)
+    fx.add(10.2, air(1.95, 1.75, f_lo=1200, f_hi=6000, seed=9), 0.12)
+    # --- la onda (12 s): resuelve en la tónica con un golpe grave, arpa hacia arriba y campanas ---
+    t = tt(2.4)
+    boom = np.sin(2 * np.pi * np.cumsum(70 * 0.78 ** (t / 0.5) + 40) / SR) * np.exp(-t / 0.55)
+    low.add(T_ONDA, fade(boom, 0.004, 0.3) * 0.5, 1.0)
+    low.add(T_ONDA, timpani_roll(0.22, hz("C2"), peak=0.9), 0.55)
+    gl = ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"]
     for k, n_ in enumerate(gl):
-        fx.add(17.15 + k * 0.055, harp(hz(n_), 3.0, bright=0.5, seed=k), 0.38 + 0.02 * k, -0.4 + 0.07 * k)
-    # destellos de celesta mientras las medallas aparecen
-    spark = ["E6", "G6", "C7", "A6", "D6", "G6", "E6", "C7"]
+        fx.add(T_ONDA + k * 0.05, harp(hz(n_), 3.0, bright=0.5, seed=k), 0.36 + 0.02 * k, -0.45 + 0.075 * k)
+    fx.add(T_ONDA + 0.05, chime(hz("C6")), 0.22, -0.3)
+    fx.add(T_ONDA + 0.05, chime(hz("G5")), 0.16, 0.35)
+    # destellos de celesta mientras la onda enciende las medallas
+    spark = ["E6", "G6", "C7", "A6", "D7", "G6", "E6", "C7", "A6", "E6"]
     for k, n_ in enumerate(spark):
-        fx.add(17.9 + k * 0.33 + RNG.uniform(-0.05, 0.05), celesta(hz(n_), 1.6, 0.16), 1.0, RNG.uniform(-0.7, 0.7))
-    # --- B: violines con la melodía, celesta doblando, chelos, piano, colchón ---
+        fx.add(T_ONDA + 0.35 + k * 0.30 + RNG.uniform(-0.05, 0.05), celesta(hz(n_), 1.6, 0.15), 1.0,
+               RNG.uniform(-0.75, 0.75))
+    # --- B: violines con la melodía, celesta doblando, chelos, piano y colchón ---
     pts = []
     mel_b = melody_times(MEL_B, T_B)
     for i, (t, n_, d) in enumerate(mel_b):
-        # dinámica de la frase: crece hasta el Mi agudo (24 s) y se recoge al final
+        # la frase entra con la onda, crece hasta el Mi agudo (18 s) y se recoge al final
         tm = t + d / 2
-        dyn = 0.62 + 0.38 * math.exp(-((tm - 25.0) / 3.2) ** 2) - 0.15 * max(0.0, (tm - 30.0) / 4.0)
+        dyn = 0.62 + 0.38 * math.exp(-((tm - (T_B + 7.0)) / 3.2) ** 2) - 0.15 * max(0.0, (tm - (T_B + 12.0)) / 4.0)
+        dyn *= 0.8 + 0.2 * min(1.0, (tm - T_B) / 2.0)
         pts.append((t - T_B, hz(n_), dyn))
     last_end = mel_b[-1][0] + mel_b[-1][2]
     strg.add(T_B - 0.08, section(pts, last_end - T_B + 0.9, octave_mix=(1.0, 0.5), bright=0.55, gain=1.05,
@@ -276,24 +318,24 @@ def compose():
                                           gain=0.62 + 0.28 * math.exp(-((b - 3) / 1.6) ** 2)))
     low.add(T_B - 0.05, section(bass_pts, 8 * BAR + 1.0, octave_mix=(1.0,), bright=0.3, vib=0.003, voices=4,
                                 attack=0.25, gain=0.95, seed=5, glide=0.05), 1.0)
-    # trompas suaves que sostienen el clímax (compases 19-21)
+    # trompas suaves que sostienen el clímax
     for b, chord in ((2, ["E3", "G3", "C4"]), (3, ["F3", "A3", "C4", "E4"]), (4, ["E3", "G3", "C4"])):
         low.add(T_B + b * BAR - 0.2, pad([hz(x) for x in chord], BAR + 0.2, attack=0.7, release=1.2, bright=0.6,
                                          gain=0.55), 1.0)
-    # redoble de timbal hacia la nota más alta (24 s) y campana en ella
-    low.add(22.2, timpani_roll(1.8, hz("C2")), 0.6)
-    low.add(24.0, timpani_roll(0.25, hz("C2"), peak=0.9), 0.55)
-    fx.add(24.0, chime(hz("E5")), 0.28, 0.3)
-    # --- coda: eco de la última frase en celesta, campanas y acorde final ---
-    coda = [("G5", 0.0), ("E5", 0.5), ("C5", 1.0), ("G4", 1.5), ("E5", 2.4), ("C5", 2.9), ("G5", 3.6), ("C6", 4.3)]
+    # redoble de timbal hacia la nota más alta (18 s) y campana en ella
+    low.add(T_B + 4.2, timpani_roll(1.8, hz("C2")), 0.6)
+    low.add(T_B + 6.0, timpani_roll(0.25, hz("C2"), peak=0.9), 0.55)
+    fx.add(T_B + 6.0, chime(hz("E5")), 0.28, 0.3)
+    # --- coda (24 s, la firma): campanas, eco de la celesta y acorde final ---
+    coda = [("G5", 0.0), ("E5", 0.5), ("C5", 1.0), ("G4", 1.5), ("E5", 2.4), ("C5", 2.9)]
     for n_, dt in coda:
-        cel.add(T_CODA + dt * BEAT * 1.5, celesta(hz(n_), 2.6, 0.36), 1.0, RNG.uniform(-0.4, 0.4))
-    strg.add(T_CODA - 0.4, pad([hz("C3"), hz("G3"), hz("E4"), hz("G4")], 7.6, attack=1.0, release=2.4,
+        cel.add(T_CODA + 0.35 + dt * BEAT * 1.5, celesta(hz(n_), 2.6, 0.34), 1.0, RNG.uniform(-0.4, 0.4))
+    strg.add(T_CODA - 0.4, pad([hz("C3"), hz("G3"), hz("E4"), hz("G4")], 5.6, attack=1.0, release=2.0,
                                bright=0.3, gain=0.5))
-    pno.add(T_CODA, piano(hz("C2"), 6.5, vel=0.30, release=1.8), 0.8)
-    fx.add(37.0, chime(hz("C6")), 0.30, -0.2)
-    fx.add(37.0, chime(hz("G5")), 0.20, 0.3)
-    fx.add(37.6, chime(hz("E6")), 0.14, 0.5)
+    pno.add(T_CODA, piano(hz("C2"), 4.5, vel=0.30, release=1.5), 0.8)
+    fx.add(T_CODA, chime(hz("C6")), 0.30, -0.2)
+    fx.add(T_CODA, chime(hz("G5")), 0.20, 0.3)
+    fx.add(T_CODA + 0.6, chime(hz("E6")), 0.14, 0.5)
     return cel, pno, strg, low, fx
 
 

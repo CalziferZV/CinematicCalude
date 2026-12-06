@@ -1,15 +1,21 @@
-"""Revelación: con Elena ya de frente y en el centro, las demás medallas van llegando a
-su alrededor (salen de la oscuridad del fondo, desenfocadas, y se asientan girando) y
-la cámara se aleja hasta mostrar una pared de más de cien medallas.
+"""La onda: todas las medallas ya están en la pared, a oscuras, alrededor de Elena. Cuando
+ella se enciende sale una onda de luz que las va descubriendo de dentro hacia fuera
+(cada medalla se mece un instante, como si la empujara la ola, al pasarle el frente)
+mientras la cámara se aleja hasta ver la pared entera de más de cien medallas.
 
-Continúa exactamente el último fotograma del plano "centro" de navidad3d.py: la misma
-cámara, la misma luz y la misma exposición. Mallas reales de las 25 placas (74 piezas);
-para llenar la pared se repiten algunas, nunca junto a sí mismas.
+El 3D pone la geometría y la luz de la pared: todas iluminadas, el balanceo de la onda
+y la cámara. La oscuridad, el frente de luz y su brillo los pone el montaje
+(cinematic/navidad.py) con el mismo radio de la onda (cinematic/navidad_tiempo.py).
+
+Continúa exactamente el último fotograma de "flor" (navidad3d.py): la misma cámara, las
+mismas luces y la misma exposición. Mallas reales de las 25 placas (74 piezas); para
+llenar la pared se repiten algunas, nunca junto a sí mismas ni junto a otra del mismo
+color.
 
 Uso:
-    python -m cinematic3d.navidad_revela build/navidad/revela prueba
-    python -m cinematic3d.navidad_revela build/navidad/revela todo
-    python -m cinematic3d.navidad_revela build/navidad/revela cola      # 8 fps
+    python -m cinematic3d.navidad_revela build/navidad/revela prueba [t,...] [ancho]
+    python -m cinematic3d.navidad_revela build/navidad/revela todo      # la onda (24 fps)
+    python -m cinematic3d.navidad_revela build/navidad/revela cola      # la pared (8 fps)
 """
 from __future__ import annotations
 
@@ -20,60 +26,23 @@ import time
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
+
+from cinematic import navidad_tiempo as NT
 
 from . import medallas_reales as MR
 from . import navidad3d as N
 from . import studio as S
 
-FPS = N.FPS
-DUR = 9.5                         # segundos de este plano
-TAIL = 15.3                       # cola (hasta el segundo 42 del montaje): la pared quieta (solo se mecen); la cámara la mueve el montaje
-COLA_STEP = 3                     # la cola, uno de cada 3 fotogramas (8 fps): va bajo el velo de los rótulos
-D0 = N.FINAL_DIST                 # distancia inicial (encuadre final de "centro")
-D1 = 3.40                         # distancia final: la pared llena el cuadro vertical
+FPS = NT.FPS
+D0, D1 = NT.D0, NT.D1
 PITCH_X = 108 * MR.MM             # rejilla hexagonal (separación entre medallas)
 PITCH_Y = 88 * MR.MM
-HALF_H = 0.18                     # medio alto del cuadro / distancia (100 mm, sensor 36 mm vertical)
-HALF_W = HALF_H * 1080 / 1920
-CAM_T0, CAM_T1 = 0.9, 8.4         # el alejamiento
-ARRIVE = 1.05                     # lo que tarda cada medalla en llegar
+HALF_H, HALF_W = NT.HALF_H, NT.HALF_W
 FIRST = ["Mamá ∞ Papá", "Julián", "Paco", "Susana:24", "Arnolis", "Mónica"]   # primer anillo
-
-
-def ease(u):
-    u = min(max(u, 0.0), 1.0)
-    return u * u * (3 - 2 * u)
-
-
-def ease_out_cubic(u):
-    u = min(max(u, 0.0), 1.0)
-    return 1 - (1 - u) ** 3
-
-
-def ease_out_back(u, s=1.25):
-    u = min(max(u, 0.0), 1.0) - 1
-    return 1 + u * u * ((s + 1) * u + s)
-
-
-def cam_dist(t):
-    """Alejamiento con velocidad de zoom aparente constante (interpola el logaritmo)."""
-    e = ease((t - CAM_T0) / (CAM_T1 - CAM_T0))
-    return math.exp(math.log(D0) + (math.log(D1) - math.log(D0)) * e)
-
-
-def _t_of_dist(d):
-    """Instante en que la cámara alcanza la distancia d (búsqueda binaria sobre cam_dist)."""
-    if d <= D0:
-        return 0.0
-    lo, hi = 0.0, DUR + 4
-    for _ in range(40):
-        mid = (lo + hi) / 2
-        if cam_dist(mid) < d:
-            lo = mid
-        else:
-            hi = mid
-    return hi
+SWAY = 2.0                        # balanceo de la pared (grados)
+PUSH = 0.006                      # lo que la ola adelanta cada medalla hacia la cámara (m)
+POP = 0.03                        # y lo que la agranda un instante
 
 
 def slots():
@@ -130,47 +99,37 @@ def assign(sl, seed=7):
 
 
 def plan(seed=11):
-    """Huecos, medallas y tiempos de llegada; todo determinista."""
+    """Huecos, medallas, cuándo las cruza la onda y su pequeño desorden; determinista."""
     rnd = random.Random(seed)
     sl = slots()
     ms = assign(sl)
     items = []
     for k, ((x, z), m) in enumerate(zip(sl, ms)):
         r = math.hypot(x, z)
-        if k == 0:
-            t_arr = -10.0
-        else:
-            # primero los vecinos que ya caben en el cuadro; luego una onda que va algo por
-            # delante del borde del cuadro mientras la cámara se aleja
-            ring = r / (0.95 * PITCH_X)
-            t_ring = 0.55 + 0.42 * (ring - 1) + rnd.uniform(-0.10, 0.10)
-            d_need = max(abs(x) / HALF_W, abs(z) / HALF_H) / 1.02
-            t_wave = _t_of_dist(d_need) - 0.55 + rnd.uniform(-0.18, 0.18)
-            t_arr = max(t_ring, t_wave) if d_need > D0 else t_ring
-            t_arr = min(t_arr, CAM_T1 - 0.6 + rnd.uniform(0, 0.4))
-        items.append(dict(x=x, z=z, m=m, t=t_arr,
-                          yaw0=rnd.choice((-1, 1)) * rnd.uniform(55, 80),
+        items.append(dict(x=x, z=z, r=r, m=m, hero=(k == 0), tw=NT.wave_time(r),
                           rest=0.0 if k == 0 else rnd.uniform(-5, 5),
                           tilt=0.0 if k == 0 else rnd.uniform(-3.5, 3.5),
                           phase=rnd.uniform(0, 2 * math.pi), per=rnd.uniform(3.2, 4.4),
-                          dz=0.0 if k == 0 else rnd.uniform(-0.004, 0.004)))
+                          dz=0.0 if k == 0 else rnd.uniform(-0.004, 0.004),
+                          amp=rnd.uniform(0.85, 1.15)))
     return items
 
 
-def pose_item(it, t, d):
-    """Posición y giro de una medalla en el instante t (cámara a distancia d)."""
-    u = (t - it["t"]) / ARRIVE
-    if u <= 0:
-        return None
-    sway_amp = 2.6 * min(1.0, max(0.0, (t - it["t"] - ARRIVE * 0.6) / 1.5))
-    if it["t"] < 0:                                 # la protagonista: entra el balanceo poco a poco
-        sway_amp = 2.0 * ease(t / 2.5)
-    sway = sway_amp * math.sin(2 * math.pi * t / it["per"] + it["phase"])
-    e = ease_out_cubic(u)
-    depth = 0.20 * d * (1 - e)                       # llega desde el fondo
-    yaw = it["yaw0"] + (it["rest"] - it["yaw0"]) * ease_out_back(u) + sway
-    rise = -0.010 * d * (1 - e)
-    return (it["x"], depth + it["dz"], it["z"] + rise), (90 + it["tilt"] * min(1, u), 0.0, yaw)
+def pose_item(it, tau):
+    """(posición, matriz de giro, escala) de una medalla tau segundos después de empezar
+    la onda."""
+    if it["hero"]:                                  # el balanceo entra poco a poco
+        sway = SWAY * N.ease(tau / 2.0) * math.sin(2 * math.pi * tau / it["per"] + it["phase"])
+        rot = Euler((math.pi / 2, 0.0, math.radians(sway)), "XYZ").to_matrix()
+        return (0.0, 0.0, 0.0), rot, 1.0
+    sway = SWAY * math.sin(2 * math.pi * tau / it["per"] + it["phase"])
+    tilt_w, push = NT.ripple(tau - it["tw"])
+    base = Euler((math.radians(90 + it["tilt"]), 0.0, math.radians(it["rest"] + sway)), "XYZ").to_matrix()
+    # la ola la inclina alrededor del eje tangente (perpendicular al radio, en la pared)
+    axis = Vector((-it["z"], 0.0, it["x"])).normalized()
+    rot = Matrix.Rotation(math.radians(tilt_w * it["amp"]), 3, axis) @ base
+    loc = (it["x"], it["dz"] - PUSH * push, it["z"])
+    return loc, rot, 1.0 + POP * push
 
 
 # --------------------------------------------------------------------------- #
@@ -183,7 +142,7 @@ def build(items, spp):
     S.reset()
     sc = S.render_settings(res=N.RES, samples=spp, transparent=True)
     N.quality(sc, spp)
-    S.world((10, 8, 7), 0.5)
+    S.world((10, 8, 7), N.WORLD)
     N.lights()
     LIGHTS.clear()
     for L in bpy.data.objects:
@@ -191,7 +150,6 @@ def build(items, spp):
             LIGHTS.append((L, Vector(L.location), L.data.energy, L.data.size))
     # una malla por medalla real (con el canto ya aplicado) y repeticiones instanciadas
     meshes, objs = {}, []
-    dg = bpy.context.evaluated_depsgraph_get()
     for it in items:
         m = it["m"]
         key = (m["plate"], m["order"])
@@ -204,15 +162,14 @@ def build(items, spp):
             meshes[key] = me
         ob = bpy.data.objects.new(f"m{len(objs):03d}_{MR.slug(m)}", meshes[key])
         bpy.context.collection.objects.link(ob)
-        ob.scale = (MR.MM, MR.MM, MR.MM)
-        ob.hide_render = True
+        ob.rotation_mode = "XYZ"
         objs.append(ob)
     cam = S.camera("cam", (0, -D0, 0), (0, 0, 0), lens=N.LENS, fstop=8.0)
     return sc, objs, cam
 
 
-def set_frame(t, items, objs, cam):
-    d = cam_dist(t)
+def set_frame(tau, items, objs, cam):
+    d = NT.cam_dist(tau)
     k = d / D0
     for L, loc, en, size in LIGHTS:                 # la luz se aleja con la cámara: mismo aspecto
         L.location = loc * k
@@ -224,14 +181,18 @@ def set_frame(t, items, objs, cam):
     cam.data.dof.focus_distance = d
     cam.data.dof.aperture_fstop = max(2.0, 8.0 * D0 / d)
     for it, ob in zip(items, objs):
-        p = pose_item(it, t, d)
-        if p is None:
-            ob.hide_render = True
-            continue
-        loc, rot = p
-        ob.hide_render = False
+        loc, rot, s = pose_item(it, tau)
         ob.location = loc
-        ob.rotation_euler = tuple(math.radians(a) for a in rot)
+        ob.rotation_euler = rot.to_euler("XYZ")
+        ob.scale = (MR.MM * s, MR.MM * s, MR.MM * s)
+
+
+def frame_list(mode):
+    n = NT.ONDA_FRAMES
+    if mode == "cola":                              # a 8 fps: el montaje funde entre fotogramas
+        tail = int(round((NT.DURATION - NT.T_PARED) * FPS))
+        return range(n, n + tail + 2 * NT.COLA_STEP, NT.COLA_STEP)
+    return range(0, n)
 
 
 def main(argv):
@@ -243,18 +204,16 @@ def main(argv):
     sc, objs, cam = build(items, spp=16)
     t0 = time.time()
     if mode == "prueba":
-        times = [float(v) for v in argv[2].split(",")] if len(argv) > 2 else [0.0, 2.0, 4.5, 9.0]
+        times = [float(v) for v in argv[2].split(",")] if len(argv) > 2 and argv[2] else [0.0, 0.6, 1.2, 2.0, 4.0]
+        w = int(argv[3]) if len(argv) > 3 else 360
+        sc.render.resolution_x, sc.render.resolution_y = w, w * 16 // 9
         for t in times:
             set_frame(t, items, objs, cam)
             sc.render.filepath = str(out / f"prueba_{t:05.2f}.png")
             bpy.ops.render.render(write_still=True)
             print(f"PRUEBA t={t} {time.time() - t0:.0f}s", flush=True)
         return
-    n = int(round(DUR * FPS))
-    frames = range(0, n)
-    if mode == "cola":                              # a 8 fps: el montaje funde entre fotogramas
-        frames = range(n, n + int(round(TAIL * FPS)) + COLA_STEP, COLA_STEP)
-    for i in frames:
+    for i in frame_list(mode):
         p = out / f"revela_{i:03d}.png"
         if p.exists():
             continue
