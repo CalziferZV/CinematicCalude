@@ -105,20 +105,23 @@ def wall(t):
         i = int(np.clip(round(fi), 0, REV_FRAMES - 1))
         p = _nearest(lambda j: REV_DIR / f"revela_{j:03d}.png", i, 0, REV_FRAMES - 1)
         return load_rgba(p) if p else None
-    # cola: fotogramas pares desde REV_FRAMES
-    k = (fi - REV_FRAMES) / 2
-    k0 = int(math.floor(k))
-    w = k - k0
-    hi = REV_FRAMES + 2 * int(12.8 * FPS / 2 + 1)
-    p0 = _nearest(lambda j: REV_DIR / f"revela_{j:03d}.png", REV_FRAMES + 2 * k0, REV_FRAMES - 1, hi)
-    p1 = _nearest(lambda j: REV_DIR / f"revela_{j:03d}.png", REV_FRAMES + 2 * (k0 + 1), REV_FRAMES - 1, hi)
-    if p0 is None:
-        return None
-    a = load_rgba(p0)
-    if p1 is None or p1 == p0 or w < 0.02:
+    # cola: fotogramas sueltos (cada 2 o 3) desde REV_FRAMES; se funde entre los dos que
+    # rodean al instante, a ritmo constante (sin pararse en cada fotograma)
+    def path(j):
+        return REV_DIR / f"revela_{j:03d}.png"
+
+    hi = REV_FRAMES + int(12.8 * FPS) + 4
+    j0 = next((j for j in range(int(math.floor(fi)), REV_FRAMES - 2, -1) if path(j).exists()), None)
+    j1 = next((j for j in range(int(math.floor(fi)) + 1, hi + 1) if path(j).exists()), None)
+    if j0 is None:
+        return load_rgba(path(j1)) if j1 is not None else None
+    a = load_rgba(path(j0))
+    if j1 is None:
         return a
-    b = load_rgba(p1)
-    s = w * w * (3 - 2 * w)
+    s = (fi - j0) / (j1 - j0)
+    if s < 0.01:
+        return a
+    b = load_rgba(path(j1))
     pa = a[0] * a[1][..., None] * (1 - s) + b[0] * b[1][..., None] * s
     al = a[1] * (1 - s) + b[1] * s
     return pa / np.maximum(al, 1e-4)[..., None], al
