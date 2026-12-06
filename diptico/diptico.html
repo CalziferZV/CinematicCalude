@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>A Youth Centre in La Vall d’Uixó</title>
+<style>
+@page{size:297mm 210mm;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"Liberation Sans",Arial,sans-serif;color:#1F2A44;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:297mm;height:210mm;display:flex;page-break-after:always;overflow:hidden}
+.sheet:last-child{page-break-after:auto}
+.panel{width:148.5mm;height:210mm;padding:16mm 14mm;position:relative;background:#F7FBFF;display:flex;flex-direction:column}
+.panel.alt{background:#F4FBF7}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:6mm;background:linear-gradient(90deg,#1E6FD9,#22A86A)}
+.panel::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3mm;background:linear-gradient(90deg,#22A86A,#1E6FD9)}
+h2{align-self:flex-start;font-size:21pt;font-weight:800;color:#1E6FD9;display:inline-block;padding:1.5mm 5mm;background:#DCEBFF;border-radius:30mm;margin-bottom:4mm;letter-spacing:.2px}
+h2.green{color:#178553;background:#DDF5E8}
+p{font-size:13pt;line-height:1.55;margin-bottom:4mm}
+.block{margin-bottom:6mm}
+.center{text-align:center}
+/* cover */
+.cover{justify-content:center;align-items:center;text-align:center;background:#F7FBFF}
+.cover h1{font-size:38pt;line-height:1.1;font-weight:800;color:#1E6FD9;margin-bottom:9mm}
+.cover h1 span{color:#22A86A;display:block}
+.cover img{width:118mm}
+.dots{position:absolute;width:30mm;height:30mm;border-radius:50%;opacity:.5}
+.row{display:flex;gap:4mm;align-items:center}
+.icons{display:flex;justify-content:center;gap:5mm;margin-top:auto}
+.icons img{width:28mm}
+.para{display:flex;gap:5mm;align-items:flex-start}
+.para p{flex:1}
+.card{background:#fff;border-radius:6mm;padding:6mm;box-shadow:0 1mm 3mm rgba(30,111,217,.12);margin-bottom:6mm}
+</style></head><body>
+
+<!-- HOJA 1: EXTERIOR (izquierda = contraportada, derecha = portada) -->
+<section class="sheet">
+  <div class="panel alt" style="justify-content:space-evenly">
+    <div class="card">
+      <h2 class="green">Recommendation</h2>
+      <p>In conclusion, we think opening a youth centre is a good idea. It should be cheap and open after school and at weekends. Young people should also help choose the activities. This would make the centre more interesting for them and give them a place to go when they feel bored at home.</p>
+    </div>
+    <div class="center"><img src="ilustraciones/contraportada.svg" style="width:70mm"></div>
+  </div>
+  <div class="panel cover">
+    <div class="dots" style="background:#DDF5E8;left:10mm;top:18mm"></div>
+    <div class="dots" style="background:#DCEBFF;right:8mm;bottom:16mm;width:40mm;height:40mm"></div>
+    <h1>A Youth Centre <span>in La Vall d’Uixó</span></h1>
+    <img src="ilustraciones/portada.svg" style="position:relative">
+  </div>
+</section>
+
+<!-- HOJA 2: INTERIOR (izquierda = Introduction + Observations, derecha = Suggestions) -->
+<section class="sheet">
+  <div class="panel">
+    <div class="block">
+      <h2>Introduction</h2>
+      <p>This report suggests opening a youth centre in La Vall d’Uixó. It would be a place where young people can meet their friends, try different activities and have fun after school.</p>
+    </div>
+    <div class="block">
+      <h2 class="green">Observations</h2>
+      <p>At the moment, some young people feel bored in the town. They often stay at home or walk around because they do not know what to do. They need a place with fun and cheap activities.</p>
+    </div>
+    <div class="center" style="margin-top:auto"><img src="ilustraciones/amigos.svg" style="width:82mm"></div>
+  </div>
+  <div class="panel alt">
+    <h2>Suggestions</h2>
+    <div class="card">
+      <div class="para"><p style="margin:0">First, we suggest having a games room with table tennis, board games and video games. This would help young people have fun and make new friends. However, buying the games and equipment could cost a lot of money.</p></div>
+      <div class="center" style="margin-top:3mm"><img src="ilustraciones/juegos.svg" style="width:42mm"></div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <p style="margin:0">Another idea is to offer music, dance and art classes. Young people could learn new things and spend less time on their phones. The problem is that the centre would need teachers. Some people from the town could help with these classes.</p>
+      <div class="icons" style="margin-top:3mm"><img src="ilustraciones/musica.svg" style="width:20mm"><img src="ilustraciones/baile.svg" style="width:20mm"><img src="ilustraciones/pintura.svg" style="width:20mm"></div>
+    </div>
+  </div>
+</section>
+</body></html>

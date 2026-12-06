@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 200" width="220" height="200"><circle cx="110" cy="100" r="92" fill="#DCEBFF"/>
+<path d="M45 105 L110 55 L175 105z" fill="#22A86A"/>
+<rect x="58" y="103" width="104" height="80" fill="#fff" stroke="#1F2A44" stroke-width="3"/>
+<rect x="96" y="135" width="28" height="48" rx="4" fill="#1E6FD9"/>
+<rect x="68" y="118" width="20" height="18" rx="3" fill="#FFC93C"/><rect x="132" y="118" width="20" height="18" rx="3" fill="#FFC93C"/>
+<polygon points="110.0,75.0 107.4,81.4 100.5,81.9 105.7,86.4 104.1,93.1 110.0,89.5 115.9,93.1 114.3,86.4 119.5,81.9 112.6,81.4" fill="#FFC93C"/>
+<g transform="translate(35 80) scale(0.6)"><ellipse cx="0" cy="0" rx="9" ry="7" fill="#1E6FD9" transform="rotate(-20)"/><rect x="6" y="-38" width="4" height="38" fill="#1E6FD9"/><path d="M8 -38 q14 6 16 20 q-6 -8 -16 -10z" fill="#1E6FD9"/></g>
+<g transform="translate(178 72) scale(0.6)"><ellipse cx="0" cy="0" rx="9" ry="7" fill="#22A86A" transform="rotate(-20)"/><rect x="6" y="-38" width="4" height="38" fill="#22A86A"/><path d="M8 -38 q14 6 16 20 q-6 -8 -16 -10z" fill="#22A86A"/></g>
+<ellipse cx="110" cy="185" rx="80" ry="7" fill="#DDF5E8"/></svg>
