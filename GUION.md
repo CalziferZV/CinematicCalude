@@ -78,3 +78,22 @@ Versión corta y épica para redes, con los mismos renders del modelo real. 90 B
 | 0:21.3 – 0:25.3 | Revelación: Yampi en la peana y el nombre con sus antenas | **YAMPI** · *Impreso en 3D · capa a capa* | Gran golpe y acorde de Re mayor |
 | 0:25.3 – 0:29.3 | El render se funde con la foto real: la figura impresa en la mano | **DEL RENDER…** *a la realidad.* | El acorde se calma y suena la guitarra de Yampi |
 | 0:29.3 – 0:33.3 | Cierre de marca | Símbolo y logotipo de **OBEKET** · @obeket.co | Golpe final y campanas |
+
+---
+
+## Medallas de Navidad (vertical 9:16, 39,5 s)
+
+Una sola medalla presentada como una joya y, después, todas las demás. Las piezas son las mallas reales de las 25 placas de impresión. "Noche de paz" a 90 BPM: cada compás dura 2 s y los cortes caen en los compases.
+
+| Tiempo | Imagen | Texto | Música |
+|---|---|---|---|
+| 0:00 – 0:06 | Sale de negro: la cámara recorre "Elena" muy de cerca; las letras impresas, con sus capas, y una luz cálida que pasa por los cantos | — | Arpegio de celesta; empieza la melodía ("Noche de paz, noche de amor") |
+| 0:06 – 0:10 | El lazo, el corazón y la estrella colgantes, con un giro lento | — | Celesta y piano |
+| 0:10 – 0:17.2 | La flor de Pascua de cerca y, sin corte, la cámara se aleja y gira hasta dejar la medalla de frente en el centro; un brillo la cruza | — | Entra el colchón de cuerdas |
+| 0:17.2 – 0:26.7 | Alrededor de Elena van llegando las demás medallas desde el fondo, desenfocadas, y se asientan girando; la cámara se aleja hasta mostrar una pared de más de cien | — | Glissando de arpa; los violines toman la melodía y crecen hasta la nota más alta cuando se ve la pared entera |
+| 0:26.3 – 0:29.8 | La pared, con un velo suave | **+100** *medallas navideñas hechas* | La melodía baja ("duerme en paz") |
+| 0:29.9 – 0:32.9 | La pared se desenfoca | *Cada nombre, una historia.* | Resolución en Re mayor |
+| 0:33.0 – 0:36.2 | | *Para los que están… y para los que siempre estarán.* | Acorde final sostenido |
+| 0:36.3 – 0:39.5 | Cierre | *¡Feliz Navidad!* (en Lobster, la letra de los nombres) · OBEKET · @obeket.co | Coda de celesta y campanas |
+
+El texto es inclusivo a propósito: muchas medallas son para alguien que está y otras para alguien que ya no está, y la frase sirve para las dos.
