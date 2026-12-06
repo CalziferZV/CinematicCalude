@@ -9,7 +9,7 @@ Re mayor, 3/4, negra = 90 (un compás = 2 s):
  18-34 s   "Schlaf in himmlischer Ruh": la melodía pasa a los violines, con violonchelos,
            piano y celesta; crece hasta la nota más alta (24 s), cuando se ve la pared
            entera, y se resuelve en los rótulos
- 34-39.5   coda: celesta y campanas para "¡Feliz Navidad!"
+ 34-42     coda: celesta y campanas para "¡Feliz Navidad!" (37 s) y la firma
 
 Pensada para redes (Instagram recomprime el audio y se escucha en móviles): osciladores
 de banda limitada, sin subgrave ni energía ultrasónica, compresión lenta y limitador de
@@ -29,7 +29,7 @@ from .audio import SR, apply_reverb, bell, env_exp, fade, hp, karplus, loudness,
 from .audio2 import piano
 from .audio_teaser import blep_saw, true_peak_limiter, _smooth_gain
 
-DURATION = 39.5
+DURATION = 42.0
 N = int(SR * DURATION)
 BEAT = 60.0 / 90
 BAR = 3 * BEAT                    # 2.0 s
@@ -288,12 +288,12 @@ def compose():
     coda = [("G5", 0.0), ("E5", 0.5), ("C5", 1.0), ("G4", 1.5), ("E5", 2.4), ("C5", 2.9), ("G5", 3.6), ("C6", 4.3)]
     for n_, dt in coda:
         cel.add(T_CODA + dt * BEAT * 1.5, celesta(hz(n_), 2.6, 0.36), 1.0, RNG.uniform(-0.4, 0.4))
-    strg.add(T_CODA - 0.4, pad([hz("C3"), hz("G3"), hz("E4"), hz("G4")], 5.0, attack=1.0, release=2.0,
+    strg.add(T_CODA - 0.4, pad([hz("C3"), hz("G3"), hz("E4"), hz("G4")], 7.6, attack=1.0, release=2.4,
                                bright=0.3, gain=0.5))
-    pno.add(T_CODA, piano(hz("C2"), 4.5, vel=0.30, release=1.5), 0.8)
-    fx.add(36.3, chime(hz("C6")), 0.30, -0.2)
-    fx.add(36.3, chime(hz("G5")), 0.20, 0.3)
-    fx.add(36.9, chime(hz("E6")), 0.14, 0.5)
+    pno.add(T_CODA, piano(hz("C2"), 6.5, vel=0.30, release=1.8), 0.8)
+    fx.add(37.0, chime(hz("C6")), 0.30, -0.2)
+    fx.add(37.0, chime(hz("G5")), 0.20, 0.3)
+    fx.add(37.6, chime(hz("E6")), 0.14, 0.5)
     return cel, pno, strg, low, fx
 
 

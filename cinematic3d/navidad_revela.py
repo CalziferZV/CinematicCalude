@@ -28,7 +28,7 @@ from . import studio as S
 
 FPS = N.FPS
 DUR = 9.5                         # segundos de este plano
-TAIL = 12.8                       # cola: la pared quieta (solo se mecen); la cámara la mueve el montaje
+TAIL = 15.3                       # cola (hasta el segundo 42 del montaje): la pared quieta (solo se mecen); la cámara la mueve el montaje
 COLA_STEP = 3                     # la cola, uno de cada 3 fotogramas (8 fps): va bajo el velo de los rótulos
 D0 = N.FINAL_DIST                 # distancia inicial (encuadre final de "centro")
 D1 = 3.40                         # distancia final: la pared llena el cuadro vertical

@@ -1,4 +1,4 @@
-"""Cinemática de Navidad de las medallas impresas (vertical 1080x1920, 24 fps, 39.5 s).
+"""Cinemática de Navidad de las medallas impresas (vertical 1080x1920, 24 fps, 42 s).
 
 Montaje de los planos 3D (Cycles, fondo transparente) sobre un fondo de luces
 desenfocadas y nieve, con la curva de color, los rótulos y el cierre de OBEKET.
@@ -7,14 +7,14 @@ desenfocadas y nieve, con la curva de color, los rótulos y el cierre de OBEKET.
   6.0-10.0  lazo     el lazo y los colgantes
  10.0-17.2  flor     la flor de Pascua y, sin corte, la medalla se coloca en el centro
  17.2-26.7  revela   las demás medallas llegan a su alrededor y la cámara se aleja
- 26.7-39.5  pared    la pared de medallas, con los rótulos:
+ 26.7-42.0  pared    la pared de medallas, con los rótulos:
                        +100 medallas navideñas hechas
                        Cada nombre, una historia.
                        Para los que están… y para los que siempre estarán.
                        ¡Feliz Navidad!  + OBEKET  @obeket.co
 
 Uso:
-    python -m cinematic.navidad --stills 3,8,14,17.2,20,25,28,31,34.5,38
+    python -m cinematic.navidad --stills 3,8,14,17.2,20,25,28,31,35,39.5
     python -m cinematic.navidad --out video/MEDALLAS_navidad_1080x1920.mp4 --audio build/navidad/musica.wav
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ from . import teaser as TZ
 
 W, H = 1080, 1920
 FPS = 24
-DURATION = 39.5
+DURATION = 42.0
 B3D = ROOT / "build" / "navidad"
 HERO_DIR = B3D / "hero"
 REV_DIR = Path(os.environ.get("NAVIDAD_REV_DIR", B3D / "revela"))
@@ -47,7 +47,7 @@ T_LAZO, T_FLOR, T_REV = 6.0, 10.0, 17.2
 REV_FRAMES = int(round(9.5 * FPS))        # 228 (a 24 fps); la cola sigue a 8 fps
 T_COLA = T_REV + REV_FRAMES / FPS          # 26.7
 SHOT_LEN = {"nombre": 6.0, "lazo": 4.0, "flor": 7.2}
-T_TXT1, T_TXT2, T_TXT3, T_FIN = 26.3, 29.9, 33.0, 36.3
+T_TXT1, T_TXT2, T_TXT3, T_FIN = 26.3, 29.9, 33.0, 37.0
 
 IVORY = np.float32([0.965, 0.935, 0.880])
 GOLD = np.float32([1.000, 0.800, 0.520])
@@ -110,7 +110,7 @@ def wall(t):
     def path(j):
         return REV_DIR / f"revela_{j:03d}.png"
 
-    hi = REV_FRAMES + int(12.8 * FPS) + 4
+    hi = REV_FRAMES + int((DURATION - T_COLA) * FPS) + 4
     j0 = next((j for j in range(int(math.floor(fi)), REV_FRAMES - 2, -1) if path(j).exists()), None)
     j1 = next((j for j in range(int(math.floor(fi)) + 1, hi + 1) if path(j).exists()), None)
     if j0 is None:
@@ -434,8 +434,8 @@ def titles(f, t):
     # 3) Para los que están… y para los que siempre estarán.
     if T_TXT3 - 0.1 < t < T_FIN + 0.2:
         f = text_in(f, "Para los que están…", "cormorant_it", 88, W / 2, 900, t, T_TXT3, T_FIN + 0.05, wght=500)
-        f = text_in(f, "y para los que", "cormorant_it", 88, W / 2, 1035, t, T_TXT3 + 1.0, T_FIN + 0.05, wght=500)
-        f = text_in(f, "siempre estarán.", "cormorant_it", 88, W / 2, 1140, t, T_TXT3 + 1.25, T_FIN + 0.05,
+        f = text_in(f, "y para los que", "cormorant_it", 88, W / 2, 1035, t, T_TXT3 + 0.9, T_FIN + 0.05, wght=500)
+        f = text_in(f, "siempre estarán.", "cormorant_it", 88, W / 2, 1140, t, T_TXT3 + 1.15, T_FIN + 0.05,
                     wght=500, glow=0.25)
     # 4) ¡Feliz Navidad! y OBEKET
     if t >= T_FIN - 0.1:
@@ -462,15 +462,15 @@ def final_card(f, t):
     f = place_layer(f, a, np.float32([1.0, 0.90, 0.72]), W / 2, y, (w / 2, h / 2), 1.0, 0.0, op,
                     blur_sigma=4 * (1 - k), rgb=rgb)
     # firma de OBEKET: símbolo, logotipo y @obeket.co
-    k1 = ease_out_cubic(lin(t, m0 + 0.8, m0 + 1.8))
+    k1 = ease_out_cubic(lin(t, m0 + 0.7, m0 + 1.7))
     f = TZ.place_logo(f, TZ.logo_alpha(TZ.LOGO_SYM), W / 2, 1150, 104 * (1.06 - 0.06 * k1),
-                      smooth(lin(t, m0 + 0.8, m0 + 1.4)) * 0.95, glint=lin(t, m0 + 1.5, m0 + 2.4), blur=3 * (1 - k1))
+                      smooth(lin(t, m0 + 0.7, m0 + 1.3)) * 0.95, glint=lin(t, m0 + 1.4, m0 + 2.3), blur=3 * (1 - k1))
     la = TZ.logo_alpha(TZ.LOGO_TXT)
     hgt = 470 * la.shape[0] / la.shape[1]
-    k2 = ease_out_cubic(lin(t, m0 + 1.0, m0 + 2.0))
-    f = TZ.place_logo(f, la, W / 2, 1290 + 10 * (1 - k2), hgt, smooth(lin(t, m0 + 1.0, m0 + 1.6)) * 0.95,
+    k2 = ease_out_cubic(lin(t, m0 + 0.9, m0 + 1.9))
+    f = TZ.place_logo(f, la, W / 2, 1290 + 10 * (1 - k2), hgt, smooth(lin(t, m0 + 0.9, m0 + 1.5)) * 0.95,
                       color=np.float32([0.97, 0.96, 0.94]), blur=4 * (1 - k2))
-    op2 = smooth(lin(t, m0 + 1.4, m0 + 2.1))
+    op2 = smooth(lin(t, m0 + 1.25, m0 + 1.95))
     if op2 > 0.003:
         size = 40
         _, _, adv = text_layer(TZ.HANDLE, "montserrat", size, 400, 0.08)

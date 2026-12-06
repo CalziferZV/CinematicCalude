@@ -81,7 +81,7 @@ Versión corta y épica para redes, con los mismos renders del modelo real. 90 B
 
 ---
 
-## Medallas de Navidad (vertical 9:16, 39,5 s)
+## Medallas de Navidad (vertical 9:16, 42 s)
 
 Una sola medalla presentada como una joya y, después, todas las demás. Las piezas son las mallas reales de las 25 placas de impresión. "Noche de paz" a 90 BPM: cada compás dura 2 s y los cortes caen en los compases.
 
@@ -93,7 +93,7 @@ Una sola medalla presentada como una joya y, después, todas las demás. Las pie
 | 0:17.2 – 0:26.7 | Alrededor de Elena van llegando las demás medallas desde el fondo, desenfocadas, y se asientan girando; la cámara se aleja hasta mostrar una pared de más de cien | — | Glissando de arpa; los violines toman la melodía y crecen hasta la nota más alta cuando se ve la pared entera |
 | 0:26.3 – 0:29.8 | La pared, con un velo suave | **+100** *medallas navideñas hechas* | La melodía baja ("duerme en paz") |
 | 0:29.9 – 0:32.9 | La pared se desenfoca | *Cada nombre, una historia.* | Resolución en Re mayor |
-| 0:33.0 – 0:36.2 | | *Para los que están… y para los que siempre estarán.* | Acorde final sostenido |
-| 0:36.3 – 0:39.5 | Cierre | *¡Feliz Navidad!* (en Lobster, la letra de los nombres) · OBEKET · @obeket.co | Coda de celesta y campanas |
+| 0:33.0 – 0:36.9 | | *Para los que están… y para los que siempre estarán.* | Acorde final sostenido |
+| 0:37.0 – 0:42.0 | Cierre | *¡Feliz Navidad!* (en Lobster, la letra de los nombres) · OBEKET · @obeket.co | Coda de celesta y campanas |
 
 El texto es inclusivo a propósito: muchas medallas son para alguien que está y otras para alguien que ya no está, y la frase sirve para las dos.

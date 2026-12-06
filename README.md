@@ -5,7 +5,7 @@ Spot de 67 segundos para presentar **Yampi**, una figura impresa en 3D en cuatro
 - 🎬 **Vídeo final:** [`video/YAMPI_cinematica_1080p.mp4`](video/YAMPI_cinematica_1080p.mp4). 1920×1080, 24 fps, H.264 + AAC estéreo
 - ⚡ **Teaser épico de 33 s para OBEKET:** [`video/YAMPI_OBEKET_teaser_1080p.mp4`](video/YAMPI_OBEKET_teaser_1080p.mp4). Abre con el símbolo de OBEKET, termina con la foto real de la figura y cierra con el logotipo y @obeket.co
 - 📱 **Teaser en vertical 9:16 (Reels y TikTok), máxima calidad:** [`video/YAMPI_OBEKET_teaser_vertical_1080x1920.mp4`](video/YAMPI_OBEKET_teaser_vertical_1080x1920.mp4). Todos los planos 3D se renderizan en vertical a resolución nativa. Copia ligera para ver en el móvil: [`video/YAMPI_OBEKET_teaser_vertical_movil.mp4`](video/YAMPI_OBEKET_teaser_vertical_movil.mp4)
-- 🎄 **Cinemática de Navidad de las medallas (vertical 9:16, 39 s):** [`video/MEDALLAS_navidad_1080x1920.mp4`](video/MEDALLAS_navidad_1080x1920.mp4). Copia ligera para el móvil: [`video/MEDALLAS_navidad_movil.mp4`](video/MEDALLAS_navidad_movil.mp4). Ver [Medallas de Navidad](#medallas-de-navidad)
+- 🎄 **Cinemática de Navidad de las medallas (vertical 9:16, 42 s):** [`video/MEDALLAS_navidad_1080x1920.mp4`](video/MEDALLAS_navidad_1080x1920.mp4). Copia ligera para el móvil: [`video/MEDALLAS_navidad_movil.mp4`](video/MEDALLAS_navidad_movil.mp4). Fotogramas: [`video/fotogramas_navidad/`](video/fotogramas_navidad/). Ver [Medallas de Navidad](#medallas-de-navidad)
 - 📝 **Guion plano a plano:** [`GUION.md`](GUION.md)
 - 🖼️ **Fotogramas clave:** [`video/fotogramas/`](video/fotogramas/)
 
@@ -73,7 +73,7 @@ Versiones anteriores: la v1 (estilo tráiler tecnológico) está en `cinematic/s
 
 ## Medallas de Navidad
 
-Cinemática vertical (1080×1920, 24 fps, 39,5 s) sobre las medallas navideñas impresas. Todas las piezas son las **mallas reales** de las 25 placas de impresión (3MF de Bambu Studio): 74 medallas de 15 colores con los diseños N1 a N4.
+Cinemática vertical (1080×1920, 24 fps, 42 s) sobre las medallas navideñas impresas. Todas las piezas son las **mallas reales** de las 25 placas de impresión (3MF de Bambu Studio): 74 medallas de 15 colores con los diseños N1 a N4.
 
 | Tiempo | Plano | Texto |
 |---|---|---|
@@ -84,7 +84,7 @@ Cinemática vertical (1080×1920, 24 fps, 39,5 s) sobre las medallas navideñas 
 | 0:26 | La pared entera | *+100 medallas navideñas hechas* |
 | 0:30 | | *Cada nombre, una historia.* |
 | 0:33 | | *Para los que están… y para los que siempre estarán.* |
-| 0:36 | Cierre | *¡Feliz Navidad!* · OBEKET · @obeket.co |
+| 0:37 | Cierre | *¡Feliz Navidad!* · OBEKET · @obeket.co |
 
 Cómo está hecho:
 
@@ -97,7 +97,7 @@ Cómo está hecho:
 ```bash
 # mallas reales de las placas (los 3MF no están en el repositorio)
 python -I tools/load_placas.py ruta/a/las/placas build/medallas/mallas
-# planos 3D (unas 2 h en 4 núcleos)
+# planos 3D (unas 3 h en 4 núcleos)
 python -m cinematic3d.navidad3d build/navidad/hero todo
 python -m cinematic3d.navidad_revela build/navidad/revela todo
 python -m cinematic3d.navidad_revela build/navidad/revela cola
