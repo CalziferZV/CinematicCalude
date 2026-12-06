@@ -44,7 +44,7 @@ REV_DIR = Path(os.environ.get("NAVIDAD_REV_DIR", B3D / "revela"))
 FONTS = ROOT / "assets" / "fonts"
 
 T_LAZO, T_FLOR, T_REV = 6.0, 10.0, 17.2
-REV_FRAMES = int(round(9.5 * FPS))        # 228 (a 24 fps); la cola sigue a 12 fps
+REV_FRAMES = int(round(9.5 * FPS))        # 228 (a 24 fps); la cola sigue a 8 fps
 T_COLA = T_REV + REV_FRAMES / FPS          # 26.7
 SHOT_LEN = {"nombre": 6.0, "lazo": 4.0, "flor": 7.2}
 T_TXT1, T_TXT2, T_TXT3, T_FIN = 26.3, 29.9, 33.0, 36.3
@@ -99,7 +99,7 @@ def hero(shot, tl):
 
 
 def wall(t):
-    """Fotograma de la revelación (24 fps) o de la cola (12 fps, fundido entre fotogramas)."""
+    """Fotograma de la revelación (24 fps) o de la cola (8 fps, fundido entre fotogramas)."""
     fi = (t - T_REV) * FPS
     if fi < REV_FRAMES - 0.5:
         i = int(np.clip(round(fi), 0, REV_FRAMES - 1))

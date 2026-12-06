@@ -9,7 +9,7 @@ para llenar la pared se repiten algunas, nunca junto a sí mismas.
 Uso:
     python -m cinematic3d.navidad_revela build/navidad/revela prueba
     python -m cinematic3d.navidad_revela build/navidad/revela todo
-    python -m cinematic3d.navidad_revela build/navidad/revela cola      # 12 fps
+    python -m cinematic3d.navidad_revela build/navidad/revela cola      # 8 fps
 """
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ from . import studio as S
 FPS = N.FPS
 DUR = 9.5                         # segundos de este plano
 TAIL = 12.8                       # cola: la pared quieta (solo se mecen); la cámara la mueve el montaje
+COLA_STEP = 3                     # la cola, uno de cada 3 fotogramas (8 fps): va bajo el velo de los rótulos
 D0 = N.FINAL_DIST                 # distancia inicial (encuadre final de "centro")
 D1 = 3.40                         # distancia final: la pared llena el cuadro vertical
 PITCH_X = 108 * MR.MM             # rejilla hexagonal (separación entre medallas)
@@ -251,8 +252,8 @@ def main(argv):
         return
     n = int(round(DUR * FPS))
     frames = range(0, n)
-    if mode == "cola":                              # a 12 fps: el montaje funde entre fotogramas
-        frames = range(n, n + int(round(TAIL * FPS)) + 2, 2)
+    if mode == "cola":                              # a 8 fps: el montaje funde entre fotogramas
+        frames = range(n, n + int(round(TAIL * FPS)) + COLA_STEP, COLA_STEP)
     for i in frames:
         p = out / f"revela_{i:03d}.png"
         if p.exists():
