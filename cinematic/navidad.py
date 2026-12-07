@@ -381,6 +381,9 @@ def _rpix():
     return np.hypot(xx - W / 2 + 0.5, yy - H / 2 + 0.5) / (H / 2)
 
 
+LEVEL = 0.05                                             # brillo de las medallas aún a oscuras
+
+
 def wave_masks(tau):
     """Máscaras de la onda tau segundos después de empezar: (medallas descubiertas 0..1,
     fondo descubierto 0..1, brillo del frente) y el nivel de las aún a oscuras."""
@@ -392,9 +395,9 @@ def wave_masks(tau):
     hero_r = 0.047                                       # Elena ya está encendida
     m = np.maximum(m, np.clip((hero_r + 0.004 - r) / 0.008, 0, 1))
     mb = np.clip((R - r) / (3.0 * wf) + 0.15, 0, 1)
-    mb = mb * mb * (3 - 2 * mb)
+    mb = mb * mb * (3 - 2 * mb) * smooth(lin(tau, 0.0, 0.5))   # en el primer fotograma, el fondo de la flor
     ring = np.exp(-((r - R) / (0.55 * wf)) ** 2) * min(1.0, tau / 0.25) * (1 - smooth(lin(tau, 2.6, 3.4)))
-    level = 0.05 * smooth(lin(tau, 0.0, 0.6))            # las de alrededor, apenas perfiladas
+    level = LEVEL * smooth(lin(tau, 0.0, 0.6))           # las de alrededor, apenas perfiladas
     return m, mb, ring, level
 
 
@@ -421,13 +424,19 @@ def shot_wall(t):
         gain = level + (1 - level) * mk
         rgb = rgb * (gain * (1 + 0.5 * ring))[..., None] + (ring * gain * 0.10)[..., None] * WARM
         a_vis = a * np.clip(gain * 4, 0, 1)
+        # las de alrededor tapan el fondo (siluetas en la penumbra) a medida que sube su nivel;
+        # en el primer fotograma solo está Elena, como en el último de la flor
+        a_occ = a * np.clip(np.maximum(gain * 4, level / LEVEL), 0, 1)
     else:
-        a_vis = a
+        a_vis = a_occ = a
     if s != 1.0:
         rgb = scale_layer(rgb, s)
-        a = scale_layer(a, s)
+        a_occ = scale_layer(a_occ, s)
         a_vis = scale_layer(a_vis, s)
-    f = comp_medal(bg, (rgb, a), shadow=0.30, sigma=18)
+    sigma = 18 + 4 * (1 - smooth(lin(tau, 0.0, 1.0)))   # el halo de la flor (22) pasa al de la pared
+    f = comp_medal(bg, (rgb, a_occ), shadow=0.30, sigma=sigma)
+    # los copos grandes de delante siguen desde la flor y se van antes de los rótulos
+    f = foreground_snow(f, t, lit, 0.35 * (1 - smooth(lin(t, T_PARED, T_TXT1))))
     return f, a_vis
 
 
