@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisor 3D · prototipo local</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="banner">
+    Prototipo local · sin conexiones externas (ni WhatsApp, ni Meshy, ni Rodin, ni Bambu Studio, ni impresora).
+    Los cambios de modelo son <strong>simulados</strong>.
+  </div>
+
+  <header>
+    <h1>Revisor 3D</h1>
+    <p class="sub">Revisión y aprobación de figuras antes de fabricar</p>
+  </header>
+
+  <main>
+    <section class="card" id="pedido">
+      <div class="pedido-head">
+        <div>
+          <div class="eyebrow">Pedido ficticio</div>
+          <h2 id="pedido-id">—</h2>
+          <div id="pedido-datos" class="muted"></div>
+        </div>
+        <div id="estado" class="estado">Cargando…</div>
+      </div>
+    </section>
+
+    <section id="versiones"></section>
+
+    <section class="card" id="cambio-card">
+      <h3>Pedir un cambio</h3>
+      <p class="muted">Ejemplo: «corrige la nariz de perfil». En este prototipo el texto
+        <strong>no se envía a ninguna IA</strong>: se carga un segundo modelo de ejemplo pregenerado
+        para que puedas probar la comparación y la aprobación.</p>
+      <form id="form-cambio">
+        <textarea id="texto-cambio" rows="2" maxlength="1000" placeholder="corrige la nariz de perfil"></textarea>
+        <button type="submit" id="btn-cambio">Pedir cambio (simulado)</button>
+      </form>
+      <div id="cambio-msg" class="msg" role="status"></div>
+    </section>
+
+    <section class="card">
+      <h3>Registro de aprobaciones</h3>
+      <p class="muted">Lo que queda guardado al pulsar «Aprobar» (en <code>data/state.json</code> y
+        <code>data/aprobaciones.jsonl</code>).</p>
+      <pre id="aprobaciones">—</pre>
+      <h3>Historial</h3>
+      <ul id="eventos"></ul>
+      <button id="btn-reset" class="secondary">Reiniciar demo</button>
+    </section>
+  </main>
+
+  <script src="/static/viewer.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
