@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisor 3D · prototipo local</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="banner">
+    Prototipo local · sin conexiones externas (ni WhatsApp, ni Meshy, ni Rodin, ni Bambu Studio, ni impresora).
+    Los archivos STL y 3MF se guardan solo en este servidor.
+  </div>
+
+  <header>
+    <div>
+      <h1>Revisor 3D</h1>
+      <p class="sub">Revisión y aprobación de figuras antes de fabricar</p>
+    </div>
+    <label class="selector">Pedido
+      <select id="sel-pedido"></select>
+    </label>
+  </header>
+
+  <main>
+    <section class="card" id="nuevo-card">
+      <details id="nuevo-det">
+        <summary><strong>Nuevo pedido desde un STL o 3MF</strong> <span class="muted">— tu archivo será la versión v1</span></summary>
+        <form id="form-nuevo" class="upload">
+          <label>Referencia <input id="nuevo-ref" maxlength="120" placeholder="p. ej. Figura boda Marta"></label>
+          <label>Cliente <input id="nuevo-cliente" maxlength="120" placeholder="opcional"></label>
+          <label class="file">Archivo STL o 3MF <input id="nuevo-file" type="file" accept=".stl,.3mf,model/stl,model/3mf" required></label>
+          <button type="submit" id="btn-nuevo">Crear pedido con este archivo</button>
+        </form>
+        <div class="hint" id="limite"></div>
+        <div id="nuevo-msg" class="msg" role="status"></div>
+      </details>
+    </section>
+
+    <section class="card" id="pedido">
+      <div class="pedido-head">
+        <div>
+          <div class="eyebrow" id="pedido-tipo">—</div>
+          <h2 id="pedido-id">—</h2>
+          <div id="pedido-datos" class="muted"></div>
+        </div>
+        <div id="estado" class="estado">Cargando…</div>
+      </div>
+    </section>
+
+    <section id="comparar-bar" class="card compare-bar" hidden>
+      <span>Comparando la versión vigente <strong id="cmp-vigente"></strong> con</span>
+      <select id="sel-comparar"></select>
+      <span class="muted" id="cmp-escala"></span>
+    </section>
+
+    <section id="versiones"></section>
+
+    <section class="card" id="revision-card" hidden>
+      <h3>Subir revisión</h3>
+      <p class="muted">Sube el STL o 3MF corregido de este pedido. Se guarda como nueva versión,
+        <strong>queda pendiente</strong> y cualquier aprobación anterior deja de ser vigente.</p>
+      <form id="form-revision" class="upload">
+        <label class="grow">Qué cambia <input id="rev-nota" maxlength="1000" placeholder="p. ej. nariz corregida de perfil"></label>
+        <label class="file">Archivo STL o 3MF <input id="rev-file" type="file" accept=".stl,.3mf,model/stl,model/3mf" required></label>
+        <button type="submit" id="btn-revision">Subir revisión</button>
+      </form>
+      <div id="revision-msg" class="msg" role="status"></div>
+    </section>
+
+    <section class="card" id="cambio-card" hidden>
+      <h3>Pedir un cambio (solo demo)</h3>
+      <p class="muted">Ejemplo: «corrige la nariz de perfil». En la demo el texto
+        <strong>no se envía a ninguna IA</strong>: se carga un segundo modelo de ejemplo pregenerado
+        para que puedas probar la comparación y la aprobación.</p>
+      <form id="form-cambio">
+        <textarea id="texto-cambio" rows="2" maxlength="1000" placeholder="corrige la nariz de perfil"></textarea>
+        <button type="submit" id="btn-cambio">Pedir cambio (simulado)</button>
+      </form>
+      <div id="cambio-msg" class="msg" role="status"></div>
+    </section>
+
+    <section class="card">
+      <h3>Registro de aprobaciones de este pedido</h3>
+      <p class="muted" id="ruta-datos"></p>
+      <pre id="aprobaciones">—</pre>
+      <h3>Historial</h3>
+      <ul id="eventos"></ul>
+      <button id="btn-reset" class="secondary" hidden>Reiniciar demo</button>
+    </section>
+  </main>
+
+  <script src="/static/viewer.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
