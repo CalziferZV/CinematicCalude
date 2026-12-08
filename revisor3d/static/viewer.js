@@ -89,9 +89,11 @@ function rotation(yaw, pitch) {
 }
 
 class StlView {
-  constructor(canvas, mesh, viewName, color) {
+  // frame: encuadre común {center, scale, depth} para dibujar varias versiones a la misma escala.
+  constructor(canvas, mesh, viewName, color, frame) {
     this.canvas = canvas;
     this.mesh = mesh;
+    this.frame = frame || commonFrame([mesh]);
     this.baseYaw = VIEWS[viewName].yaw;
     this.dYaw = 0; this.pitch = 0;
     this.color = color;
@@ -123,6 +125,11 @@ class StlView {
 
   setDelta(dYaw, pitch) { this.dYaw = dYaw; this.pitch = pitch; this.draw(); }
 
+  dispose() {
+    const ext = this.gl.getExtension("WEBGL_lose_context");
+    if (ext) ext.loseContext();
+  }
+
   draw() {
     const { gl, canvas, mesh, u } = this;
     const dpr = window.devicePixelRatio || 1;
@@ -131,18 +138,34 @@ class StlView {
     gl.viewport(0, 0, w, h);
     gl.clearColor(0.965, 0.968, 0.975, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const c = [(mesh.min[0] + mesh.max[0]) / 2, 0, (mesh.min[2] + mesh.max[2]) / 2];
-    // Encuadre por altura/anchura (iguales entre versiones) para comparar a la misma escala.
-    const ext = Math.max(mesh.max[2] - mesh.min[2], mesh.max[0] - mesh.min[0]);
-    const diag = Math.hypot(mesh.max[0] - mesh.min[0], mesh.max[1] - mesh.min[1], mesh.max[2] - mesh.min[2]);
+    const f = this.frame;
     gl.uniformMatrix3fv(u.uRot, false, rotation(this.baseYaw + this.dYaw, this.pitch));
-    gl.uniform3fv(u.uCenter, c);
-    gl.uniform1f(u.uScale, 1.8 / ext);
+    gl.uniform3fv(u.uCenter, f.center);
+    gl.uniform1f(u.uScale, f.scale);
     gl.uniform1f(u.uAspect, w / h);
-    gl.uniform1f(u.uDepth, 1.0 / diag);
+    gl.uniform1f(u.uDepth, f.depth);
     gl.uniform3fv(u.uColor, this.color);
     gl.drawArrays(gl.TRIANGLES, 0, mesh.pos.length / 3);
   }
+}
+
+// Encuadre común a varias mallas: misma escala (mm por píxel) y mismo centro para todas,
+// de modo que las diferencias de tamaño entre versiones se ven tal cual.
+function commonFrame(meshes) {
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (const m of meshes) for (let c = 0; c < 3; c++) {
+    min[c] = Math.min(min[c], m.min[c]);
+    max[c] = Math.max(max[c], m.max[c]);
+  }
+  const ext = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
+  const side = Math.max(...ext) || 1;              // lado mayor (mm)
+  const diag = Math.hypot(...ext) || 1;
+  return {
+    center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
+    scale: 1.8 / side,                             // el lado mayor ocupa el 90 % del recuadro
+    depth: 1.9 / diag,                             // todo el modelo cabe en el rango de profundidad
+    visibleMm: side / 0.9,                         // alto del recuadro en mm
+  };
 }
 
 const meshCache = new Map();
@@ -156,4 +179,4 @@ async function loadMesh(url) {
   return meshCache.get(url);
 }
 
-window.Viewer = { VIEWS, StlView, loadMesh, parseSTL };
+window.Viewer = { VIEWS, StlView, loadMesh, parseSTL, commonFrame };
