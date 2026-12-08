@@ -9,7 +9,7 @@
 <body>
   <div class="banner">
     Prototipo local · sin conexiones externas (ni WhatsApp, ni Meshy, ni Rodin, ni Bambu Studio, ni impresora).
-    Los STL se guardan solo en este servidor.
+    Los archivos STL y 3MF se guardan solo en este servidor.
   </div>
 
   <header>
@@ -25,12 +25,12 @@
   <main>
     <section class="card" id="nuevo-card">
       <details id="nuevo-det">
-        <summary><strong>Nuevo pedido desde un STL</strong> <span class="muted">— tu archivo será la versión v1</span></summary>
+        <summary><strong>Nuevo pedido desde un STL o 3MF</strong> <span class="muted">— tu archivo será la versión v1</span></summary>
         <form id="form-nuevo" class="upload">
           <label>Referencia <input id="nuevo-ref" maxlength="120" placeholder="p. ej. Figura boda Marta"></label>
           <label>Cliente <input id="nuevo-cliente" maxlength="120" placeholder="opcional"></label>
-          <label class="file">Archivo STL <input id="nuevo-file" type="file" accept=".stl,model/stl" required></label>
-          <button type="submit" id="btn-nuevo">Crear pedido con este STL</button>
+          <label class="file">Archivo STL o 3MF <input id="nuevo-file" type="file" accept=".stl,.3mf,model/stl,model/3mf" required></label>
+          <button type="submit" id="btn-nuevo">Crear pedido con este archivo</button>
         </form>
         <div class="hint" id="limite"></div>
         <div id="nuevo-msg" class="msg" role="status"></div>
@@ -58,11 +58,11 @@
 
     <section class="card" id="revision-card" hidden>
       <h3>Subir revisión</h3>
-      <p class="muted">Sube el STL corregido de este pedido. Se guarda como nueva versión,
+      <p class="muted">Sube el STL o 3MF corregido de este pedido. Se guarda como nueva versión,
         <strong>queda pendiente</strong> y cualquier aprobación anterior deja de ser vigente.</p>
       <form id="form-revision" class="upload">
         <label class="grow">Qué cambia <input id="rev-nota" maxlength="1000" placeholder="p. ej. nariz corregida de perfil"></label>
-        <label class="file">Archivo STL <input id="rev-file" type="file" accept=".stl,model/stl" required></label>
+        <label class="file">Archivo STL o 3MF <input id="rev-file" type="file" accept=".stl,.3mf,model/stl,model/3mf" required></label>
         <button type="submit" id="btn-revision">Subir revisión</button>
       </form>
       <div id="revision-msg" class="msg" role="status"></div>

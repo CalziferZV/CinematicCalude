@@ -5,13 +5,16 @@ Solo biblioteca estándar de Python 3 (sin pip, sin internet).
 No se conecta a WhatsApp, Meshy, Rodin, Bambu Studio, impresoras ni a ningún
 servicio externo: todo ocurre en esta máquina.
 
+Formatos admitidos: STL (binario o ASCII) y 3MF (Bambu Studio, Orca, Prusa, genérico).
+
 Dos tipos de pedido, con datos separados en disco:
   data/demo/                pedido ficticio DEMO-0001 (modelos de ejemplo, cambio simulado)
   data/pedidos/<id>/        pedidos reales creados subiendo un STL propio
 
 Uso:
     python3 server.py                      # http://127.0.0.1:8080 (solo esta máquina)
-    python3 server.py --max-mb 100         # límite de tamaño por STL (por defecto 50 MB)
+    python3 server.py --max-mb 100         # límite de tamaño por archivo subido (por defecto 50 MB)
+    python3 server.py --max-3mf-mb 1024    # límite al descomprimir un 3MF (por defecto 512 MB)
     python3 server.py --reset              # reinicia SOLO la demo (no toca pedidos reales)
 """
 import argparse
@@ -31,6 +34,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import lector3mf
+from lector3mf import Error3MF
+
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
 SAMPLES = BASE / "samples"
@@ -40,12 +46,14 @@ ORDERS_DIR = DATA / "pedidos"
 
 MAX_JSON_BODY = 16 * 1024
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024     # se puede cambiar con --max-mb
+MAX_3MF_UNCOMPRESSED = 512 * 1024 * 1024  # bytes descomprimidos de un 3MF (--max-3mf-mb)
 MAX_CHANGE_TEXT = 1000
 MAX_LABEL = 120
 
 DEMO_ID = "DEMO-0001"
 REAL_ID_RE = re.compile(r"^P-\d{8}-[0-9a-f]{6}$")
 VERSION_ID_RE = re.compile(r"^v\d{1,4}$")
+PLATE_ID_RE = re.compile(r"^\d{1,4}$")
 
 # Pedido ficticio de demostración (datos inventados).
 DEMO_ORDER = {
@@ -225,6 +233,23 @@ def validate_stl(data, max_bytes=None):
     return info
 
 
+def process_model(data, original_name=""):
+    """Valida un archivo subido (STL o 3MF) y prepara lo necesario para verlo.
+
+    Devuelve {"tipo": "stl"|"3mf", "info", "placas", "mallas"}; lanza StlError/Error3MF.
+    El tipo se decide por el contenido (un 3MF es un ZIP), no por la extensión.
+    """
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise StlError(f"El archivo ocupa {len(data) / 1048576:.1f} MB; el límite es "
+                       f"{MAX_UPLOAD_BYTES / 1048576:.0f} MB.")
+    if data[:4] in (b"PK\x03\x04", b"PK\x05\x06"):
+        r = lector3mf.leer_3mf(data, MAX_3MF_UNCOMPRESSED)
+        return {"tipo": "3mf", "info": r["info"], "placas": r["placas"], "mallas": r["mallas"]}
+    if original_name.lower().endswith(".3mf"):
+        raise Error3MF("No es un 3MF válido: un 3MF es un archivo ZIP y este no lo es.")
+    return {"tipo": "stl", "info": validate_stl(data), "placas": None, "mallas": None}
+
+
 # ------------------------------------------------------- almacenamiento
 
 def is_valid_order_id(oid):
@@ -277,11 +302,23 @@ def ensure_samples():
         generate_samples.main(SAMPLES)
 
 
-def add_version(state, data, info, *, source, simulated, change_request, original_name):
+def add_version(state, data, parsed, *, source, simulated, change_request, original_name):
     oid = state["order"]["id"]
     number = len(state["versions"]) + 1
     vid = f"v{number}"
-    fname = f"{vid}.stl"                    # nombre interno: nunca depende del usuario
+    kind = parsed["tipo"]
+    fname = f"{vid}.{kind}"                 # nombre interno: nunca depende del usuario
+    placas = None
+    if kind == "3mf":
+        placas = []
+        for pl in parsed["placas"]:
+            pl = dict(pl)
+            mesh = parsed["mallas"].get(pl["id"])
+            if mesh is not None:            # malla de la vista previa, derivada del 3MF
+                pl["archivo_vista"] = f"{vid}.placa-{pl['id']}.bin"
+                pl["sha256_vista"] = sha256_bytes(mesh)
+                atomic_write_bytes(versions_dir(oid) / pl["archivo_vista"], mesh)
+            placas.append(pl)
     atomic_write_bytes(versions_dir(oid) / fname, data)
     version = {
         "id": vid,
@@ -294,7 +331,10 @@ def add_version(state, data, info, *, source, simulated, change_request, origina
         "origen": source,
         "simulada": simulated,
         "cambio_solicitado": change_request,
-        "stl": info,
+        "tipo_archivo": kind,
+        "stl": parsed["info"] if kind == "stl" else None,
+        "modelo_3mf": parsed["info"] if kind == "3mf" else None,
+        "placas": placas,
         "aprobacion": None,
     }
     state["versions"].append(version)
@@ -310,7 +350,7 @@ def reset_demo():
         log.rename(log.with_name(f"aprobaciones-{datetime.now():%Y%m%d-%H%M%S-%f}.jsonl"))
     state = {"order": dict(DEMO_ORDER), "versions": [], "eventos": []}
     data = (SAMPLES / "figura_v1.stl").read_bytes()
-    add_version(state, data, validate_stl(data, max_bytes=len(data)),
+    add_version(state, data, {"tipo": "stl", "info": validate_stl(data, max_bytes=len(data))},
                 source="modelo de ejemplo inicial", simulated=False,
                 change_request=None, original_name="figura_v1.stl")
     state["eventos"].append({"fecha": now_iso(), "tipo": "pedido_creado",
@@ -344,13 +384,19 @@ def list_orders():
     return out
 
 
+def plate_label(approval):
+    pl = approval.get("placa") if approval else None
+    return f" ({pl['nombre']})" if pl else ""
+
+
 def summarize(state):
     """Estado calculado: el pedido solo está aprobado si la ÚLTIMA versión lo está."""
     latest = state["versions"][-1]
     approved = [v for v in state["versions"] if v["aprobacion"]]
     last_approved = approved[-1] if approved else None
     if latest["aprobacion"]:
-        status, text = "aprobado", f"Aprobado: versión {latest['id']} lista para fabricar"
+        status = "aprobado"
+        text = f"Aprobado: versión {latest['id']}{plate_label(latest['aprobacion'])} lista para fabricar"
     else:
         status = "pendiente"
         text = f"Pendiente de aprobación: versión {latest['id']}"
@@ -369,7 +415,7 @@ def summarize(state):
 
 # ------------------------------------------------------------- acciones
 
-def create_order(data, info, original_name, referencia, cliente):
+def create_order(data, parsed, original_name, referencia, cliente):
     ORDERS_DIR.mkdir(parents=True, exist_ok=True)
     while True:
         oid = f"P-{datetime.now():%Y%m%d}-{secrets.token_hex(3)}"
@@ -383,7 +429,7 @@ def create_order(data, info, original_name, referencia, cliente):
                        "cliente": cliente,
                        "creado": now_iso()},
              "versions": [], "eventos": []}
-    v = add_version(state, data, info, source="STL subido por ti", simulated=False,
+    v = add_version(state, data, parsed, source=f"{parsed['tipo'].upper()} subido por ti", simulated=False,
                     change_request=None, original_name=original_name)
     state["eventos"].append({"fecha": v["creada"], "tipo": "pedido_creado",
                              "detalle": f"Pedido creado con «{original_name}» como v1 "
@@ -392,16 +438,17 @@ def create_order(data, info, original_name, referencia, cliente):
     return state
 
 
-def add_revision(state, data, info, original_name, nota):
+def add_revision(state, data, parsed, original_name, nota):
     if state["order"]["tipo"] == "demo":
         return HTTPStatus.CONFLICT, {
-            "error": "La demo no admite archivos propios: crea un pedido nuevo con tu STL."}
+            "error": "La demo no admite archivos propios: crea un pedido nuevo con tu STL o 3MF."}
     latest = state["versions"][-1]
     digest = sha256_bytes(data)
     if digest == latest["sha256"]:
         return HTTPStatus.CONFLICT, {
             "error": f"Este archivo es idéntico (mismo SHA-256) a la versión vigente {latest['id']}."}
-    v = add_version(state, data, info, source="Revisión STL subida por ti", simulated=False,
+    v = add_version(state, data, parsed, source=f"Revisión {parsed['tipo'].upper()} subida por ti",
+                    simulated=False,
                     change_request=nota or None, original_name=original_name)
     detail = f"Revisión «{original_name}» → {v['id']} (sha256 {v['sha256'][:12]}…). "
     if latest["aprobacion"]:
@@ -412,7 +459,7 @@ def add_revision(state, data, info, original_name, nota):
     return HTTPStatus.CREATED, {"ok": True, "version": v}
 
 
-def approve(state, version_id, sha256):
+def approve(state, version_id, sha256, plate_id=None):
     oid = state["order"]["id"]
     latest = state["versions"][-1]
     target = next((v for v in state["versions"] if v["id"] == version_id), None)
@@ -429,15 +476,37 @@ def approve(state, version_id, sha256):
     if on_disk != target["sha256"]:
         return HTTPStatus.CONFLICT, {
             "error": "El archivo en disco ha cambiado desde que se creó la versión. No se aprueba."}
+    plate = None
+    if target.get("tipo_archivo", "stl") == "3mf":
+        if not plate_id:
+            return HTTPStatus.BAD_REQUEST, {"error": "Indica qué placa del 3MF apruebas."}
+        plate = next((p for p in target["placas"] if p["id"] == plate_id), None)
+        if plate is None:
+            return HTTPStatus.NOT_FOUND, {"error": f"La versión {version_id} no tiene la placa {plate_id}."}
+        if plate.get("error"):
+            return HTTPStatus.CONFLICT, {"error": f"No se puede aprobar {plate['nombre']}: {plate['error']}"}
+        if sha256_file(versions_dir(oid) / plate["archivo_vista"]) != plate["sha256_vista"]:
+            return HTTPStatus.CONFLICT, {
+                "error": "La vista previa de esa placa ha cambiado en disco. No se aprueba."}
+    elif plate_id:
+        return HTTPStatus.BAD_REQUEST, {"error": "Un STL no tiene placas."}
     if target["aprobacion"]:
+        prev = (target["aprobacion"].get("placa") or {}).get("id")
+        if prev != (plate["id"] if plate else None):
+            return HTTPStatus.CONFLICT, {
+                "error": f"La versión {target['id']} ya está aprobada con otra placa "
+                         f"({target['aprobacion']['placa']['nombre']}). Sube una revisión para cambiarla."}
         return HTTPStatus.OK, {"ok": True, "ya_aprobada": True, "aprobacion": target["aprobacion"]}
     record = {
         "pedido": oid,
         "tipo_pedido": state["order"]["tipo"],
         "version": target["id"],
         "archivo": target["archivo"],
+        "tipo_archivo": target.get("tipo_archivo", "stl"),
         "nombre_original": target.get("nombre_original"),
         "sha256": on_disk,
+        "placa": {"id": plate["id"], "nombre": plate["nombre"], "objetos": plate["objetos"],
+                  "sha256_vista": plate["sha256_vista"]} if plate else None,
         "tamano_bytes": target["tamano_bytes"],
         "simulada": target["simulada"],
         "aprobada_en": now_iso(),
@@ -445,7 +514,8 @@ def approve(state, version_id, sha256):
     }
     target["aprobacion"] = record
     state["eventos"].append({"fecha": record["aprobada_en"], "tipo": "aprobada",
-                             "detalle": f"Versión {target['id']} aprobada (sha256 {on_disk[:12]}…)"})
+                             "detalle": f"Versión {target['id']}{plate_label(record)} aprobada "
+                                        f"(sha256 {on_disk[:12]}…)"})
     save_state(state)
     with open(log_path(oid), "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -469,7 +539,7 @@ def request_change(state, text):
             "error": "La demo solo incluye una revisión simulada. "
                      "Usa «Reiniciar demo» para repetir el flujo."}
     data = (SAMPLES / SIMULATED_SAMPLES[idx]).read_bytes()
-    version = add_version(state, data, validate_stl(data, max_bytes=len(data)),
+    version = add_version(state, data, {"tipo": "stl", "info": validate_stl(data, max_bytes=len(data))},
                           source="SIMULADO: modelo de ejemplo pregenerado (no se ha modificado nada con IA)",
                           simulated=True, change_request=clean_text(text, MAX_CHANGE_TEXT),
                           original_name=SIMULATED_SAMPLES[idx])
@@ -483,14 +553,15 @@ def request_change(state, text):
 # ------------------------------------------------------------------ HTTP
 
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                 ".css": "text/css; charset=utf-8", ".stl": "model/stl"}
+                 ".css": "text/css; charset=utf-8", ".stl": "model/stl",
+                 ".bin": "application/octet-stream"}
 
 ORDER_PATH_RE = re.compile(r"^/api/pedidos/([A-Za-z0-9-]{1,40})(?:/([a-z]+))?$")
-MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})\.stl$")
+MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})(?:\.stl|/placa-(\d{1,4})\.bin)$")
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Revisor3D/0.2"
+    server_version = "Revisor3D/0.3"
     timeout = 120                           # corta conexiones colgadas
 
     def log_message(self, fmt, *args):
@@ -536,7 +607,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 orders = list_orders()
             return self._json(HTTPStatus.OK, {"pedidos": orders,
-                                              "limite_bytes": MAX_UPLOAD_BYTES})
+                                              "limite_bytes": MAX_UPLOAD_BYTES,
+                                              "limite_3mf_descomprimido": MAX_3MF_UNCOMPRESSED})
         m = ORDER_PATH_RE.match(path)
         if m and m.group(2) is None and is_valid_order_id(m.group(1)):
             with LOCK:
@@ -548,8 +620,12 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 state = load_state(m.group(1))
             v = state and next((v for v in state["versions"] if v["id"] == m.group(2)), None)
-            if v:
+            if v and m.group(3) is None and v.get("tipo_archivo", "stl") == "stl":
                 return self._file(versions_dir(m.group(1)) / v["archivo"])
+            if v and m.group(3) is not None and v.get("tipo_archivo") == "3mf":
+                pl = next((p for p in v["placas"] if p["id"] == m.group(3)), None)
+                if pl and pl.get("archivo_vista"):
+                    return self._file(versions_dir(m.group(1)) / pl["archivo_vista"])
         self._json(HTTPStatus.NOT_FOUND, {"error": "No encontrado"})
 
     # -- lectura segura del cuerpo de la petición
@@ -586,12 +662,12 @@ class Handler(BaseHTTPRequestHandler):
             return None, (HTTPStatus.BAD_REQUEST, "JSON inválido")
         return data, None
 
-    def _read_stl(self):
+    def _read_model(self, original_name):
         # application/octet-stream no es un tipo "simple": otra web no puede enviarlo sin
         # una petición previa CORS que este servidor nunca acepta.
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/octet-stream":
             return None, None, (HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
-                                "Se esperaba el STL como application/octet-stream")
+                                "Se esperaba el archivo como application/octet-stream")
         length, err = self._content_length(MAX_UPLOAD_BYTES)
         if err:
             return None, None, err
@@ -599,10 +675,10 @@ class Handler(BaseHTTPRequestHandler):
         if len(data) != length:
             return None, None, (HTTPStatus.BAD_REQUEST, "Subida incompleta")
         try:
-            info = validate_stl(data)
-        except StlError as e:
+            parsed = process_model(data, original_name)
+        except (StlError, Error3MF) as e:
             return None, None, (HTTPStatus.UNPROCESSABLE_ENTITY, str(e))
-        return data, info, None
+        return data, parsed, None
 
     def do_POST(self):
         url = urlparse(self.path)
@@ -612,11 +688,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.FORBIDDEN, {"error": "Origen no permitido"})
 
         if path == "/api/pedidos":
-            data, info, err = self._read_stl()
+            name = clean_filename(query.get("nombre"))
+            data, parsed, err = self._read_model(name)
             if err:
                 return self._json(err[0], {"error": err[1]})
             with LOCK:
-                state = create_order(data, info, clean_filename(query.get("nombre")),
+                state = create_order(data, parsed, name,
                                      clean_text(query.get("referencia")),
                                      clean_text(query.get("cliente")))
             return self._json(HTTPStatus.CREATED, {"ok": True, "pedido": state["order"]["id"],
@@ -636,14 +713,15 @@ class Handler(BaseHTTPRequestHandler):
         oid, action = m.group(1), m.group(2)
 
         if action == "revisiones":
-            data, info, err = self._read_stl()
+            name = clean_filename(query.get("nombre"))
+            data, parsed, err = self._read_model(name)
             if err:
                 return self._json(err[0], {"error": err[1]})
             with LOCK:
                 state = load_state(oid)
                 if not state:
                     return self._json(HTTPStatus.NOT_FOUND, {"error": "No existe el pedido"})
-                status, body = add_revision(state, data, info, clean_filename(query.get("nombre")),
+                status, body = add_revision(state, data, parsed, name,
                                             clean_text(query.get("nota"), MAX_CHANGE_TEXT))
             return self._json(status, body)
 
@@ -659,7 +737,11 @@ class Handler(BaseHTTPRequestHandler):
                     vid = str(payload.get("version", ""))
                     if not VERSION_ID_RE.match(vid):
                         return self._json(HTTPStatus.BAD_REQUEST, {"error": "Versión no válida"})
-                    status, body = approve(state, vid, str(payload.get("sha256", "")))
+                    plate = payload.get("placa")
+                    plate = None if plate in (None, "") else str(plate)
+                    if plate is not None and not PLATE_ID_RE.match(plate):
+                        return self._json(HTTPStatus.BAD_REQUEST, {"error": "Placa no válida"})
+                    status, body = approve(state, vid, str(payload.get("sha256", "")), plate)
                 else:
                     status, body = request_change(state, payload.get("texto"))
             return self._json(status, body)
@@ -676,17 +758,20 @@ def startup():
 
 
 def main():
-    global MAX_UPLOAD_BYTES
+    global MAX_UPLOAD_BYTES, MAX_3MF_UNCOMPRESSED
     ap = argparse.ArgumentParser(description="Revisor 3D (prototipo local)")
     ap.add_argument("--host", default="127.0.0.1",
                     help="Dirección de escucha (por defecto 127.0.0.1, solo esta máquina)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--max-mb", type=int, default=MAX_UPLOAD_BYTES // 1048576,
-                    help="Tamaño máximo de cada STL subido, en MB (por defecto 50)")
+                    help="Tamaño máximo de cada archivo subido (STL o 3MF), en MB (por defecto 50)")
+    ap.add_argument("--max-3mf-mb", type=int, default=MAX_3MF_UNCOMPRESSED // 1048576,
+                    help="Máximo de datos descomprimidos al leer un 3MF, en MB (por defecto 512)")
     ap.add_argument("--reset", action="store_true",
                     help="Reinicia solo el pedido demo y sale (no toca pedidos reales)")
     args = ap.parse_args()
     MAX_UPLOAD_BYTES = args.max_mb * 1048576
+    MAX_3MF_UNCOMPRESSED = args.max_3mf_mb * 1048576
     if args.reset:
         startup()
         with LOCK:
@@ -699,7 +784,7 @@ def main():
               "y aprobar versiones. Recomendado: 127.0.0.1 + túnel SSH.", flush=True)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Revisor 3D escuchando en http://{args.host}:{args.port}  (datos: {DATA}, "
-          f"límite STL: {args.max_mb} MB)", flush=True)
+          f"límite por archivo: {args.max_mb} MB, 3MF descomprimido: {args.max_3mf_mb} MB)", flush=True)
     print("Prototipo sin conexiones externas. Ctrl+C para parar.", flush=True)
     try:
         httpd.serve_forever()

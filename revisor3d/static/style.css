@@ -56,3 +56,7 @@ details summary { cursor:pointer; }
 .tag.real { background:#e8eefc; color:var(--accent); border-color:#c6d4f6; font-weight:600; }
 .tag.demo { background:var(--warnbg); color:var(--warn); border-color:#f0d58e; font-weight:600; }
 .aviso-unid { margin:8px 0 0; padding:6px 10px; background:#fdeceb; color:#a3322b; border-radius:4px; font-size:13px; }
+.placa-row { margin:8px 0 4px; font-size:14px; }
+.placa-row select { margin-left:6px; max-width:100%; }
+.placas-error { margin:6px 0 0; padding-left:18px; font-size:13px; color:#a3322b; }
+[hidden] { display:none !important; }

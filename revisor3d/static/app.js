@@ -6,6 +6,7 @@ const COLOR_OTHER = [0.62, 0.66, 0.74];
 
 let orderId = decodeURIComponent(location.hash.slice(1)) || DEMO_ID;
 let compareId = null;        // versión con la que se compara la vigente
+const plateSel = {};         // placa elegida por versión de 3MF: {"v2": "1", ...}
 let current = null;          // último estado del pedido recibido
 let limitBytes = 50 * 1048576;
 let views = [];              // StlView activos
@@ -21,8 +22,9 @@ async function api(path, body) {
   return data;
 }
 
-async function uploadStl(path, file, params) {
-  if (!file) throw new Error("Elige un archivo STL.");
+async function uploadModel(path, file, params) {
+  if (!file) throw new Error("Elige un archivo STL o 3MF.");
+  if (!/\.(stl|3mf)$/i.test(file.name)) throw new Error("El archivo debe ser .stl o .3mf.");
   if (file.size > limitBytes)
     throw new Error(`El archivo ocupa ${(file.size / 1048576).toFixed(1)} MB; el límite es ${(limitBytes / 1048576).toFixed(0)} MB.`);
   if (file.size === 0) throw new Error("El archivo está vacío.");
@@ -46,7 +48,24 @@ function el(tag, attrs = {}, ...children) {
 
 const fmt = iso => new Date(iso).toLocaleString("es-ES");
 const kb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1024).toFixed(0)} KB`;
-const isDemo = () => current && current.order.tipo === "demo";
+const is3mf = v => v.tipo_archivo === "3mf";
+const usablePlates = v => (v.placas || []).filter(p => !p.error);
+const mm = a => a.map(d => d.toFixed(1)).join(" × ");
+
+// Placa que se muestra de cada versión: la elegida, la aprobada, la misma que la vigente o la primera.
+function plateOf(v, prefer) {
+  if (!is3mf(v)) return null;
+  const ok = usablePlates(v);
+  const pick = id => ok.find(p => p.id === id);
+  return pick(plateSel[v.id]) || pick(v.aprobacion && v.aprobacion.placa && v.aprobacion.placa.id)
+    || pick(prefer) || ok[0] || null;
+}
+
+function meshUrl(orderId, v, plate) {
+  const base = `/modelos/${encodeURIComponent(orderId)}/${v.id}`;
+  return plate ? `${base}/placa-${plate.id}.bin?h=${plate.sha256_vista.slice(0, 16)}`
+               : `${base}.stl?h=${v.sha256.slice(0, 16)}`;
+}
 
 function setMsg(sel, text, kind) {
   const m = $(sel);
@@ -76,30 +95,66 @@ function attachDrag(canvas, viewName) {
   });
 }
 
-async function approve(v) {
+async function approve(v, plate) {
   const ok = confirm(`Vas a aprobar la versión ${v.id} del pedido ${current.order.id}.\n\n` +
     `Archivo: ${v.nombre_original || v.archivo}\nSHA-256: ${v.sha256}\n` +
+    (plate ? `Placa: ${plate.nombre} (${plate.objetos.join(", ")})\n` : "") +
     (v.simulada ? "\nATENCIÓN: es una versión SIMULADA de ejemplo.\n" : "") + "\n¿Confirmas?");
   if (!ok) return;
   try {
-    await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/aprobar`, { version: v.id, sha256: v.sha256 });
+    await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/aprobar`,
+      { version: v.id, sha256: v.sha256, ...(plate ? { placa: plate.id } : {}) });
   } catch (e) { alert(e.message); }
   await refresh();
 }
 
-function versionCard(v, isLatest) {
+function plateBlock(v, plate) {
+  if (!is3mf(v)) return [];
+  const info = v.modelo_3mf || {};
+  const out = [el("div", { class: "hash" }, ["3MF", info.aplicacion, `unidad: ${info.unidad}`,
+    `${info.placas} placa${info.placas === 1 ? "" : "s"}`, kb(v.tamano_bytes)].filter(Boolean).join(" · "))];
+  const sel = el("select", { "aria-label": `Placa de ${v.id}`, onchange: e => {
+    plateSel[v.id] = e.target.value; renderVersions(current); } });
+  for (const p of v.placas) {
+    const o = el("option", { value: p.id },
+      `${p.nombre}${p.objetos.length ? ` — ${p.objetos.join(", ")}` : ""}${p.error ? " (sin geometría)" : ""}`);
+    if (p.error) o.disabled = true;
+    if (plate && p.id === plate.id) o.selected = true;
+    sel.append(o);
+  }
+  const locked = v.aprobacion && v.aprobacion.placa;
+  if (locked) sel.disabled = true;
+  out.push(el("div", { class: "placa-row" }, el("label", {}, "Placa a revisar ", sel),
+    locked ? el("span", { class: "muted" }, " (fijada por la aprobación)") : null));
+  if (plate) {
+    out.push(el("div", { class: "hash" },
+      `${mm(plate.dimensiones_mm)} mm (X × Y × Z) · posición en el proyecto: de (${mm(plate.caja_min)}) a ` +
+      `(${mm(plate.caja_max)}) mm · ${plate.triangulos.toLocaleString("es-ES")} triángulos` +
+      (plate.piezas_omitidas ? ` · ${plate.piezas_omitidas} pieza(s) que no se imprimen omitida(s)` : "")));
+    if (plate.aviso) out.push(el("div", { class: "aviso-unid" }, plate.aviso));
+  }
+  const bad = v.placas.filter(p => p.error);
+  if (bad.length) out.push(el("ul", { class: "placas-error" },
+    ...bad.map(p => el("li", {}, `${p.nombre}: ${p.error}`))));
+  return out;
+}
+
+function versionCard(v, isLatest, plate) {
   const tags = el("div", { class: "tags" });
   if (isLatest) tags.append(el("span", { class: "tag cur" }, "Vigente"));
   tags.append(v.aprobacion
-    ? el("span", { class: "tag ok" }, `Aprobada ${fmt(v.aprobacion.aprobada_en)}`)
+    ? el("span", { class: "tag ok" }, `Aprobada ${fmt(v.aprobacion.aprobada_en)}` +
+        (v.aprobacion.placa ? ` · ${v.aprobacion.placa.nombre}` : ""))
     : el("span", { class: "tag pend" }, isLatest ? "Pendiente de aprobación" : "No aprobada"));
   if (v.simulada) tags.append(el("span", { class: "tag sim" }, "CAMBIO SIMULADO"));
+  tags.append(el("span", { class: "tag" }, is3mf(v) ? "3MF" : "STL"));
 
   let action = null;
   if (isLatest) {
-    action = el("button", { class: "aprobar", onclick: () => approve(v) },
-      v.aprobacion ? `${v.id} aprobada ✓` : `Aprobar ${v.id}`);
-    if (v.aprobacion) action.disabled = true;
+    const label = plate && v.placas.length > 1 ? ` · ${plate.nombre}` : "";
+    action = el("button", { class: "aprobar", onclick: () => approve(v, plate) },
+      v.aprobacion ? `${v.id} aprobada ✓` : `Aprobar ${v.id}${label}`);
+    if (v.aprobacion || (is3mf(v) && !plate)) action.disabled = true;
   }
 
   const stl = v.stl || {};
@@ -117,10 +172,11 @@ function versionCard(v, isLatest) {
       "se muestra un modelo de ejemplo pregenerado (nariz más corta y recta) para probar el flujo.") : null,
     !v.simulada && v.cambio_solicitado ? el("div", { class: "muted" }, `Qué cambia: ${v.cambio_solicitado}`) : null,
     stl.aviso ? el("div", { class: "aviso-unid" }, stl.aviso) : null,
-    el("div", { class: "hash" },
+    is3mf(v) ? null : el("div", { class: "hash" },
       [dims, stl.formato && `STL ${stl.formato}`, stl.triangulos && `${stl.triangulos.toLocaleString("es-ES")} triángulos`,
        kb(v.tamano_bytes)].filter(Boolean).join(" · ")),
-    el("div", { class: "hash" }, `Archivo interno ${v.archivo} · SHA-256 ${v.sha256}`));
+    ...plateBlock(v, plate),
+    el("div", { class: "hash" }, `Archivo interno ${v.archivo} · SHA-256 del archivo original ${v.sha256}`));
   const grid = el("div", { class: "vistas" });
   card.append(grid);
   return { card, grid };
@@ -139,6 +195,8 @@ async function renderVersions(state) {
   if (!compareId || compareId === latest.id || !versions.some(v => v.id === compareId))
     compareId = versions.length > 1 ? versions[versions.length - 2].id : null;
   const shown = [latest, ...versions.filter(v => v.id === compareId)];
+  const latestPlate = plateOf(latest);
+  const plates = shown.map((v, i) => i === 0 ? latestPlate : plateOf(v, latestPlate && latestPlate.id));
 
   // Selector de comparación
   $("#comparar-bar").hidden = versions.length < 2;
@@ -146,15 +204,18 @@ async function renderVersions(state) {
   $("#sel-comparar").replaceChildren(...versions.slice(0, -1).reverse().map(v =>
     el("option", { value: v.id, ...(v.id === compareId ? { selected: "" } : {}) },
       `${v.id}${v.aprobacion ? " (aprobada)" : ""} — ${v.nombre_original || v.archivo}`)));
+  $("#cmp-vigente").textContent = latest.id + (latestPlate && latest.placas.length > 1 ? ` (${latestPlate.nombre})` : "");
 
   const cont = $("#versiones");
-  const cards = shown.map(v => ({ v, ...versionCard(v, v.id === latest.id) }));
+  const cards = shown.map((v, i) => ({ v, ...versionCard(v, v.id === latest.id, plates[i]) }));
   cont.replaceChildren(...cards.map(c => c.card));
 
   let meshes;
   try {
-    meshes = await Promise.all(shown.map(v =>
-      Viewer.loadMesh(`/modelos/${encodeURIComponent(state.order.id)}/${v.id}.stl?h=${v.sha256.slice(0, 16)}`)));
+    meshes = await Promise.all(shown.map((v, i) => {
+      if (is3mf(v) && !plates[i]) throw new Error(`La versión ${v.id} no tiene ninguna placa con geometría para mostrar.`);
+      return Viewer.loadMesh(meshUrl(state.order.id, v, plates[i]));
+    }));
   } catch (err) {
     cont.append(el("div", { class: "msg err" }, err.message));
     return;
@@ -164,14 +225,15 @@ async function renderVersions(state) {
   // Mismo encuadre (centro y mm por píxel) para todas las versiones mostradas.
   const frame = Viewer.commonFrame(meshes);
   $("#cmp-escala").textContent = shown.length > 1
-    ? `· misma escala: alto del recuadro ≈ ${frame.visibleMm.toFixed(0)} mm` : "";
+    ? `· misma escala: alto del recuadro ≈ ${frame.visibleMm.toFixed(0)} mm` +
+      (frame.separated ? " (están en zonas distintas del proyecto: cada vista se centra en su modelo)" : "") : "";
 
   cards.forEach(({ v, card, grid }, i) => {
     for (const [name, info] of Object.entries(Viewer.VIEWS)) {
       const canvas = el("canvas", { "aria-label": `${info.label} de ${v.id}` });
       grid.append(el("div", { class: "vista" }, canvas, el("div", { class: "lbl" }, `${info.label} · ${v.id}`)));
       try {
-        const sv = new Viewer.StlView(canvas, meshes[i], name, i === 0 ? COLOR_CURRENT : COLOR_OTHER, frame);
+        const sv = new Viewer.StlView(canvas, meshes[i], name, i === 0 ? COLOR_CURRENT : COLOR_OTHER, frame.views[i]);
         sv.viewName = name;
         const d = drag[name];
         if (d) sv.setDelta(d.dYaw, d.pitch); else sv.draw();
@@ -222,8 +284,9 @@ function render(state) {
 async function loadOrders() {
   const data = await api("/api/pedidos");
   limitBytes = data.limite_bytes;
-  $("#limite").textContent = `STL binario o ASCII, máximo ${(limitBytes / 1048576).toFixed(0)} MB. ` +
-    "Orientación esperada: Z hacia arriba y el frente de la figura mirando a −Y (como en los laminadores).";
+  $("#limite").textContent = `STL (binario o ASCII) o 3MF de Bambu Studio u otro laminador, máximo ` +
+    `${(limitBytes / 1048576).toFixed(0)} MB (un 3MF, hasta ${(data.limite_3mf_descomprimido / 1048576).toFixed(0)} MB descomprimido). ` +
+    "Se respetan unidades, posición y orientación del archivo: Z arriba y el frente mirando a −Y, como en Bambu Studio.";
   if (!data.pedidos.some(p => p.id === orderId)) orderId = DEMO_ID;
   $("#sel-pedido").replaceChildren(...data.pedidos.map(p =>
     el("option", { value: p.id, ...(p.id === orderId ? { selected: "" } : {}) },
@@ -252,12 +315,12 @@ $("#form-nuevo").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("#btn-nuevo");
   btn.disabled = true;
-  setMsg("#nuevo-msg", "Subiendo y validando el STL…");
+  setMsg("#nuevo-msg", "Subiendo y validando el archivo…");
   try {
-    const res = await uploadStl("/api/pedidos", $("#nuevo-file").files[0],
+    const res = await uploadModel("/api/pedidos", $("#nuevo-file").files[0],
       { referencia: $("#nuevo-ref").value, cliente: $("#nuevo-cliente").value });
     e.target.reset();
-    setMsg("#nuevo-msg", `Pedido ${res.pedido} creado con tu STL como v1 (pendiente de aprobación).`, "ok");
+    setMsg("#nuevo-msg", `Pedido ${res.pedido} creado con tu archivo como v1 (pendiente de aprobación).`, "ok");
     $("#nuevo-det").open = false;
     await selectOrder(res.pedido);
   } catch (err) { setMsg("#nuevo-msg", err.message, "err"); }
@@ -268,9 +331,9 @@ $("#form-revision").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("#btn-revision");
   btn.disabled = true;
-  setMsg("#revision-msg", "Subiendo y validando el STL…");
+  setMsg("#revision-msg", "Subiendo y validando el archivo…");
   try {
-    const res = await uploadStl(`/api/pedidos/${encodeURIComponent(current.order.id)}/revisiones`,
+    const res = await uploadModel(`/api/pedidos/${encodeURIComponent(current.order.id)}/revisiones`,
       $("#rev-file").files[0], { nota: $("#rev-nota").value });
     e.target.reset();
     compareId = null;

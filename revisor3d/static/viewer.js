@@ -1,4 +1,5 @@
-// Visor STL mínimo en WebGL (sin dependencias ni CDNs).
+// Visor mínimo en WebGL (sin dependencias ni CDNs) para STL y para las mallas que el servidor
+// extrae de cada placa de un 3MF (float32, 9 por triángulo, en mm y coordenadas del proyecto).
 // Ejes del modelo: Z arriba, la figura mira hacia -Y.
 "use strict";
 
@@ -28,6 +29,10 @@ function parseSTL(buffer) {
     while ((m = re.exec(text))) nums.push(+m[1], +m[2], +m[3]);
     pos = new Float32Array(nums);
   }
+  return meshFromPositions(pos);
+}
+
+function meshFromPositions(pos) {
   const nrm = new Float32Array(pos.length);
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < pos.length; i += 9) {
@@ -93,7 +98,7 @@ class StlView {
   constructor(canvas, mesh, viewName, color, frame) {
     this.canvas = canvas;
     this.mesh = mesh;
-    this.frame = frame || commonFrame([mesh]);
+    this.frame = frame || commonFrame([mesh]).views[0];
     this.baseYaw = VIEWS[viewName].yaw;
     this.dYaw = 0; this.pitch = 0;
     this.color = color;
@@ -149,23 +154,33 @@ class StlView {
   }
 }
 
-// Encuadre común a varias mallas: misma escala (mm por píxel) y mismo centro para todas,
-// de modo que las diferencias de tamaño entre versiones se ven tal cual.
+// Encuadre común a varias mallas: la misma escala (mm por píxel) para todas, de modo que una
+// diferencia de tamaño entre versiones se ve tal cual. Si las mallas ocupan la misma zona, también
+// comparten el centro (se ve si algo se ha desplazado). Si están lejos (p. ej. en placas distintas
+// de un proyecto), cada una se centra en sí misma, con la misma escala.
 function commonFrame(meshes) {
-  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (const m of meshes) for (let c = 0; c < 3; c++) {
-    min[c] = Math.min(min[c], m.min[c]);
-    max[c] = Math.max(max[c], m.max[c]);
-  }
-  const ext = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
-  const side = Math.max(...ext) || 1;              // lado mayor (mm)
-  const diag = Math.hypot(...ext) || 1;
-  return {
-    center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
+  const box = ms => {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (const m of ms) for (let c = 0; c < 3; c++) {
+      min[c] = Math.min(min[c], m.min[c]);
+      max[c] = Math.max(max[c], m.max[c]);
+    }
+    const ext = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
+    return { center: [0, 1, 2].map(c => (min[c] + max[c]) / 2), side: Math.max(...ext) || 1,
+             diag: Math.hypot(...ext) || 1 };
+  };
+  const union = box(meshes);
+  const each = meshes.map(m => box([m]));
+  const maxSide = Math.max(...each.map(b => b.side));
+  const separated = union.side > 1.5 * maxSide;
+  const side = separated ? maxSide : union.side;
+  const diag = separated ? Math.max(...each.map(b => b.diag)) : union.diag;
+  const views = each.map(b => ({
+    center: separated ? b.center : union.center,
     scale: 1.8 / side,                             // el lado mayor ocupa el 90 % del recuadro
     depth: 1.9 / diag,                             // todo el modelo cabe en el rango de profundidad
-    visibleMm: side / 0.9,                         // alto del recuadro en mm
-  };
+  }));
+  return { views, separated, visibleMm: side / 0.9 };
 }
 
 const meshCache = new Map();
@@ -174,9 +189,15 @@ async function loadMesh(url) {
     meshCache.set(url, fetch(url, { cache: "no-store" }).then(r => {
       if (!r.ok) throw new Error(`No se pudo cargar ${url}`);
       return r.arrayBuffer();
-    }).then(parseSTL));
+    }).then(buf => {
+      if (url.split("?")[0].endsWith(".bin")) {
+        if (buf.byteLength === 0 || buf.byteLength % 36) throw new Error("Malla de la placa dañada");
+        return meshFromPositions(new Float32Array(buf));
+      }
+      return parseSTL(buf);
+    }));
   }
   return meshCache.get(url);
 }
 
-window.Viewer = { VIEWS, StlView, loadMesh, parseSTL, commonFrame };
+window.Viewer = { VIEWS, StlView, loadMesh, parseSTL, meshFromPositions, commonFrame };
