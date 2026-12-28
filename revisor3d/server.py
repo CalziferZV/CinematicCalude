@@ -51,7 +51,7 @@ MAX_3MF_UNCOMPRESSED = 4096 * 1024 * 1024  # bytes descomprimidos de un 3MF (--m
 MAX_CHANGE_TEXT = 1000
 MAX_LABEL = 120
 
-APP_VERSION = "0.5"                     # debe coincidir con APP en static/app.js
+APP_VERSION = "0.6"                     # debe coincidir con APP en static/app.js
 DEMO_ID = "DEMO-0001"
 REAL_ID_RE = re.compile(r"^P-\d{8}-[0-9a-f]{6}$")
 VERSION_ID_RE = re.compile(r"^v\d{1,4}$")
@@ -73,6 +73,12 @@ SIMULATED_SAMPLES = ["figura_v2.stl"]
 LOCK = threading.Lock()
 # Los modelos grandes se preparan de uno en uno para no duplicar el consumo de memoria.
 PROCESS_LOCK = threading.Lock()
+
+# Quién puede entrar. Desde la propia máquina (o por túnel SSH) siempre; a través de Tailscale, solo
+# estas cuentas (--usuario-tailscale). RED_ABIERTA es el modo --host 0.0.0.0, sin control de acceso.
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+TAILSCALE_USERS = set()
+OPEN_NETWORK = False
 
 # Hacia dónde mira el modelo: grados que se giran las vistas (no cambia el archivo).
 FRONT_TURNS = (0, 90, 180, 270)
@@ -500,7 +506,10 @@ def add_revision(state, data, parsed, original_name, nota):
     return HTTPStatus.CREATED, {"ok": True, "version": v}
 
 
-def approve(state, version_id, sha256, plate_id=None):
+LOCAL_USER = "propietario (acceso local)"
+
+
+def approve(state, version_id, sha256, plate_id=None, user=LOCAL_USER):
     oid = state["order"]["id"]
     latest = state["versions"][-1]
     target = next((v for v in state["versions"] if v["id"] == version_id), None)
@@ -551,7 +560,7 @@ def approve(state, version_id, sha256, plate_id=None):
         "tamano_bytes": target["tamano_bytes"],
         "simulada": target["simulada"],
         "aprobada_en": now_iso(),
-        "aprobada_por": "propietario (prototipo local, sin usuarios)",
+        "aprobada_por": user,
     }
     if plate:
         target["aprobaciones_placas"][plate["id"]] = record
@@ -573,7 +582,7 @@ def append_log(oid, record):
         os.fsync(f.fileno())
 
 
-def withdraw(state, version_id, sha256, reason, plate_id=None):
+def withdraw(state, version_id, sha256, reason, plate_id=None, user=LOCAL_USER):
     """Retira la aprobación de la versión vigente (de una placa, si es un 3MF).
 
     El registro conserva las dos anotaciones."""
@@ -594,7 +603,7 @@ def withdraw(state, version_id, sha256, reason, plate_id=None):
         return HTTPStatus.CONFLICT, {"error": f"La versión {latest['id']} no está aprobada."}
     record = {"accion": "retirada", "pedido": state["order"]["id"], "version": latest["id"],
               "sha256": latest["sha256"], "placa": old.get("placa"),
-              "aprobada_en": old["aprobada_en"], "retirada_en": now_iso(), "motivo": reason or None}
+              "aprobada_en": old["aprobada_en"], "retirada_en": now_iso(), "retirada_por": user, "motivo": reason or None}
     latest.setdefault("aprobaciones_retiradas", []).append(record)
     if done is None:
         latest["aprobacion"] = None
@@ -610,7 +619,7 @@ def withdraw(state, version_id, sha256, reason, plate_id=None):
     return HTTPStatus.OK, {"ok": True}
 
 
-def skip_plate(state, version_id, sha256, plate_id, skip):
+def skip_plate(state, version_id, sha256, plate_id, skip, user=LOCAL_USER):
     """Marca que una placa de la versión vigente no se fabrica (o la vuelve a incluir)."""
     latest = state["versions"][-1]
     if version_id != latest["id"] or sha256 != latest["sha256"]:
@@ -627,7 +636,7 @@ def skip_plate(state, version_id, sha256, plate_id, skip):
         return HTTPStatus.CONFLICT, {"error": "Tiene que quedar al menos una placa para fabricar."}
     record = {"accion": "placa_excluida" if skip else "placa_incluida", "pedido": state["order"]["id"],
               "version": latest["id"], "sha256": latest["sha256"],
-              "placa": {"id": plate["id"], "nombre": plate["nombre"]}, "fecha": now_iso()}
+              "placa": {"id": plate["id"], "nombre": plate["nombre"]}, "fecha": now_iso(), "por": user}
     if skip:
         skipped[plate_id] = record
     else:
@@ -716,7 +725,8 @@ def request_change(state, text):
 
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
                  ".css": "text/css; charset=utf-8", ".stl": "model/stl",
-                 ".bin": "application/octet-stream"}
+                 ".bin": "application/octet-stream", ".png": "image/png",
+                 ".webmanifest": "application/manifest+json"}
 
 ORDER_PATH_RE = re.compile(r"^/api/pedidos/([A-Za-z0-9-]{1,40})(?:/([a-z]+))?$")
 DOWNLOAD_PATH_RE = re.compile(r"^/archivos/([A-Za-z0-9-]{1,40})/(v\d{1,4})$")
@@ -807,7 +817,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    user = LOCAL_USER
+
+    def _allowed(self):
+        """Comprueba quién pide la página. Responde y devuelve False si no puede entrar.
+
+        `tailscale serve` reenvía las peticiones a 127.0.0.1 añadiendo la cuenta de quien llama en
+        Tailscale-User-Login (y borra la que venga de fuera). Lo que llega sin pasar por Tailscale
+        tiene que pedir localhost: así una web ajena no puede colarse con un dominio trucado."""
+        self.user = LOCAL_USER
+        if OPEN_NETWORK:
+            return True
+        login = self.headers.get("Tailscale-User-Login", "").strip().lower()
+        forwarded = login or any(h.lower().startswith(("x-forwarded-", "tailscale-")) for h in self.headers)
+        if forwarded:
+            if login and login in TAILSCALE_USERS and "Tailscale-Funnel-Request" not in self.headers:
+                self.user = f"{login} (Tailscale)"
+                return True
+        elif urlparse("//" + self.headers.get("Host", "")).hostname in LOOPBACK_HOSTS:
+            return True
+        self._json(HTTPStatus.FORBIDDEN, {
+            "error": "Esta cuenta o dispositivo no tiene permiso para entrar en el Revisor 3D."})
+        return False
+
     def do_GET(self):
+        if not self._allowed():
+            return
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             path = "/static/index.html"
@@ -910,6 +945,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.body_read = False
+        if not self._allowed():
+            return
         url = urlparse(self.path)
         path = url.path
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -970,14 +1007,14 @@ class Handler(BaseHTTPRequestHandler):
                     vid = str(payload.get("version", ""))
                     if not VERSION_ID_RE.match(vid):
                         return self._json(HTTPStatus.BAD_REQUEST, {"error": "Versión no válida"})
-                    status, body = approve(state, vid, str(payload.get("sha256", "")), plate)
+                    status, body = approve(state, vid, str(payload.get("sha256", "")), plate, self.user)
                 elif action == "retirar":
                     status, body = withdraw(state, str(payload.get("version", "")),
                                             str(payload.get("sha256", "")),
-                                            clean_text(payload.get("motivo"), MAX_CHANGE_TEXT), plate)
+                                            clean_text(payload.get("motivo"), MAX_CHANGE_TEXT), plate, self.user)
                 elif action == "excluir":
                     status, body = skip_plate(state, str(payload.get("version", "")),
-                                              str(payload.get("sha256", "")), plate, payload.get("excluir"))
+                                              str(payload.get("sha256", "")), plate, payload.get("excluir"), self.user)
                 elif action == "nota":
                     status, body = add_note(state, str(payload.get("version", "")),
                                             clean_text(payload.get("texto"), MAX_CHANGE_TEXT), plate)
@@ -999,7 +1036,7 @@ def startup():
 
 
 def main():
-    global MAX_UPLOAD_BYTES, MAX_3MF_UNCOMPRESSED
+    global MAX_UPLOAD_BYTES, MAX_3MF_UNCOMPRESSED, OPEN_NETWORK
     ap = argparse.ArgumentParser(description="Revisor 3D (prototipo local)")
     ap.add_argument("--host", default="127.0.0.1",
                     help="Dirección de escucha (por defecto 127.0.0.1, solo esta máquina)")
@@ -1008,6 +1045,8 @@ def main():
                     help="Tamaño máximo de cada archivo subido (STL o 3MF), en MB (por defecto 500)")
     ap.add_argument("--max-3mf-mb", type=int, default=MAX_3MF_UNCOMPRESSED // 1048576,
                     help="Máximo de datos descomprimidos al leer un 3MF, en MB (por defecto 4096)")
+    ap.add_argument("--usuario-tailscale", action="append", default=[], metavar="CUENTA",
+                    help="Cuenta de Tailscale que puede entrar a través de «tailscale serve» (repetible)")
     ap.add_argument("--reset", action="store_true",
                     help="Reinicia solo el pedido demo y sale (no toca pedidos reales)")
     args = ap.parse_args()
@@ -1020,9 +1059,11 @@ def main():
         print(f"Pedido demo reiniciado en {DEMO_DIR}. Pedidos reales intactos en {ORDERS_DIR}.")
         return
     startup()
-    if args.host not in ("127.0.0.1", "localhost", "::1"):
+    TAILSCALE_USERS.update(u.strip().lower() for u in args.usuario_tailscale)
+    if args.host not in LOOPBACK_HOSTS:
+        OPEN_NETWORK = True
         print(f"AVISO: escuchando en {args.host}; cualquiera en esa red podrá abrir el revisor "
-              "y aprobar versiones. Recomendado: 127.0.0.1 + túnel SSH.", flush=True)
+              "y aprobar versiones. Recomendado: 127.0.0.1 + Tailscale (instalar.py).", flush=True)
     try:
         httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     except OSError as e:

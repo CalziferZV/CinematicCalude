@@ -10,7 +10,7 @@ Requisitos y privacidad:
 - Sin dependencias: solo Python 3 (incluido en Debian). Sin pip, sin npm, sin CDNs.
 - No se conecta a WhatsApp, Meshy, Rodin, Bambu Studio ni a la impresora, ni llama a servicios de pago.
   La página tiene una Content-Security-Policy que impide al navegador cargar o enviar nada fuera del propio servidor.
-- Por defecto escucha solo en `127.0.0.1`: se usa a través de un túnel SSH.
+- Escucha solo en `127.0.0.1`: se usa a través de Tailscale o de un túnel SSH.
 
 ## Qué hace
 
@@ -114,18 +114,37 @@ conservando sus aprobaciones.
 
 Para borrar un pedido real de prueba: para el servidor y ejecuta `rm -r data/pedidos/<id>`.
 
-## Todo en un comando desde Windows PowerShell
+## Siempre encendido y accesible desde el iPhone (Tailscale)
 
-Actualiza la rama y lanza `arrancar.sh`, que hace una copia de seguridad, ejecuta las pruebas y arranca el servidor en
-`atlantis@192.168.1.10` (repositorio en `~/revisor3d-pr3`, puerto 8093), con el túnel SSH abierto. Deja la ventana
-abierta y entra en <http://localhost:8093>; **Ctrl+C** para el servidor y cierra el túnel.
+`instalar.py` deja el Revisor arrancado con el Debian y accesible en privado desde tus dispositivos con Tailscale, sin
+túneles SSH ni ventanas abiertas. Desde Windows PowerShell, una sola vez:
 
 ```powershell
-ssh -t -o ExitOnForwardFailure=yes -L 8093:127.0.0.1:8093 atlantis@192.168.1.10 'set -e; cd ~/revisor3d-pr3; git fetch origin claude/nice-edison-gn767s; git checkout claude/nice-edison-gn767s; git pull --ff-only origin claude/nice-edison-gn767s; exec sh revisor3d/arrancar.sh --port 8093'
+ssh -t atlantis@192.168.1.10 'set -e; cd ~/revisor3d-pr3; git fetch origin claude/nice-edison-gn767s; git checkout claude/nice-edison-gn767s; git pull --ff-only origin claude/nice-edison-gn767s; exec python3 revisor3d/instalar.py'
 ```
 
-Las copias van a `revisor3d/copias/` y se conservan las 5 últimas. Los modelos se enlazan en vez de duplicarse, así que
-apenas ocupan; protegen de un error al actualizar, **no de un fallo del disco**.
+Al terminar muestra la dirección, con esta forma: `http://NOMBRE.TU-RED.ts.net:8093`. En el iPhone: activa Tailscale con
+la misma cuenta, ábrela en Safari y usa **Compartir > Añadir a pantalla de inicio**.
+
+Qué hace, y qué no:
+- Crea un servicio de systemd **de tu usuario** (no de root). El Revisor sigue escuchando solo en `127.0.0.1`.
+- Añade **un puerto propio** en Tailscale (`tailscale serve`, 8093). No usa Funnel: no se publica en Internet.
+- Solo entra la **cuenta dueña del equipo** en Tailscale, y cada aprobación guarda qué cuenta la hizo. Para otras cuentas:
+  `python3 instalar.py --usuario una@ejemplo.com --usuario otra@ejemplo.com`.
+- No toca Nextcloud, Apache, Nginx, Docker ni el cortafuegos. Si el puerto ya lo usa otra cosa, se detiene antes de
+  cambiar nada; al acabar comprueba que los demás puertos de Tailscale siguen igual.
+- La dirección es `http://`, sin candado: el cifrado lo pone Tailscale entre tus dispositivos. Así el nombre del equipo no
+  acaba en los registros públicos de certificados.
+
+| Para | En el Debian, dentro de `revisor3d/` |
+|---|---|
+| Ver si todo está bien | `python3 instalar.py --estado` |
+| Actualizar | `git pull --ff-only && sh arrancar.sh --port 8093` |
+| Ver mensajes del servidor | `journalctl --user -u revisor3d -n 50` |
+| Deshacerlo (los pedidos no se tocan) | `python3 instalar.py --quitar` |
+
+`arrancar.sh` hace una copia de seguridad en `copias/` (las 5 últimas; los modelos se enlazan y apenas ocupan), ejecuta las
+pruebas y reinicia. Esas copias protegen de un error al actualizar, **no de un fallo del disco**.
 
 ## Arrancar en Debian (servidor sin escritorio)
 
@@ -220,47 +239,26 @@ kill %1
 | `POST /api/pedidos/DEMO-0001/cambio` | JSON `{"texto":"…"}` (solo demo, simulado) |
 | `POST /api/demo/reiniciar` | Reinicia solo la demo |
 
-## Dejarlo como servicio (opcional)
-
-```bash
-sudo tee /etc/systemd/system/revisor3d.service >/dev/null <<UNIT
-[Unit]
-Description=Revisor 3D (prototipo local)
-After=network.target
-
-[Service]
-User=$USER
-WorkingDirectory=$PWD
-ExecStart=/usr/bin/python3 $PWD/server.py --host 127.0.0.1 --port 8080
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-UNIT
-sudo systemctl daemon-reload && sudo systemctl enable --now revisor3d
-journalctl -u revisor3d -f
-```
-
-(Ejecútalo desde `CinematicCalude/revisor3d`, para que `$PWD` apunte a la carpeta correcta.)
-
 ## Archivos
 
 | Archivo | Qué es |
 |---|---|
 | `server.py` | Servidor HTTP, validación de STL, pedidos, versiones y aprobaciones (biblioteca estándar) |
-| `arrancar.sh` | Copia de seguridad, pruebas y arranque |
+| `instalar.py` | Arranque automático y acceso privado por Tailscale |
+| `arrancar.sh` | Copia de seguridad, pruebas y (re)arranque |
 | `lector3mf.py` | Lector de 3MF: ZIP con límites, unidades, transformaciones, componentes, placas de Bambu Studio |
 | `static/viewer.js` | Visor STL en WebGL hecho a mano, con encuadre común para comparar a la misma escala |
 | `static/app.js`, `index.html`, `style.css` | Interfaz |
 | `generate_samples.py` | Genera los STL de la demo y los 3MF de ejemplo con estructura de Bambu Studio (`samples/`) |
 | `tests/test_flujo.py` | Pruebas de la demo |
 | `tests/test_herramientas.py` | Pruebas de retirar, anotar, frente, archivar, descargar, copias y pedidos con el formato anterior |
+| `tests/test_acceso.py` | Pruebas de quién puede entrar y del instalador |
 | `tests/test_3mf.py` | Pruebas de 3MF: proyecto de 2 placas, unidades, orientación/espejo, componentes, placa vacía, inválidos (ZIP bomba, XML con entidades, G-code, cifrado…), revisión y aprobación por placa |
 | `tests/test_pedidos.py` | Pruebas de pedidos reales: dos STL, archivos inválidos, límite, nombres seguros, revisión que invalida la aprobación, separación demo/reales, migración |
 
 ## Limitaciones de esta versión
 
-- Sin usuarios ni contraseña: acceso por túnel SSH.
+- Sin contraseña propia: entra quien use el Debian o tenga una cuenta de Tailscale permitida.
 - No se pueden renombrar ni borrar pedidos desde la interfaz (sí archivar).
 - El frente se elige entre cuatro lados; no se puede tumbar un modelo que venga acostado.
 - Las placas se ven tal como se imprimen; no se muestra el modelo montado a partir de sus piezas.

@@ -1,6 +1,7 @@
 "use strict";
 const $ = s => document.querySelector(s);
-const APP = "0.5";           // debe coincidir con APP_VERSION en server.py
+const APP = "0.6";           // debe coincidir con APP_VERSION en server.py
+const TOUCH = matchMedia("(pointer: coarse)").matches;
 const DEMO_ID = "DEMO-0001";
 const COLOR_CURRENT = [0.78, 0.62, 0.46];
 const COLOR_OTHER = [0.62, 0.66, 0.74];
@@ -15,6 +16,8 @@ let views = [];              // recuadros activos
 let overlay = false;         // superponer las dos versiones comparadas
 let extraViews = false;      // mostrar también el otro perfil, arriba y abajo
 let showArchived = false;
+let scene = null;            // lo que se está comparando: { layers, ids }, para la pantalla completa
+let lastSeen = "";           // último estado pintado, para refrescar solo si ha cambiado
 let shownPlate = null;       // placa de la versión vigente que se está viendo
 let renderToken = 0;         // descarta renderizados que ya no tocan
 let drag = {};               // giro compartido por columna: {frente:{dYaw,pitch}, ...}
@@ -86,14 +89,16 @@ function setMsg(sel, text, kind) {
 
 function attachDrag(canvas, viewName) {
   let start = null;
+  // Con el dedo: de lado gira, arriba y abajo desplaza la página, y un toque amplía.
+  canvas.addEventListener("click", e => { if (e.pointerType === "touch") openFull(viewName); });
   canvas.addEventListener("pointerdown", e => {
-    start = { x: e.clientX, y: e.clientY, ...(drag[viewName] || { dYaw: 0, pitch: 0 }) };
-    canvas.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch", ...(drag[viewName] || { dYaw: 0, pitch: 0 }) };
+    if (!start.touch) canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", e => {
     if (!start) return;
     const dYaw = start.dYaw + (e.clientX - start.x) * 0.01;
-    const pitch = Math.max(-1.2, Math.min(1.2, start.pitch + (e.clientY - start.y) * 0.01));
+    const pitch = Math.max(-1.2, Math.min(1.2, start.pitch + (start.touch ? 0 : (e.clientY - start.y) * 0.01)));
     drag[viewName] = { dYaw, pitch };
     views.filter(v => v.viewName === viewName).forEach(v => v.setDelta(dYaw, pitch));
   });
@@ -306,6 +311,8 @@ function fillGrid(grid, layers, caption) {
     if (["perfil", "espalda", "perfil2"].includes(name))
       label.append(el("button", { class: "link", title: "Usar este lado como frente en todo el pedido",
         onclick: () => setFront(name) }, "Usar como frente"));
+    label.append(el("button", { class: "link ampliar", "aria-label": `Ampliar ${info.label}`,
+      onclick: () => openFull(name) }, "Ampliar"));
     const canvas = el("canvas", { "aria-label": `${info.label} de ${caption}` });
     grid.append(el("div", { class: "vista" }, canvas, label));
     const view = new Viewer.ModelView(canvas, layers, name, current.order.giro_frente || 0);
@@ -316,7 +323,75 @@ function fillGrid(grid, layers, caption) {
   }
 }
 
+// ---- Pantalla completa: un dedo gira, dos amplían y desplazan; se cambia de versión sin salir.
+let full = null;
+function openFull(viewName) {
+  if (!scene) return;
+  const { layers, ids } = scene;
+  const canvas = $("#full-canvas");
+  const solo = i => [{ ...layers[i], color: i ? COLOR_OTHER : COLOR_CURRENT }];
+  const modes = ids.map((id, i) => [id, solo(i)]);
+  if (ids.length > 1) modes.push(["Las dos", layers.map((l, i) => ({ ...l, color: i ? COLOR_OVERLAY : COLOR_CURRENT }))]);
+  let mode = overlay && ids.length > 1 ? 2 : 0;
+  const show = (name, keep) => {
+    const old = full;
+    full = new Viewer.ModelView(canvas, modes[mode][1], name, current.order.giro_frente || 0);
+    if (keep && old) Object.assign(full, { dYaw: old.dYaw, dPitch: old.dPitch, zoom: old.zoom, pan: old.pan });
+    $("#full-versiones").replaceChildren(...(modes.length > 1 ? modes.map(([label], i) =>
+      el("button", { type: "button", "aria-pressed": String(i === mode), onclick: () => { mode = i; show(full.viewName, true); } }, label)) : []));
+    $("#full-vistas").replaceChildren(...Object.entries(Viewer.VIEWS).filter(([, v]) => !v.hidden).map(([key, v]) =>
+      el("button", { type: "button", "aria-pressed": String(key === name), onclick: () => show(key) }, v.label)));
+    full.request();
+  };
+  $("#full").showModal();
+  show(viewName);
+}
+
+{
+  const canvas = $("#full-canvas"), fingers = new Map();
+  let moved = 0, lastTap = 0;
+  const unit = () => 2 / canvas.clientHeight;
+  const zoomBy = k => { full.zoom = Math.max(0.5, Math.min(20, full.zoom * k)); };
+  const reset = () => { Object.assign(full, { dYaw: 0, dPitch: 0, zoom: 1, pan: [0, 0] }); full.request(); };
+  canvas.addEventListener("pointerdown", e => {
+    if (!fingers.size) moved = 0;
+    fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    const was = fingers.get(e.pointerId);
+    if (!was || !full) return;
+    const now = [e.clientX, e.clientY], dx = now[0] - was[0], dy = now[1] - was[1];
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (fingers.size === 1) {
+      full.dYaw += dx * 0.01;
+      full.dPitch = Math.max(-1.6, Math.min(1.6, full.dPitch + dy * 0.01));
+    } else {
+      const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+      const far = p => Math.hypot(p[0] - other[0], p[1] - other[1]) || 1;
+      const k = far(now) / far(was), before = full.zoom;
+      zoomBy(k);
+      const real = full.zoom / before;
+      full.pan = [full.pan[0] * real + dx / 2 * unit(), full.pan[1] * real - dy / 2 * unit()];
+    }
+    fingers.set(e.pointerId, now);
+    full.request();
+  });
+  const up = e => {
+    fingers.delete(e.pointerId);
+    if (e.type !== "pointerup" || fingers.size || moved > 8) return;
+    if (e.timeStamp - lastTap < 350) { reset(); lastTap = 0; } else lastTap = e.timeStamp;
+  };
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015)); full.request(); }, { passive: false });
+  $("#full-cerrar").addEventListener("click", () => $("#full").close());
+  $("#full").addEventListener("close", () => { full = null; fingers.clear(); });
+}
+
 async function renderVersions(state) {
+  scene = null;
+  if ($("#full").open) $("#full").close();
   const token = ++renderToken;
   views = [];
   const versions = state.versions;
@@ -354,6 +429,7 @@ async function renderVersions(state) {
     // Mismo encuadre (mm por píxel) para todas las versiones mostradas.
     const frame = Viewer.commonFrame(meshes);
     const layers = meshes.map((mesh, i) => ({ mesh, frame: frame.views[i], color: !i ? COLOR_CURRENT : overlay ? COLOR_OVERLAY : COLOR_OTHER }));
+    scene = { layers, ids: shown.map(v => v.id) };
     const size = `${frame.visibleMm.toFixed(0)} mm`;
     if (shown.length > 1)
       $("#cmp-escala").textContent = `Misma escala: alto del recuadro ≈ ${size}` +
@@ -370,7 +446,8 @@ async function renderVersions(state) {
       cards.forEach((c, i) => fillGrid(c.grid, [layers[i]], shown[i].id));
     }
     loading.className = "hint";
-    loading.textContent = `Recuadro ≈ ${size} de alto. Arrastra para girar (las vistas iguales giran juntas). Doble clic: vista fija.`;
+    loading.textContent = `Recuadro ≈ ${size} de alto. ${TOUCH
+      ? "Toca una vista para ampliarla; desliza de lado para girarla." : "Arrastra para girar (las vistas iguales giran juntas). Doble clic: vista fija."}`;
     if (panel) await drawThumbs(panel.jobs, token, urls);
   } catch (err) {
     if (token !== renderToken) return;
@@ -381,6 +458,7 @@ async function renderVersions(state) {
 }
 
 function render(state) {
+  lastSeen = JSON.stringify(state);
   current = state;
   const o = state.order, r = state.resumen;
   const demo = o.tipo === "demo";
@@ -419,7 +497,7 @@ function render(state) {
 async function loadOrders() {
   const data = await api("/api/pedidos");
   if (data.app !== APP) throw new Error(!data.app || data.app < APP
-    ? "En el servidor sigue abierto un Revisor antiguo. Cierra las ventanas de PowerShell y lanza de nuevo el comando de arranque."
+    ? "En el servidor sigue abierto un Revisor antiguo. Vuelve a lanzar el comando de actualización."
     : "El Revisor se ha actualizado: recarga esta página con Ctrl+F5.");
   limitBytes = data.limite_bytes;
   $("#limite").textContent = `STL (binario o ASCII) o 3MF de Bambu Studio u otro laminador, máximo ` +
@@ -442,7 +520,7 @@ async function refresh() {
   } catch (e) {
     $("#estado").className = "estado pendiente";
     $("#estado").textContent = e instanceof TypeError
-      ? "No hay conexión con el servidor. Comprueba que la ventana de PowerShell sigue abierta y recarga." : e.message;
+      ? "No hay conexión con el servidor. Comprueba que Tailscale está activado en este dispositivo y recarga." : e.message;
   }
 }
 
@@ -538,6 +616,17 @@ $("#btn-reset").addEventListener("click", async () => {
   await refresh();
 });
 
-window.addEventListener("resize", () => views.forEach(v => v.request()));
+window.addEventListener("resize", () => { views.forEach(v => v.request()); if (full) full.request(); });
+// Al volver a la página (o a la app del iPhone), recoge lo que se haya hecho desde otro dispositivo.
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !current || $("#full").open) return;
+  try {
+    const state = await api(`/api/pedidos/${encodeURIComponent(orderId)}`);
+    if (JSON.stringify(state) !== lastSeen) await refresh();
+  } catch { await refresh(); }
+});
+// El iPhone no reconoce la extensión .3mf y no dejaría elegir el archivo: allí se comprueba al subirlo.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+  document.querySelectorAll("input[type=file]").forEach(i => i.removeAttribute("accept"));
 Viewer.onRestore = () => { if (current) renderVersions(current); };
 refresh();

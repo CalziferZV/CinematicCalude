@@ -1,0 +1,11 @@
+{
+  "name": "Revisor 3D",
+  "short_name": "Revisor 3D",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef0f3",
+  "theme_color": "#2b2f3a",
+  "icons": [{ "src": "/static/icono.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

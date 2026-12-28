@@ -64,12 +64,12 @@ function bounds({ pos, idx }) {
 
 const VS = `#version 300 es
 in vec3 aPos;
-uniform mat3 uRot; uniform vec3 uCenter; uniform float uScale; uniform float uAspect; uniform float uDepth;
+uniform mat3 uRot; uniform vec3 uCenter; uniform float uScale; uniform float uAspect; uniform float uDepth; uniform vec2 uPan;
 out vec3 vP;
 void main() {
   vec3 p = uRot * (aPos - uCenter);
   vP = p * uScale;
-  gl_Position = vec4(p.x * uScale / uAspect, p.z * uScale, p.y * uDepth, 1.0);
+  gl_Position = vec4((p.x * uScale + uPan.x) / uAspect, p.z * uScale + uPan.y, p.y * uDepth, 1.0);
 }`;
 // La normal de cada cara se obtiene de la propia imagen, sin guardar normales en memoria.
 const FS = `#version 300 es
@@ -116,7 +116,7 @@ function context() {
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   const u = {};
-  for (const n of ["uRot", "uCenter", "uScale", "uAspect", "uDepth", "uColor"]) u[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uRot", "uCenter", "uScale", "uAspect", "uDepth", "uColor", "uPan"]) u[n] = gl.getUniformLocation(prog, n);
   canvas.addEventListener("webglcontextlost", e => {
     e.preventDefault();
     shared = null; generation++; meshCache.clear();
@@ -163,7 +163,7 @@ function release(mesh) {
 // coinciden, así que las demás solo asoman donde sobresalen.
 class ModelView {
   constructor(canvas, layers, viewName, turn = 0) {
-    Object.assign(this, { canvas, layers, viewName, dYaw: 0, dPitch: 0, queued: false });
+    Object.assign(this, { canvas, layers, viewName, dYaw: 0, dPitch: 0, zoom: 1, pan: [0, 0], queued: false });
     this.yaw = VIEWS[viewName].yaw + turn * Math.PI / 180;
     this.pitch = VIEWS[viewName].pitch;
     this.ctx = canvas.getContext("2d", { alpha: false });
@@ -179,7 +179,7 @@ class ModelView {
 
   draw() {
     const { canvas } = this;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);   // más no se aprecia y gasta memoria
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (!w || !h || this.layers.some(l => l.mesh.generation !== generation)) return;
     const { canvas: glCanvas, gl, u } = context();
@@ -190,10 +190,12 @@ class ModelView {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix3fv(u.uRot, false, rotation(this.yaw + this.dYaw, this.pitch + this.dPitch));
     gl.uniform1f(u.uAspect, w / h);
+    gl.uniform2fv(u.uPan, this.pan);
+    const fit = Math.min(1, w / h) * this.zoom;    // en vertical, que quepa a lo ancho
     this.layers.forEach(({ mesh, color, frame }, i) => {
       if (i) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 8); }
       gl.uniform3fv(u.uCenter, frame.center);
-      gl.uniform1f(u.uScale, frame.scale);
+      gl.uniform1f(u.uScale, frame.scale * fit);
       gl.uniform1f(u.uDepth, frame.depth);
       gl.uniform3fv(u.uColor, color);
       gl.bindVertexArray(mesh.vao);

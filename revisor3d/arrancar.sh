@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copia de seguridad, pruebas y arranque del Revisor 3D. Uso: sh arrancar.sh [opciones de server.py]
+# Copia de seguridad, pruebas y (re)arranque del Revisor 3D. Uso: sh arrancar.sh [opciones de server.py]
 #
 # Los modelos no cambian una vez guardados, así que la copia los enlaza en vez de duplicarlos y
 # apenas ocupa. Se conservan las 5 copias más recientes de copias/.
@@ -47,5 +47,21 @@ for ruta in /proc/[0-9]*; do
   for _ in 1 2 3 4 5 6; do es_revisor "$pid" || break; sleep 0.5; done
   if es_revisor "$pid"; then kill -TERM "$pid" 2>/dev/null || true; sleep 1; fi
 done
+
+# Si está instalado como servicio (instalar.py), se reinicia el servicio en vez de arrancar otro.
+servicio="$HOME/.config/systemd/user/revisor3d.service"
+if grep -qsFx "WorkingDirectory=$aqui" "$servicio" && grep -qsF "\"--port\" \"$puerto\"" "$servicio"; then
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  systemctl --user restart revisor3d.service
+  for _ in $(seq 40); do
+    if python3 -c "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:$puerto/api/pedidos', timeout=5)" 2>/dev/null; then
+      echo "Revisor 3D en marcha como servicio en el puerto $puerto. Puedes cerrar esta ventana."
+      exit 0
+    fi
+    sleep 0.5
+  done
+  echo "El servicio no responde. Detalles: journalctl --user -u revisor3d -n 30" >&2
+  exit 1
+fi
 
 exec python3 server.py "$@"

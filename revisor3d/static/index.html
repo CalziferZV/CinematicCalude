@@ -2,7 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b2f3a">
+  <meta name="apple-mobile-web-app-title" content="Revisor 3D">
+  <link rel="manifest" href="/static/app.webmanifest">
+  <link rel="icon" href="/static/icono.png">
+  <link rel="apple-touch-icon" href="/static/icono.png">
   <title>Revisor 3D · prototipo local</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -101,13 +106,23 @@
     <section class="card">
       <h3>Registro de aprobaciones de este pedido</h3>
       <p class="muted" id="ruta-datos"></p>
-      <pre id="aprobaciones">—</pre>
+      <details><summary>Ver el registro completo</summary>
+        <pre id="aprobaciones">—</pre>
+      </details>
       <h3>Historial</h3>
       <ul id="eventos"></ul>
       <button id="btn-reset" class="secondary" hidden>Reiniciar demo</button>
       <button id="btn-archivar" class="secondary" hidden>Archivar pedido</button>
     </section>
   </main>
+
+  <dialog id="full" aria-label="Vista ampliada">
+    <div class="full-bar"><div id="full-versiones" class="grupo"></div>
+      <button type="button" id="full-cerrar">Cerrar</button></div>
+    <canvas id="full-canvas"></canvas>
+    <div id="full-vistas" class="grupo"></div>
+    <p class="hint">Arrastra para girar. Pellizca o usa la rueda para ampliar. Dos toques: vista inicial.</p>
+  </dialog>
 
   <script src="/static/viewer.js"></script>
   <script src="/static/app.js"></script>
