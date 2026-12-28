@@ -45,6 +45,7 @@ DEMO_DIR = DATA / "demo"
 ORDERS_DIR = DATA / "pedidos"
 
 MAX_JSON_BODY = 16 * 1024
+MAX_DISCARD = 64 * 1024 * 1024          # cuánto se recibe, como mucho, de una subida ya rechazada
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024    # se puede cambiar con --max-mb
 MAX_3MF_UNCOMPRESSED = 4096 * 1024 * 1024  # bytes descomprimidos de un 3MF (--max-3mf-mb)
 MAX_CHANGE_TEXT = 1000
@@ -730,6 +731,7 @@ PAGE = {p.name: p.read_bytes() for p in STATIC.iterdir() if p.is_file()}
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Revisor3D/{APP_VERSION}"
     timeout = 120                           # corta conexiones colgadas
+    body_read = False
 
     def log_message(self, fmt, *args):
         print(f"[{now_iso()}] {self.address_string()} {fmt % args}", flush=True)
@@ -754,7 +756,25 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def _discard_body(self):
+        """Termina de recibir (sin guardarlo) lo que quede de una petición rechazada.
+
+        Si se cierra la conexión a medio envío, el navegador pierde el mensaje de error."""
+        try:
+            left = min(int(self.headers.get("Content-Length", "0")), MAX_DISCARD)
+            while left > 0:
+                chunk = self.rfile.read(min(left, 1 << 16))
+                if not chunk:
+                    break
+                left -= len(chunk)
+        except (OSError, ValueError):
+            pass
+        self.close_connection = True
+
     def _json(self, status, obj):
+        if self.command == "POST" and not self.body_read:
+            self.body_read = True
+            self._discard_body()
         self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"),
                    "application/json; charset=utf-8")
 
@@ -854,6 +874,7 @@ class Handler(BaseHTTPRequestHandler):
         if err:
             return None, err
         try:
+            self.body_read = True
             data = json.loads(self.rfile.read(length) or b"{}")
         except (json.JSONDecodeError, UnicodeDecodeError):
             return None, (HTTPStatus.BAD_REQUEST, "JSON inválido")
@@ -872,6 +893,7 @@ class Handler(BaseHTTPRequestHandler):
             return None, None, err
         try:
             lector3mf.comprobar_memoria(length)
+            self.body_read = True
             data = self.rfile.read(length)
             if len(data) != length:
                 return None, None, (HTTPStatus.BAD_REQUEST, "Subida incompleta")
@@ -887,6 +909,7 @@ class Handler(BaseHTTPRequestHandler):
         return data, parsed, None
 
     def do_POST(self):
+        self.body_read = False
         url = urlparse(self.path)
         path = url.path
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
