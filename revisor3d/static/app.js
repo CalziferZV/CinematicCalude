@@ -1,6 +1,6 @@
 "use strict";
 const $ = s => document.querySelector(s);
-const APP = "0.6";           // debe coincidir con APP_VERSION en server.py
+const APP = "0.7";           // debe coincidir con APP_VERSION en server.py
 const TOUCH = matchMedia("(pointer: coarse)").matches;
 const DEMO_ID = "DEMO-0001";
 const COLOR_CURRENT = [0.78, 0.62, 0.46];
@@ -588,6 +588,8 @@ $("#btn-frente").addEventListener("click", () => setFront(null));
 $("#ver-archivados").addEventListener("click", () => { showArchived = !showArchived; loadOrders(); });
 $("#btn-archivar").addEventListener("click", async () => {
   const archive = !current.order.archivado;
+  if (archive && !confirm(`¿Archivar ${current.order.referencia}?\n\nSale de la lista y de «2. Aprobados» en el PC. ` +
+    "No se borra nada: puedes recuperarlo con «Ver archivados», debajo del selector de pedidos.")) return;
   await act("ajustes", { archivado: archive });
   if (archive) await selectOrder(DEMO_ID);
 });

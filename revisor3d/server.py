@@ -51,7 +51,7 @@ MAX_3MF_UNCOMPRESSED = 4096 * 1024 * 1024  # bytes descomprimidos de un 3MF (--m
 MAX_CHANGE_TEXT = 1000
 MAX_LABEL = 120
 
-APP_VERSION = "0.6"                     # debe coincidir con APP en static/app.js
+APP_VERSION = "0.7"                     # debe coincidir con APP en static/app.js
 DEMO_ID = "DEMO-0001"
 REAL_ID_RE = re.compile(r"^P-\d{8}-[0-9a-f]{6}$")
 VERSION_ID_RE = re.compile(r"^v\d{1,4}$")
