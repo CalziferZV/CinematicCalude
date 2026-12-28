@@ -146,6 +146,28 @@ Qué hace, y qué no:
 `arrancar.sh` hace una copia de seguridad en `copias/` (las 5 últimas; los modelos se enlazan y apenas ocupan), ejecuta las
 pruebas y reinicia. Esas copias protegen de un error al actualizar, **no de un fallo del disco**.
 
+## Puente con el PC (Windows)
+
+`windows/puente.ps1` une una carpeta de Windows con el Revisor, por Tailscale. No hay que instalar nada más: usa el
+PowerShell que ya trae Windows. Desde PowerShell, con la última versión ya en el Debian:
+
+```powershell
+scp atlantis@192.168.1.10:revisor3d-pr3/revisor3d/windows/puente.ps1 "$env:TEMP\puente.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\puente.ps1" -Instalar
+```
+
+Encuentra solo el Revisor en tu red de Tailscale, crea la carpeta `Revisor 3D` (con acceso directo en el escritorio) y
+arranca con Windows.
+
+- **1. Para revisar**: lo que guardes aquí se envía solo. El **nombre del archivo es el pedido**: un nombre nuevo crea el
+  pedido; el mismo nombre con cambios sube una revisión. No envía dos veces el mismo contenido.
+- **2. Aprobados**: el archivo exacto que has aprobado, comprobado por su SHA-256 y de solo lectura. Si deja de valer (otra
+  versión, aprobación retirada, pedido archivado) o alguien lo modifica, pasa a **Ya no vigentes**.
+- **Estado.txt**: cómo va cada pedido, los cambios pedidos y cualquier problema.
+
+No modifica modelos, no lamina y no se conecta a Bambu Studio ni a la impresora. Nunca borra tus archivos. Para quitarlo,
+el mismo comando con `-Quitar`.
+
 ## Avisos en el iPhone (ntfy)
 
 Con el Revisor ya instalado, en el Debian: `python3 revisor3d/avisos.py --configurar`, y sigue los pasos: instalar la app
@@ -281,6 +303,7 @@ kill %1
 |---|---|
 | `server.py` | Servidor HTTP, validación de STL, pedidos, versiones y aprobaciones (biblioteca estándar) |
 | `instalar.py` | Arranque automático y acceso privado por Tailscale |
+| `windows/puente.ps1` | Puente con el PC: envía lo que guardas y trae lo aprobado |
 | `avisos.py` | Avisos en el iPhone con ntfy |
 | `telegram_bot.py` | Mando por Telegram |
 | `vistas.py` | Dibuja las vistas en PNG sin gráfica ni dependencias |

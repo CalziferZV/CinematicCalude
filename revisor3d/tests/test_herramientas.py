@@ -3,6 +3,7 @@
     python3 -m unittest discover -s tests -v
 """
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -202,6 +203,15 @@ class CierreDelAnterior(unittest.TestCase):
             for p in procs.values():
                 p.kill()
                 p.wait()
+
+
+class PuenteWindows(unittest.TestCase):
+    def test_formato_que_entiende_windows_powershell(self):
+        """Sin la marca UTF-8, PowerShell 5.1 estropea los acentos; y toma las comillas tipográficas por normales."""
+        raw = (ROOT / "windows" / "puente.ps1").read_bytes()
+        self.assertTrue(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertEqual(raw.count(b"\n"), raw.count(b"\r\n"))
+        self.assertIsNone(re.search("[\u2018-\u201f]", raw.decode("utf-8")))
 
 
 class CopiaDeSeguridad(unittest.TestCase):
