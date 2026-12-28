@@ -11,6 +11,7 @@ const VIEWS = {
   perfil2: { yaw: 3 * Math.PI / 2, pitch: 0,            label: "Otro perfil", extra: true },
   arriba:  { yaw: 0,               pitch: Math.PI / 2,  label: "Desde arriba", extra: true },
   abajo:   { yaw: 0,               pitch: -Math.PI / 2, label: "Desde abajo", extra: true },
+  mini:    { yaw: 0.6,             pitch: 0.45,         label: "Miniatura", hidden: true },
 };
 
 function parseSTL(buffer) {

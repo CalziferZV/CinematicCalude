@@ -50,6 +50,7 @@ MAX_3MF_UNCOMPRESSED = 4096 * 1024 * 1024  # bytes descomprimidos de un 3MF (--m
 MAX_CHANGE_TEXT = 1000
 MAX_LABEL = 120
 
+APP_VERSION = "0.5"                     # debe coincidir con APP en static/app.js
 DEMO_ID = "DEMO-0001"
 REAL_ID_RE = re.compile(r"^P-\d{8}-[0-9a-f]{6}$")
 VERSION_ID_RE = re.compile(r"^v\d{1,4}$")
@@ -334,6 +335,8 @@ def add_version(state, data, parsed, *, source, simulated, change_request, origi
         "placas": placas,
         "aprobacion": None,
     }
+    if kind == "3mf":
+        version["aprobaciones_placas"] = {}
     state["versions"].append(version)
     return version
 
@@ -362,7 +365,14 @@ def load_state(oid):
     if not path.exists():
         return reset_demo() if oid == DEMO_ID else None
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        state = json.load(f)
+    for v in state["versions"]:
+        # Antes cada 3MF guardaba una sola aprobación; ahora hay una por placa.
+        if v.get("tipo_archivo") == "3mf" and "aprobaciones_placas" not in v:
+            old = v["aprobacion"]
+            v["aprobaciones_placas"] = {old["placa"]["id"]: old} if old else {}
+            refresh_approval(v)
+    return state
 
 
 def list_orders():
@@ -382,6 +392,30 @@ def list_orders():
     return out
 
 
+def usable_plates(version):
+    return [p for p in version.get("placas") or [] if not p.get("error")]
+
+
+def refresh_approval(version):
+    """Un 3MF está aprobado cuando lo están todas sus placas, salvo las que no se fabrican."""
+    done = version["aprobaciones_placas"]
+    skipped = version.get("placas_excluidas") or {}
+    complete = done and all(p["id"] in done or p["id"] in skipped for p in usable_plates(version))
+    version["aprobacion"] = max(done.values(), key=lambda r: r["aprobada_en"]) if complete else None
+
+
+def plates_summary(version):
+    """« (Placa 1)», « (10 placas)»… o vacío si es un STL."""
+    done = version.get("aprobaciones_placas") or {}
+    if not done:
+        return ""
+    if len(usable_plates(version)) == 1:
+        return plate_label(version["aprobacion"])
+    skipped = len(version.get("placas_excluidas") or {})
+    text = f"{len(done)} placa{'s' if len(done) != 1 else ''}"
+    return f" ({text}{f'; {skipped} no se fabrica' + ('n' if skipped != 1 else '') if skipped else ''})"
+
+
 def plate_label(approval):
     pl = approval.get("placa") if approval else None
     return f" ({pl['nombre']})" if pl else ""
@@ -394,10 +428,13 @@ def summarize(state):
     last_approved = approved[-1] if approved else None
     if latest["aprobacion"]:
         status = "aprobado"
-        text = f"Aprobado: versión {latest['id']}{plate_label(latest['aprobacion'])} lista para fabricar"
+        text = f"Aprobado: versión {latest['id']}{plates_summary(latest)} lista para fabricar"
     else:
         status = "pendiente"
         text = f"Pendiente de aprobación: versión {latest['id']}"
+        needed = [p for p in usable_plates(latest) if p["id"] not in (latest.get("placas_excluidas") or {})]
+        if len(needed) > 1:
+            text += f" · {len(latest['aprobaciones_placas'])} de {len(needed)} placas aprobadas"
         if last_approved:
             text += f" (la última aprobada era {last_approved['id']}, ya no es la vigente)"
     demo = state["order"]["tipo"] == "demo"
@@ -454,7 +491,7 @@ def add_revision(state, data, parsed, original_name, nota):
                     simulated=False,
                     change_request=nota or None, original_name=original_name)
     detail = f"Revisión «{original_name}» → {v['id']} (sha256 {v['sha256'][:12]}…). "
-    if latest["aprobacion"]:
+    if latest["aprobacion"] or latest.get("aprobaciones_placas"):
         detail += f"La aprobación de {latest['id']} deja de ser vigente. "
     state["eventos"].append({"fecha": v["creada"], "tipo": "nueva_version",
                              "detalle": detail + "Queda pendiente de aprobación."})
@@ -493,13 +530,12 @@ def approve(state, version_id, sha256, plate_id=None):
                 "error": "La vista previa de esa placa ha cambiado en disco. No se aprueba."}
     elif plate_id:
         return HTTPStatus.BAD_REQUEST, {"error": "Un STL no tiene placas."}
-    if target["aprobacion"]:
-        prev = (target["aprobacion"].get("placa") or {}).get("id")
-        if prev != (plate["id"] if plate else None):
-            return HTTPStatus.CONFLICT, {
-                "error": f"La versión {target['id']} ya está aprobada con otra placa "
-                         f"({target['aprobacion']['placa']['nombre']}). Retira esa aprobación para cambiarla."}
-        return HTTPStatus.OK, {"ok": True, "ya_aprobada": True, "aprobacion": target["aprobacion"]}
+    if plate and plate["id"] in (target.get("placas_excluidas") or {}):
+        return HTTPStatus.CONFLICT, {
+            "error": f"{plate['nombre']} está marcada como «no se fabrica». Inclúyela antes de aprobarla."}
+    done = target["aprobaciones_placas"].get(plate["id"]) if plate else target["aprobacion"]
+    if done:
+        return HTTPStatus.OK, {"ok": True, "ya_aprobada": True, "aprobacion": done}
     record = {
         "accion": "aprobada",
         "pedido": oid,
@@ -516,7 +552,11 @@ def approve(state, version_id, sha256, plate_id=None):
         "aprobada_en": now_iso(),
         "aprobada_por": "propietario (prototipo local, sin usuarios)",
     }
-    target["aprobacion"] = record
+    if plate:
+        target["aprobaciones_placas"][plate["id"]] = record
+        refresh_approval(target)
+    else:
+        target["aprobacion"] = record
     state["eventos"].append({"fecha": record["aprobada_en"], "tipo": "aprobada",
                              "detalle": f"Versión {target['id']}{plate_label(record)} aprobada "
                                         f"(sha256 {on_disk[:12]}…)"})
@@ -532,21 +572,34 @@ def append_log(oid, record):
         os.fsync(f.fileno())
 
 
-def withdraw(state, version_id, sha256, reason):
-    """Retira la aprobación de la versión vigente. El registro conserva las dos anotaciones."""
+def withdraw(state, version_id, sha256, reason, plate_id=None):
+    """Retira la aprobación de la versión vigente (de una placa, si es un 3MF).
+
+    El registro conserva las dos anotaciones."""
     latest = state["versions"][-1]
     if version_id != latest["id"] or sha256 != latest["sha256"]:
         return HTTPStatus.CONFLICT, {
             "error": f"Solo se puede retirar la aprobación de la versión vigente ({latest['id']}). "
                      "Recarga la página."}
-    old = latest["aprobacion"]
+    done = latest.get("aprobaciones_placas")
+    if done is None:
+        old = latest["aprobacion"]
+    else:
+        if plate_id is None and len(done) > 1:
+            return HTTPStatus.BAD_REQUEST, {"error": "Indica de qué placa retiras la aprobación."}
+        plate_id = plate_id or next(iter(done), None)
+        old = done.get(plate_id)
     if not old:
         return HTTPStatus.CONFLICT, {"error": f"La versión {latest['id']} no está aprobada."}
     record = {"accion": "retirada", "pedido": state["order"]["id"], "version": latest["id"],
               "sha256": latest["sha256"], "placa": old.get("placa"),
               "aprobada_en": old["aprobada_en"], "retirada_en": now_iso(), "motivo": reason or None}
     latest.setdefault("aprobaciones_retiradas", []).append(record)
-    latest["aprobacion"] = None
+    if done is None:
+        latest["aprobacion"] = None
+    else:
+        del done[plate_id]
+        refresh_approval(latest)
     state["eventos"].append({"fecha": record["retirada_en"], "tipo": "aprobacion_retirada",
                              "detalle": f"Aprobación de {latest['id']}{plate_label(old)} retirada"
                                         + (f": «{reason}»" if reason else "")
@@ -556,7 +609,38 @@ def withdraw(state, version_id, sha256, reason):
     return HTTPStatus.OK, {"ok": True}
 
 
-def add_note(state, version_id, text):
+def skip_plate(state, version_id, sha256, plate_id, skip):
+    """Marca que una placa de la versión vigente no se fabrica (o la vuelve a incluir)."""
+    latest = state["versions"][-1]
+    if version_id != latest["id"] or sha256 != latest["sha256"]:
+        return HTTPStatus.CONFLICT, {"error": f"La versión vigente es {latest['id']}. Recarga la página."}
+    plate = next((p for p in usable_plates(latest) if p["id"] == plate_id), None)
+    if plate is None or type(skip) is not bool:
+        return HTTPStatus.BAD_REQUEST, {"error": "Placa no válida"}
+    if skip and plate_id in latest["aprobaciones_placas"]:
+        return HTTPStatus.CONFLICT, {"error": f"{plate['nombre']} está aprobada: retira antes su aprobación."}
+    skipped = latest.setdefault("placas_excluidas", {})
+    if skip == (plate_id in skipped):
+        return HTTPStatus.OK, {"ok": True}
+    if skip and len(skipped) + 1 >= len(usable_plates(latest)):
+        return HTTPStatus.CONFLICT, {"error": "Tiene que quedar al menos una placa para fabricar."}
+    record = {"accion": "placa_excluida" if skip else "placa_incluida", "pedido": state["order"]["id"],
+              "version": latest["id"], "sha256": latest["sha256"],
+              "placa": {"id": plate["id"], "nombre": plate["nombre"]}, "fecha": now_iso()}
+    if skip:
+        skipped[plate_id] = record
+    else:
+        del skipped[plate_id]
+    refresh_approval(latest)
+    state["eventos"].append({"fecha": record["fecha"], "tipo": record["accion"],
+                             "detalle": f"{plate['nombre']} de {latest['id']}: "
+                                        + ("no se fabrica" if skip else "vuelve a incluirse")})
+    save_state(state)
+    append_log(state["order"]["id"], record)
+    return HTTPStatus.OK, {"ok": True}
+
+
+def add_note(state, version_id, text, plate_id=None):
     """Anota un cambio que hay que hacer en la versión vigente (no modifica el modelo)."""
     latest = state["versions"][-1]
     if state["order"]["tipo"] == "demo":
@@ -569,9 +653,14 @@ def add_note(state, version_id, text):
     if not text:
         return HTTPStatus.BAD_REQUEST, {"error": "Escribe qué hay que cambiar."}
     note = {"fecha": now_iso(), "texto": text}
+    plates = usable_plates(latest)
+    plate = next((p for p in plates if p["id"] == plate_id), None)
+    if plate and len(plates) > 1:
+        note["placa"] = plate["nombre"]
     latest.setdefault("notas", []).append(note)
     state["eventos"].append({"fecha": note["fecha"], "tipo": "cambio_pedido",
-                             "detalle": f"Cambio pedido en {latest['id']}: «{text}»"})
+                             "detalle": f"Cambio pedido en {latest['id']}"
+                                        f"{' (' + note['placa'] + ')' if 'placa' in note else ''}: «{text}»"})
     save_state(state)
     return HTTPStatus.CREATED, {"ok": True, "nota": note}
 
@@ -634,7 +723,7 @@ MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})(?:\.stl|/
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Revisor3D/0.4"
+    server_version = f"Revisor3D/{APP_VERSION}"
     timeout = 120                           # corta conexiones colgadas
 
     def log_message(self, fmt, *args):
@@ -704,7 +793,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/pedidos":
             with LOCK:
                 orders = list_orders()
-            return self._json(HTTPStatus.OK, {"pedidos": orders,
+            return self._json(HTTPStatus.OK, {"pedidos": orders, "app": APP_VERSION,
                                               "limite_bytes": MAX_UPLOAD_BYTES,
                                               "limite_3mf_descomprimido": MAX_3MF_UNCOMPRESSED})
         m = ORDER_PATH_RE.match(path)
@@ -837,7 +926,7 @@ class Handler(BaseHTTPRequestHandler):
                                             clean_text(query.get("nota"), MAX_CHANGE_TEXT))
             return self._json(status, body)
 
-        if action in ("aprobar", "cambio", "retirar", "nota", "ajustes"):
+        if action in ("aprobar", "cambio", "retirar", "nota", "ajustes", "excluir"):
             payload, err = self._read_json()
             if err:
                 return self._json(err[0], {"error": err[1]})
@@ -845,22 +934,25 @@ class Handler(BaseHTTPRequestHandler):
                 state = load_state(oid)
                 if not state:
                     return self._json(HTTPStatus.NOT_FOUND, {"error": "No existe el pedido"})
+                plate = payload.get("placa")
+                plate = None if plate in (None, "") else str(plate)
+                if plate is not None and not PLATE_ID_RE.match(plate):
+                    return self._json(HTTPStatus.BAD_REQUEST, {"error": "Placa no válida"})
                 if action == "aprobar":
                     vid = str(payload.get("version", ""))
                     if not VERSION_ID_RE.match(vid):
                         return self._json(HTTPStatus.BAD_REQUEST, {"error": "Versión no válida"})
-                    plate = payload.get("placa")
-                    plate = None if plate in (None, "") else str(plate)
-                    if plate is not None and not PLATE_ID_RE.match(plate):
-                        return self._json(HTTPStatus.BAD_REQUEST, {"error": "Placa no válida"})
                     status, body = approve(state, vid, str(payload.get("sha256", "")), plate)
                 elif action == "retirar":
                     status, body = withdraw(state, str(payload.get("version", "")),
                                             str(payload.get("sha256", "")),
-                                            clean_text(payload.get("motivo"), MAX_CHANGE_TEXT))
+                                            clean_text(payload.get("motivo"), MAX_CHANGE_TEXT), plate)
+                elif action == "excluir":
+                    status, body = skip_plate(state, str(payload.get("version", "")),
+                                              str(payload.get("sha256", "")), plate, payload.get("excluir"))
                 elif action == "nota":
                     status, body = add_note(state, str(payload.get("version", "")),
-                                            clean_text(payload.get("texto"), MAX_CHANGE_TEXT))
+                                            clean_text(payload.get("texto"), MAX_CHANGE_TEXT), plate)
                 elif action == "ajustes":
                     status, body = set_options(state, payload)
                 else:

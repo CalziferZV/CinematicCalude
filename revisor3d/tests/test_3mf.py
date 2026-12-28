@@ -269,11 +269,14 @@ class Pedidos3MF(unittest.TestCase):
         rec = r["aprobacion"]
         self.assertEqual((rec["sha256"], rec["placa"]["id"], rec["tipo_archivo"]), (v1["sha256"], "1", "3mf"))
         self.assertEqual(rec["placa"]["objetos"], ["figura"])
+        # Con una de las dos placas, la versión sigue pendiente; se aprueba al completar las dos.
+        p = self.pedido(oid)
+        self.assertEqual(p["resumen"]["estado"], "pendiente")
+        self.assertIn("1 de 2 placas", p["resumen"]["texto_estado"])
+        self.assertEqual(self.c.post(f"/api/pedidos/{oid}/aprobar", {**ok, "placa": "2"})[0], 200)
         p = self.pedido(oid)
         self.assertEqual(p["resumen"]["estado"], "aprobado")
-        self.assertIn("Placa 1", p["resumen"]["texto_estado"])
-        # Ya aprobada con la placa 1: no se puede «reaprobar» con otra.
-        self.assertEqual(self.c.post(f"/api/pedidos/{oid}/aprobar", {**ok, "placa": "2"})[0], 409)
+        self.assertIn("2 placas", p["resumen"]["texto_estado"])
 
         # Revisión: vuelve a pendiente y la aprobación de v1 deja de valer.
         st, r = self.c.upload(f"/api/pedidos/{oid}/revisiones", self.v2, nombre="Proyecto boda v2.3mf",
@@ -285,10 +288,13 @@ class Pedidos3MF(unittest.TestCase):
         self.assertEqual(self.c.post(f"/api/pedidos/{oid}/aprobar", {**ok, "placa": "1"})[0], 409)
         st, r = self.c.post(f"/api/pedidos/{oid}/aprobar", {"version": "v2", "sha256": v2["sha256"], "placa": "1"})
         self.assertEqual(st, 200, r)
+        self.assertEqual(self.pedido(oid)["resumen"]["estado"], "pendiente")   # falta la placa 2 de v2
+        self.c.post(f"/api/pedidos/{oid}/aprobar", {"version": "v2", "sha256": v2["sha256"], "placa": "2"})
         self.assertEqual(self.pedido(oid)["resumen"]["estado"], "aprobado")
         log = [json.loads(l) for l in (TMP / "pedidos" / oid / "aprobaciones.jsonl").read_text().splitlines()]
         self.assertEqual([(a["version"], a["sha256"], a["placa"]["id"]) for a in log],
-                         [("v1", server.sha256_bytes(self.v1), "1"), ("v2", server.sha256_bytes(self.v2), "1")])
+                         [(v, server.sha256_bytes(d), placa) for v, d in (("v1", self.v1), ("v2", self.v2))
+                          for placa in ("1", "2")])
 
     def test_mezcla_stl_y_3mf(self):
         st, r = self.c.upload("/api/pedidos", figure_stl(13, 35), nombre="figura.stl")

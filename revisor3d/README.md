@@ -49,8 +49,9 @@ Orientación: **Z hacia arriba y el frente mirando a −Y**, como la vista «Fre
 - Se respetan las **unidades** del archivo (micras, mm, cm, pulgadas, pies, metros → mm), la **posición** (las
   transformaciones de cada objeto y de cada componente, incluida la placa en la que está) y la **orientación**
   (rotaciones y espejos). Se muestran las medidas y la posición en el proyecto de cada placa.
-- **Varias placas** (proyectos de Bambu Studio / Orca, `Metadata/model_settings.config`): eliges la placa en cada
-  versión y la aprobación queda ligada a ella. Un 3MF sin placas se muestra como «Escena completa».
+- **Varias placas** (proyectos de Bambu Studio / Orca, `Metadata/model_settings.config`): se ven todas en miniatura y
+  **cada una se aprueba por separado** (o todas las pendientes de una vez). La versión queda aprobada cuando lo están
+  todas, salvo las que marques como «no se fabrica». Al comparar, se señalan las que son iguales a la otra versión. Un 3MF sin placas se muestra como «Escena completa».
 - Se omiten las piezas que no se imprimen: modificadores, volúmenes negativos y bloqueadores/forzadores de soporte.
 - Si no hay geometría utilizable, se explica el motivo en vez de mostrar una vista vacía: placa vacía, solo
   modificadores, archivo laminado (solo G-code), geometría de extensiones no compatibles (beam lattice, slices,
@@ -158,9 +159,10 @@ ordenador con `scp atlantis@192.168.1.10:revisor3d-pr3/revisor3d/samples/proyect
 
 1. **Nuevo pedido desde un STL o 3MF** → elige `proyecto_v1.3mf` → «Pendiente de aprobación: versión v1».
 2. En «Placa a revisar» cambia entre *Placa 1 — figura* y *Placa 2 — peana_repuesto*: cambian las vistas, las medidas
-   y la posición. Vuelve a la placa 1 y pulsa **Aprobar v1 · Placa 1** → «Aprobado: versión v1 (Placa 1)».
+   y la posición. Vuelve a la placa 1 y pulsa **Aprobar v1 · Placa 1** → «1 de 2 placas
+   aprobadas»; aprueba también la 2 → «Aprobado: versión v1 (2 placas)».
 3. **Subir revisión** con `proyecto_v2.3mf` → v2 encima de v1 a la misma escala, estado **pendiente**.
-4. **Aprobar v2 · Placa 1** → «Aprobado: versión v2 (Placa 1)». El registro muestra el SHA-256 del 3MF y la placa.
+4. **Aprobar las 2 pendientes** → «Aprobado: versión v2 (2 placas)». El registro muestra el SHA-256 del 3MF y cada placa.
 5. Sube un archivo que no sirva (por ejemplo, un `.gcode.3mf` laminado): aparece el motivo y no se crea nada.
 
 **Pedido real con STL** (igual que antes):
@@ -211,7 +213,8 @@ kill %1
 | `GET /modelos/<id>/<vN>/placa-<P>.bin` | Geometría de la placa P de un 3MF (malla indexada, mm) |
 | `POST /api/pedidos/<id>/aprobar` | JSON `{"version":"vN","sha256":"…"}` (+ `"placa":"P"` si es un 3MF) |
 | `GET /archivos/<id>/<vN>` | Descarga el archivo original de una versión |
-| `POST /api/pedidos/<id>/retirar` | JSON `{"version","sha256","motivo"}`. Retira la aprobación vigente |
+| `POST /api/pedidos/<id>/retirar` | JSON `{"version","sha256","placa","motivo"}`. Retira la aprobación vigente (de esa placa) |
+| `POST /api/pedidos/<id>/excluir` | JSON `{"version","sha256","placa","excluir":true\|false}`. Placa que no se fabrica |
 | `POST /api/pedidos/<id>/nota` | JSON `{"version","texto"}`. Anota un cambio pendiente |
 | `POST /api/pedidos/<id>/ajustes` | JSON `{"giro_frente":0\|90\|180\|270,"archivado":true\|false}` |
 | `POST /api/pedidos/DEMO-0001/cambio` | JSON `{"texto":"…"}` (solo demo, simulado) |
@@ -260,8 +263,8 @@ journalctl -u revisor3d -f
 - Sin usuarios ni contraseña: acceso por túnel SSH.
 - No se pueden renombrar ni borrar pedidos desde la interfaz (sí archivar).
 - El frente se elige entre cuatro lados; no se puede tumbar un modelo que venga acostado.
-- Cada versión de un 3MF se aprueba con una placa; para aprobar otra, retira antes la aprobación.
+- Las placas se ven tal como se imprimen; no se muestra el modelo montado a partir de sus piezas.
 - 3MF: no se muestran colores del AMS, ni pinturas, ni texturas; no se lamina.
 - Los 3MF de ejemplo son sintéticos (imitan la estructura de Bambu Studio). El lector se ha probado además con
-  3MF reales de los repositorios públicos de Bambu Studio y Orca Slicer, que no tienen placas.
+  3MF reales de Bambu Studio, entre ellos uno de 10 placas.
 - Los STL de ejemplo de la demo sirven para ver y comparar; no están preparados para imprimir.

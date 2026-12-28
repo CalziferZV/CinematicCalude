@@ -1,5 +1,6 @@
 "use strict";
 const $ = s => document.querySelector(s);
+const APP = "0.5";           // debe coincidir con APP_VERSION en server.py
 const DEMO_ID = "DEMO-0001";
 const COLOR_CURRENT = [0.78, 0.62, 0.46];
 const COLOR_OTHER = [0.62, 0.66, 0.74];
@@ -14,6 +15,7 @@ let views = [];              // recuadros activos
 let overlay = false;         // superponer las dos versiones comparadas
 let extraViews = false;      // mostrar también el otro perfil, arriba y abajo
 let showArchived = false;
+let shownPlate = null;       // placa de la versión vigente que se está viendo
 let renderToken = 0;         // descarta renderizados que ya no tocan
 let drag = {};               // giro compartido por columna: {frente:{dYaw,pitch}, ...}
 
@@ -56,13 +58,18 @@ const is3mf = v => v.tipo_archivo === "3mf";
 const usablePlates = v => (v.placas || []).filter(p => !p.error);
 const mm = a => a.map(d => d.toFixed(1)).join(" × ");
 
-// Placa que se muestra de cada versión: la elegida, la aprobada, la misma que la vigente o la primera.
+const approvalsOf = v => v.aprobaciones_placas || {};
+const skippedOf = v => v.placas_excluidas || {};
+const isDone = (v, p) => p.id in approvalsOf(v) || p.id in skippedOf(v);
+const plural = n => `${n} placa${n === 1 ? "" : "s"}`;
+const pendingPlates = v => usablePlates(v).filter(p => !isDone(v, p));
+
+// Placa que se muestra de cada versión: la elegida, la misma que la vigente, la primera pendiente o la primera.
 function plateOf(v, prefer) {
   if (!is3mf(v)) return null;
   const ok = usablePlates(v);
   const pick = id => ok.find(p => p.id === id);
-  return pick(plateSel[v.id]) || pick(v.aprobacion && v.aprobacion.placa && v.aprobacion.placa.id)
-    || pick(prefer) || ok[0] || null;
+  return pick(plateSel[v.id]) || pick(prefer) || pendingPlates(v)[0] || ok[0] || null;
 }
 
 function meshUrl(orderId, v, plate) {
@@ -109,8 +116,26 @@ async function approve(v, plate) {
   try {
     await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/aprobar`,
       { version: v.id, sha256: v.sha256, ...(plate ? { placa: plate.id } : {}) });
+    delete plateSel[v.id];           // pasa sola a la siguiente placa pendiente
   } catch (e) { alert(e.message); }
   await refresh();
+}
+
+async function approveAll(v) {
+  const todo = pendingPlates(v);
+  if (!confirm(`Vas a aprobar ${todo.length} placas de la versión ${v.id}:\n\n` +
+    todo.map(p => `• ${p.nombre}: ${p.objetos.join(", ")}`).join("\n") +
+    `\n\nSHA-256: ${v.sha256}\n\nComprueba antes que las has revisado todas. ¿Confirmas?`)) return;
+  try {
+    for (const p of todo)
+      await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/aprobar`, { version: v.id, sha256: v.sha256, placa: p.id });
+  } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+function selectPlate(v, id) {
+  plateSel = { ...(v.id === current.resumen.version_vigente ? {} : plateSel), [v.id]: id };
+  renderVersions(current);
 }
 
 // Acciones sobre el pedido actual: muestran el error y recargan siempre el estado real.
@@ -120,10 +145,10 @@ async function act(action, body) {
   await refresh();
 }
 
-function withdraw(v) {
-  const reason = prompt(`Vas a retirar la aprobación de ${v.id}. El pedido volverá a «Pendiente» y ` +
+function withdraw(v, plate) {
+  const reason = prompt(`Vas a retirar la aprobación de ${v.id}${plate ? ` · ${plate.nombre}` : ""}. El pedido volverá a «Pendiente» y ` +
     "el registro conservará las dos anotaciones.\n\nMotivo (opcional):", "");
-  if (reason !== null) act("retirar", { version: v.id, sha256: v.sha256, motivo: reason });
+  if (reason !== null) act("retirar", { version: v.id, sha256: v.sha256, motivo: reason, ...(plate ? { placa: plate.id } : {}) });
 }
 
 function plateBlock(v, plate) {
@@ -131,19 +156,15 @@ function plateBlock(v, plate) {
   const info = v.modelo_3mf || {};
   const out = [el("div", { class: "hash" }, ["3MF", info.aplicacion, `unidad: ${info.unidad}`,
     `${info.placas} placa${info.placas === 1 ? "" : "s"}`, kb(v.tamano_bytes)].filter(Boolean).join(" · "))];
-  const sel = el("select", { "aria-label": `Placa de ${v.id}`, onchange: e => {
-    plateSel[v.id] = e.target.value; renderVersions(current); } });
+  const sel = el("select", { "aria-label": `Placa de ${v.id}`, onchange: e => selectPlate(v, e.target.value) });
   for (const p of v.placas) {
     const o = el("option", { value: p.id },
-      `${p.nombre}${p.objetos.length ? ` — ${p.objetos.join(", ")}` : ""}${p.error ? " (sin geometría)" : ""}`);
+      `${p.nombre}${p.objetos.length ? ` — ${p.objetos.join(", ")}` : ""}${p.error ? " (sin geometría)" : p.id in approvalsOf(v) ? " ✓" : p.id in skippedOf(v) ? " (no se fabrica)" : ""}`);
     if (p.error) o.disabled = true;
     if (plate && p.id === plate.id) o.selected = true;
     sel.append(o);
   }
-  const locked = v.aprobacion && v.aprobacion.placa;
-  if (locked) sel.disabled = true;
-  out.push(el("div", { class: "placa-row" }, el("label", {}, "Placa a revisar ", sel),
-    locked ? el("span", { class: "muted" }, " (fijada por la aprobación)") : null));
+  out.push(el("div", { class: "placa-row" }, el("label", {}, "Placa a revisar ", sel)));
   if (plate) {
     out.push(el("div", { class: "hash" },
       `${mm(plate.dimensiones_mm)} mm (X × Y × Z) · posición en el proyecto: de (${mm(plate.caja_min)}) a ` +
@@ -162,19 +183,28 @@ function versionCard(v, isLatest, plate) {
   if (isLatest) tags.append(el("span", { class: "tag cur" }, "Vigente"));
   tags.append(v.aprobacion
     ? el("span", { class: "tag ok" }, `Aprobada ${fmt(v.aprobacion.aprobada_en)}` +
-        (v.aprobacion.placa ? ` · ${v.aprobacion.placa.nombre}` : ""))
+        (is3mf(v) ? ` · ${plural(Object.keys(approvalsOf(v)).length)}` : ""))
+    : Object.keys(approvalsOf(v)).length
+      ? el("span", { class: "tag pend" }, `${Object.keys(approvalsOf(v)).length} de ${usablePlates(v).length - Object.keys(skippedOf(v)).length} placas aprobadas`)
     : el("span", { class: "tag pend" }, isLatest ? "Pendiente de aprobación" : "No aprobada"));
   if (v.simulada) tags.append(el("span", { class: "tag sim" }, "CAMBIO SIMULADO"));
   tags.append(el("span", { class: "tag" }, is3mf(v) ? "3MF" : "STL"));
 
   const action = el("div", { class: "acciones" });
   if (isLatest) {
-    const label = plate && v.placas.length > 1 ? ` · ${plate.nombre}` : "";
-    const btn = el("button", { class: "aprobar", onclick: () => approve(v, plate) },
-      v.aprobacion ? `${v.id} aprobada ✓` : `Aprobar ${v.id}${label}`);
-    if (v.aprobacion || (is3mf(v) && !plate)) btn.disabled = true;
-    action.append(btn);
-    if (v.aprobacion) action.append(el("button", { class: "secondary", onclick: () => withdraw(v) }, "Retirar aprobación"));
+    const many = usablePlates(v).length > 1;
+    const done = plate ? plate.id in approvalsOf(v) : !!v.aprobacion;
+    const skipped = plate && plate.id in skippedOf(v);
+    const name = many ? `${v.id} · ${plate.nombre}` : v.id;
+    if (!skipped) {
+      const btn = el("button", { class: "aprobar", onclick: () => approve(v, plate) }, done ? `${name} aprobada ✓` : `Aprobar ${name}`);
+      if (done || (is3mf(v) && !plate)) btn.disabled = true;
+      action.append(btn);
+    }
+    if (done) action.append(el("button", { class: "secondary", onclick: () => withdraw(v, plate) }, "Retirar aprobación"));
+    else if (many) action.append(el("button", { class: "secondary",
+      onclick: () => act("excluir", { version: v.id, sha256: v.sha256, placa: plate.id, excluir: !skipped }) },
+      skipped ? `Volver a incluir ${plate.nombre}` : "Esta placa no se fabrica"));
   }
   action.append(el("a", { class: "descargar", href: `/archivos/${encodeURIComponent(current.order.id)}/${v.id}` },
     "Descargar original"));
@@ -194,7 +224,7 @@ function versionCard(v, isLatest, plate) {
       "se muestra un modelo de ejemplo pregenerado (nariz más corta y recta) para probar el flujo.") : null,
     !v.simulada && v.cambio_solicitado ? el("div", { class: "muted" }, `Qué cambia: ${v.cambio_solicitado}`) : null,
     (v.notas || []).length ? el("div", { class: "notas" }, el("strong", {}, `Cambios pedidos en ${v.id}:`),
-      el("ul", {}, ...v.notas.map(n => el("li", {}, `${n.texto} (${fmt(n.fecha)})`)))) : null,
+      el("ul", {}, ...v.notas.map(n => el("li", {}, `${n.placa ? `${n.placa}: ` : ""}${n.texto} (${fmt(n.fecha)})`)))) : null,
     stl.aviso ? el("div", { class: "aviso-unid" }, stl.aviso) : null,
     is3mf(v) ? null : el("div", { class: "hash" },
       [dims, stl.formato && `STL ${stl.formato}`, stl.triangulos && `${stl.triangulos.toLocaleString("es-ES")} triángulos`,
@@ -206,6 +236,62 @@ function versionCard(v, isLatest, plate) {
   return { card, grid };
 }
 
+// Miniaturas de todas las placas de la versión vigente. Se cargan de una en una y solo se conserva
+// la imagen, para que un proyecto con muchas placas no llene la memoria de la gráfica.
+const thumbs = new Map();    // clave -> canvas ya dibujado
+function platesPanel(state, v, plate, other) {
+  if ((v.placas || []).length < 2) return null;
+  const todo = pendingPlates(v);
+  const grid = el("div", { class: "placas" });
+  const jobs = [];
+  for (const p of v.placas) {
+    const twin = !p.error && other && (other.placas || []).find(q => q.sha256_vista === p.sha256_vista);
+    const [cls, text] = p.error ? ["pend", "Sin geometría"] : p.id in approvalsOf(v) ? ["ok", "Aprobada ✓"]
+      : p.id in skippedOf(v) ? ["", "No se fabrica"] : ["pend", "Pendiente"];
+    const pic = el("div", { class: "miniatura" });
+    const btn = el("button", { class: `placa${plate && p.id === plate.id ? " elegida" : ""}`, type: "button",
+      title: p.error || p.objetos.join(", "), "aria-pressed": String(!!plate && p.id === plate.id),
+      onclick: () => selectPlate(v, p.id) }, pic, el("strong", {}, p.nombre),
+      el("span", { class: "piezas" }, p.error || p.objetos.join(", ")), el("span", { class: `tag ${cls}` }, text),
+      twin ? el("span", { class: "tag" }, `Igual que en ${other.id}`) : null);
+    if (p.error) btn.disabled = true;
+    else jobs.push({ pic, url: meshUrl(state.order.id, v, p), turn: state.order.giro_frente || 0 });
+    grid.append(btn);
+  }
+  const head = el("div", { class: "version-head" }, el("h3", {}, `Todas las placas de ${v.id}`));
+  if (todo.length > 1) head.append(el("button", { class: "aprobar", onclick: () => approveAll(v) }, `Aprobar las ${todo.length} pendientes`));
+  const card = el("section", { class: "card", id: "placas-card" }, head,
+    el("p", { class: "muted" }, "Pulsa una para revisarla abajo. La versión queda aprobada cuando lo estén todas las que se fabrican. " +
+      "Cada miniatura se ajusta a su recuadro: aquí los tamaños no son comparables."), grid);
+  return { card, jobs };
+}
+
+async function drawThumbs(jobs, token, keep) {
+  if (thumbs.size > 200) thumbs.clear();
+  for (const { pic, url, turn } of jobs) {
+    const key = `${url}|${turn}`;
+    if (!thumbs.has(key)) {
+      try {
+        const mesh = await Viewer.loadMesh(url);
+        if (token !== renderToken) return;
+        const canvas = el("canvas", { "aria-hidden": "true" });
+        pic.replaceChildren(canvas);
+        // En diagonal ocupa más que de frente: se ajusta a la diagonal para que nunca se recorte.
+        const frame = Viewer.commonFrame([mesh]).views[0];
+        frame.scale = frame.depth;
+        new Viewer.ModelView(canvas, [{ mesh, frame, color: COLOR_CURRENT }], "mini", turn).draw();
+        thumbs.set(key, canvas);
+        Viewer.keepOnly(keep);
+      } catch (err) {
+        if (token !== renderToken) return;
+        pic.textContent = err.message;
+        continue;
+      }
+    }
+    pic.replaceChildren(thumbs.get(key));
+  }
+}
+
 function setFront(viewName) {
   const turn = viewName ? Math.round(Viewer.VIEWS[viewName].yaw * 180 / Math.PI) : -(current.order.giro_frente || 0);
   drag = {};
@@ -215,7 +301,7 @@ function setFront(viewName) {
 // Rejilla de recuadros para una versión (o para las dos superpuestas).
 function fillGrid(grid, layers, caption) {
   for (const [name, info] of Object.entries(Viewer.VIEWS)) {
-    if (info.extra && !extraViews) continue;
+    if (info.hidden || (info.extra && !extraViews)) continue;
     const label = el("div", { class: "lbl" }, el("span", {}, `${info.label} · ${caption}`));
     if (["perfil", "espalda", "perfil2"].includes(name))
       label.append(el("button", { class: "link", title: "Usar este lado como frente en todo el pedido",
@@ -238,7 +324,7 @@ async function renderVersions(state) {
   if (!compareId || compareId === latest.id || !versions.some(v => v.id === compareId))
     compareId = versions.length > 1 ? versions[versions.length - 2].id : null;
   const shown = [latest, ...versions.filter(v => v.id === compareId)];
-  const latestPlate = plateOf(latest);
+  const latestPlate = shownPlate = plateOf(latest);
   const plates = shown.map((v, i) => i === 0 ? latestPlate : plateOf(v, latestPlate && latestPlate.id));
 
   // Barra de comparación
@@ -253,7 +339,8 @@ async function renderVersions(state) {
   const cont = $("#versiones");
   const cards = shown.map((v, i) => versionCard(v, i === 0, plates[i]));
   const loading = el("div", { class: "msg", role: "status" }, "Cargando el modelo…");
-  cont.replaceChildren(loading, ...cards.map(c => c.card));
+  const panel = platesPanel(state, latest, latestPlate, shown[1]);
+  cont.replaceChildren(...(panel ? [panel.card] : []), loading, ...cards.map(c => c.card));
 
   try {
     const urls = shown.map((v, i) => {
@@ -273,7 +360,7 @@ async function renderVersions(state) {
         (frame.separated ? " (están en zonas distintas del proyecto: cada una se centra en su modelo)" : "");
     if (overlay && shown.length > 1) {
       const grid = el("div", { class: "vistas" });
-      cont.prepend(el("section", { class: "card", id: "superpuestas" },
+      loading.before(el("section", { class: "card", id: "superpuestas" },
         el("h3", {}, `${latest.id} y ${compareId} superpuestas`),
         el("div", { class: "leyenda" }, el("span", { class: "muestra vigente" }), `${latest.id} (vigente)`,
           el("span", { class: "muestra otra" }), `${compareId}: asoma solo donde sobresale`), grid));
@@ -284,6 +371,7 @@ async function renderVersions(state) {
     }
     loading.className = "hint";
     loading.textContent = `Recuadro ≈ ${size} de alto. Arrastra para girar (las vistas iguales giran juntas). Doble clic: vista fija.`;
+    if (panel) await drawThumbs(panel.jobs, token, urls);
   } catch (err) {
     if (token !== renderToken) return;
     cards.forEach(c => c.grid.remove());
@@ -320,7 +408,8 @@ function render(state) {
 
   $("#ruta-datos").textContent = `Se guarda al aprobar o retirar una aprobación, en ${demo ? "data/demo/" : `data/pedidos/${o.id}/`}` +
     "state.json y aprobaciones.jsonl (este último solo se amplía).";
-  const aprob = state.versions.flatMap(v => [...(v.aprobaciones_retiradas || []), ...(v.aprobacion ? [v.aprobacion] : [])]);
+  const aprob = state.versions.flatMap(v => [...(v.aprobaciones_retiradas || []), ...Object.values(skippedOf(v)),
+    ...(is3mf(v) ? Object.values(approvalsOf(v)) : v.aprobacion ? [v.aprobacion] : [])]);
   $("#aprobaciones").textContent = aprob.length ? JSON.stringify(aprob, null, 2) : "Ninguna versión aprobada todavía.";
   $("#eventos").replaceChildren(...[...state.eventos].reverse().map(e =>
     el("li", {}, `${fmt(e.fecha)} — ${e.detalle}`)));
@@ -329,6 +418,7 @@ function render(state) {
 
 async function loadOrders() {
   const data = await api("/api/pedidos");
+  if (data.app !== APP) throw new Error("El Revisor se ha actualizado: recarga esta página con Ctrl+F5.");
   limitBytes = data.limite_bytes;
   $("#limite").textContent = `STL (binario o ASCII) o 3MF de Bambu Studio u otro laminador, máximo ` +
     `${(limitBytes / 1048576).toFixed(0)} MB, sin máximo de triángulos. ` +
@@ -404,7 +494,8 @@ $("#nota-form").addEventListener("submit", async e => {
   e.preventDefault();
   try {
     const v = current.resumen.version_vigente;
-    await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/nota`, { version: v, texto: $("#nota-texto").value });
+    await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/nota`, { version: v, texto: $("#nota-texto").value,
+      ...(shownPlate ? { placa: shownPlate.id } : {}) });
     e.target.reset();
     await refresh();
     setMsg("#nota-msg", `Cambio anotado en ${v}. El modelo no se modifica solo: corrígelo y súbelo como revisión.`, "ok");

@@ -49,6 +49,57 @@ class Herramientas(unittest.TestCase):
                          [("aprobada", "1"), ("retirada", "1"), ("aprobada", "2")])
         self.assertEqual({x["sha256"] for x in log}, {v["sha256"]})
 
+    def test_retirar_una_placa_y_excluir(self):
+        url, v = self.crear()
+        base = {"version": "v1", "sha256": v["sha256"]}
+        for placa in ("1", "2"):
+            self.c.post(f"{url}/aprobar", {**base, "placa": placa})
+        self.assertEqual(self.c.post(f"{url}/retirar", base)[0], 400)               # hay dos: ¿cuál?
+        self.assertEqual(self.c.post(f"{url}/excluir", {**base, "placa": "2", "excluir": True})[0], 409)
+        self.assertEqual(self.c.post(f"{url}/retirar", {**base, "placa": "2"})[0], 200)
+        p = self.estado(url)
+        self.assertEqual(p["resumen"]["estado"], "pendiente")
+        self.assertEqual(list(p["versions"][0]["aprobaciones_placas"]), ["1"])
+        # Al decir que la 2 no se fabrica, basta con la 1; al volver a incluirla, falta otra vez.
+        self.assertEqual(self.c.post(f"{url}/excluir", {**base, "placa": "2", "excluir": True})[0], 200)
+        p = self.estado(url)
+        self.assertEqual(p["resumen"]["estado"], "aprobado")
+        self.assertIn("1 no se fabrica", p["resumen"]["texto_estado"])
+        self.assertEqual(self.c.post(f"{url}/aprobar", {**base, "placa": "2"})[0], 409)
+        self.assertEqual(self.c.post(f"{url}/excluir", {**base, "placa": "2", "excluir": False})[0], 200)
+        self.assertEqual(self.estado(url)["resumen"]["estado"], "pendiente")
+
+    def test_excluir_no_aprueba_nada_por_si_solo(self):
+        url, v = self.crear()
+        base = {"version": "v1", "sha256": v["sha256"]}
+        self.assertEqual(self.c.post(f"{url}/excluir", {**base, "placa": "1", "excluir": True})[0], 200)
+        self.assertEqual(self.estado(url)["resumen"]["estado"], "pendiente")
+        self.assertEqual(self.c.post(f"{url}/excluir", {**base, "placa": "2", "excluir": True})[0], 409)
+        for bad in ({"placa": "9", "excluir": True}, {"placa": "2", "excluir": "si"}, {"excluir": True}):
+            self.assertEqual(self.c.post(f"{url}/excluir", {**base, **bad})[0], 400)
+
+    def test_aprobacion_antigua_de_una_placa(self):
+        """Un pedido aprobado con la versión anterior conserva esa placa y pide las que faltan."""
+        url, v = self.crear()
+        oid = url.rsplit("/", 1)[1]
+        self.c.post(f"{url}/aprobar", {"version": "v1", "sha256": v["sha256"], "placa": "1"})
+        path = server.state_path(oid)
+        raw = json.loads(path.read_text())
+        old = raw["versions"][0].pop("aprobaciones_placas")["1"]
+        raw["versions"][0]["aprobacion"] = old
+        path.write_text(json.dumps(raw))
+        p = self.estado(url)
+        self.assertEqual(p["versions"][0]["aprobaciones_placas"], {"1": old})
+        self.assertIn("1 de 2 placas", p["resumen"]["texto_estado"])
+        # Si el proyecto solo tenía esa placa, sigue aprobado.
+        raw["versions"][0]["placas"].pop()
+        path.write_text(json.dumps(raw))
+        self.assertEqual(self.estado(url)["resumen"]["estado"], "aprobado")
+
+    def test_pagina_y_servidor_tienen_la_misma_version(self):
+        js = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn(f'const APP = "{server.APP_VERSION}"', js)
+
     def test_no_retira_versiones_anteriores(self):
         url, v = self.crear(figure_stl(13, 35), "a.stl")
         base = {"version": "v1", "sha256": v["sha256"]}
