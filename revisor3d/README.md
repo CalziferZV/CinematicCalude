@@ -8,7 +8,7 @@ Asistente privado para revisar figuras personalizadas antes de fabricarlas.
 
 Requisitos y privacidad:
 - Sin dependencias: solo Python 3 (incluido en Debian). Sin pip, sin npm, sin CDNs.
-- No se conecta a WhatsApp, Meshy, Rodin, Bambu Studio ni a la impresora, ni llama a servicios de pago.
+- No se conecta a WhatsApp, Meshy, Rodin, Bambu Studio ni a la impresora, ni llama a servicios de pago. Telegram es opcional y solo se conecta si lo configuras.
   La página tiene una Content-Security-Policy que impide al navegador cargar o enviar nada fuera del propio servidor.
 - Escucha solo en `127.0.0.1`: se usa a través de Tailscale o de un túnel SSH.
 
@@ -146,6 +146,32 @@ Qué hace, y qué no:
 `arrancar.sh` hace una copia de seguridad en `copias/` (las 5 últimas; los modelos se enlazan y apenas ocupan), ejecuta las
 pruebas y reinicia. Esas copias protegen de un error al actualizar, **no de un fallo del disco**.
 
+## Mando por Telegram
+
+Con el Revisor ya instalado (`instalar.py`), un bot privado te manda las vistas y te deja aprobar, pedir cambios y enviar
+archivos desde el chat.
+
+1. En Telegram, abre [@BotFather](https://t.me/BotFather), envía `/newbot`, elige un nombre y copia el **token**. Es como
+   una contraseña: no lo compartas.
+2. En el Debian: `python3 revisor3d/telegram_bot.py --configurar`. Pega el token y manda al bot el código que aparece.
+
+| En el chat | Qué hace |
+|---|---|
+| `/pedidos` | Lista los pedidos; al abrir uno manda frente, perfil y espalda, con botones |
+| ✅ Aprobar | Enseña el SHA-256 completo y pide confirmación. Placa por placa; pasa sola a la siguiente |
+| ✏️ Pedir un cambio | Respondes con el texto y queda anotado en la versión. No modifica el modelo |
+| 🔍 Comparar | Las dos versiones superpuestas, a la misma escala |
+| Enviar un `.3mf` o `.stl` | Pregunta si es un pedido nuevo o una revisión. Máximo 20 MB (límite de Telegram) |
+
+- Avisa cuando se sube una versión o se aprueba algo desde otro sitio.
+- **Solo atiende a la cuenta emparejada**, en su chat privado. A los demás no les contesta.
+- No abre puertos: el Debian pregunta a Telegram si hay mensajes. Usa la misma API que la web y las mismas reglas; un
+  botón de una versión anterior no aprueba la nueva. Las aprobaciones quedan firmadas como «propietario (Telegram)».
+- **Lo que pasa por los servidores de Telegram**: nombres y estado de los pedidos, las imágenes y lo que escribas o envíes
+  al chat. Los STL y 3MF guardados en el Debian no se mandan.
+- El token se guarda en `~/.config/revisor3d/telegram.json`, legible solo por tu usuario.
+- `--estado` comprueba que funciona; `--quitar` lo para y borra el token. Mensajes: `journalctl --user -u revisor3d-telegram`.
+
 ## Arrancar en Debian (servidor sin escritorio)
 
 ```bash
@@ -245,6 +271,8 @@ kill %1
 |---|---|
 | `server.py` | Servidor HTTP, validación de STL, pedidos, versiones y aprobaciones (biblioteca estándar) |
 | `instalar.py` | Arranque automático y acceso privado por Tailscale |
+| `telegram_bot.py` | Mando por Telegram |
+| `vistas.py` | Dibuja las vistas en PNG sin gráfica ni dependencias |
 | `arrancar.sh` | Copia de seguridad, pruebas y (re)arranque |
 | `lector3mf.py` | Lector de 3MF: ZIP con límites, unidades, transformaciones, componentes, placas de Bambu Studio |
 | `static/viewer.js` | Visor STL en WebGL hecho a mano, con encuadre común para comparar a la misma escala |
@@ -252,6 +280,7 @@ kill %1
 | `generate_samples.py` | Genera los STL de la demo y los 3MF de ejemplo con estructura de Bambu Studio (`samples/`) |
 | `tests/test_flujo.py` | Pruebas de la demo |
 | `tests/test_herramientas.py` | Pruebas de retirar, anotar, frente, archivar, descargar, copias y pedidos con el formato anterior |
+| `tests/test_telegram.py` | Pruebas del bot con un Telegram simulado, y de las imágenes |
 | `tests/test_acceso.py` | Pruebas de quién puede entrar y del instalador |
 | `tests/test_3mf.py` | Pruebas de 3MF: proyecto de 2 placas, unidades, orientación/espejo, componentes, placa vacía, inválidos (ZIP bomba, XML con entidades, G-code, cifrado…), revisión y aprobación por placa |
 | `tests/test_pedidos.py` | Pruebas de pedidos reales: dos STL, archivos inválidos, límite, nombres seguros, revisión que invalida la aprobación, separación demo/reales, migración |

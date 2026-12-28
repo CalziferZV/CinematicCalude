@@ -835,6 +835,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.user = f"{login} (Tailscale)"
                 return True
         elif urlparse("//" + self.headers.get("Host", "")).hostname in LOOPBACK_HOSTS:
+            if self.headers.get("X-Revisor-Canal") == "telegram":
+                self.user = "propietario (Telegram)"
             return True
         self._json(HTTPStatus.FORBIDDEN, {
             "error": "Esta cuenta o dispositivo no tiene permiso para entrar en el Revisor 3D."})

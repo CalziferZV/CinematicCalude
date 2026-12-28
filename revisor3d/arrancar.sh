@@ -55,6 +55,8 @@ if grep -qsFx "WorkingDirectory=$aqui" "$servicio" && grep -qsF "\"--port\" \"$p
   systemctl --user restart revisor3d.service
   for _ in $(seq 40); do
     if python3 -c "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://127.0.0.1:$puerto/api/pedidos', timeout=5)" 2>/dev/null; then
+      # El bot de Telegram, si está configurado, se reinicia con la versión nueva.
+      systemctl --user try-restart revisor3d-telegram.service 2>/dev/null || true
       echo "Revisor 3D en marcha como servicio en el puerto $puerto. Puedes cerrar esta ventana."
       exit 0
     fi
