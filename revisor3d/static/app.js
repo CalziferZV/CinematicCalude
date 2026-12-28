@@ -418,7 +418,9 @@ function render(state) {
 
 async function loadOrders() {
   const data = await api("/api/pedidos");
-  if (data.app !== APP) throw new Error("El Revisor se ha actualizado: recarga esta página con Ctrl+F5.");
+  if (data.app !== APP) throw new Error(!data.app || data.app < APP
+    ? "En el servidor sigue abierto un Revisor antiguo. Cierra las ventanas de PowerShell y lanza de nuevo el comando de arranque."
+    : "El Revisor se ha actualizado: recarga esta página con Ctrl+F5.");
   limitBytes = data.limite_bytes;
   $("#limite").textContent = `STL (binario o ASCII) o 3MF de Bambu Studio u otro laminador, máximo ` +
     `${(limitBytes / 1048576).toFixed(0)} MB, sin máximo de triángulos. ` +

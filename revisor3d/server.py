@@ -722,6 +722,11 @@ DOWNLOAD_PATH_RE = re.compile(r"^/archivos/([A-Za-z0-9-]{1,40})/(v\d{1,4})$")
 MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})(?:\.stl|/placa-(\d{1,4})\.bin)$")
 
 
+# La página se lee una sola vez, al arrancar: si se actualiza el repositorio con el servidor en
+# marcha, sigue sirviendo la suya en vez de mezclar una página nueva con un servidor antiguo.
+PAGE = {p.name: p.read_bytes() for p in STATIC.iterdir() if p.is_file()}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = f"Revisor3D/{APP_VERSION}"
     timeout = 120                           # corta conexiones colgadas
@@ -785,11 +790,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
-            return self._file(STATIC / "index.html")
-        if path.startswith("/static/"):
-            target = (STATIC / path[len("/static/"):]).resolve()
-            if target.parent == STATIC and target.is_file():
-                return self._file(target)
+            path = "/static/index.html"
+        if path.startswith("/static/") and path[len("/static/"):] in PAGE:
+            name = path[len("/static/"):]
+            return self._send(HTTPStatus.OK, PAGE[name], CONTENT_TYPES.get(
+                Path(name).suffix, "application/octet-stream"))
         if path == "/api/pedidos":
             with LOCK:
                 orders = list_orders()

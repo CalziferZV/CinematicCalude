@@ -5,6 +5,8 @@
 import json
 import shutil
 import subprocess
+import sys
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -171,6 +173,35 @@ class Herramientas(unittest.TestCase):
             with self.assertRaises(server.StlError):
                 server.validate_stl(bad)
         self.assertEqual(server.validate_stl(good.upper())["triangulos"], 12)
+
+
+class CierreDelAnterior(unittest.TestCase):
+    def test_cierra_solo_el_revisor_de_esta_carpeta_y_puerto(self):
+        fake = "import sys, time\nif '--fin' not in sys.argv: time.sleep(60)\n"
+        procs = {}
+        for folder in ("uno", "otro"):
+            work = TMP / folder
+            (work / "tests").mkdir(parents=True)
+            (work / "tests" / "test_nada.py").write_text(
+                "import unittest\nclass T(unittest.TestCase):\n    def test(self): pass\n")
+            (work / "server.py").write_text(fake)
+            shutil.copy(ROOT / "arrancar.sh", work)
+        for name, folder, port in (("antiguo", "uno", "8093"), ("otro_puerto", "uno", "80930"),
+                                   ("otra_carpeta", "otro", "8093")):
+            procs[name] = subprocess.Popen([sys.executable, "server.py", "--port", port], cwd=TMP / folder,
+                                           stderr=subprocess.DEVNULL)
+        try:
+            time.sleep(0.5)
+            out = subprocess.run(["sh", "arrancar.sh", "--port", "8093", "--fin"], cwd=TMP / "uno",
+                                 check=True, capture_output=True, text=True).stdout
+            self.assertIn(f"(proceso {procs['antiguo'].pid})", out)
+            procs["antiguo"].wait(5)
+            self.assertIsNone(procs["otro_puerto"].poll())
+            self.assertIsNone(procs["otra_carpeta"].poll())
+        finally:
+            for p in procs.values():
+                p.kill()
+                p.wait()
 
 
 class CopiaDeSeguridad(unittest.TestCase):
