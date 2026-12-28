@@ -27,7 +27,17 @@ Requisitos y privacidad:
    (el STL o el 3MF tal como lo subiste), la **placa revisada** si es un 3MF (id, nombre, objetos y huella de su malla),
    tamaño, fecha (UTC) y si era simulada. El servidor vuelve a calcular la huella del archivo en disco y rechaza
    la aprobación si no coincide con la que estás viendo, o si no es la versión vigente.
-6. **Demo**: «Pedir cambio (simulado)» carga el segundo modelo de ejemplo; el texto no lo procesa ninguna IA.
+6. **Retirar aprobación**: si te equivocas (o quieres aprobar otra placa), la versión vigente vuelve a pendiente. El
+   registro conserva las dos anotaciones: la aprobación y la retirada, con su motivo.
+7. **Anotar un cambio**: apuntas lo que hay que corregir en la versión vigente. Queda escrito en el pedido hasta que
+   subas la revisión; no modifica el modelo ni lo procesa ninguna IA.
+8. **Superponer las dos**: dibuja las dos versiones comparadas en el mismo recuadro. La otra asoma en azul solo donde
+   sobresale de la vigente (lo que la vigente ha añadido no se marca).
+9. **Usar como frente**: si «Frente» no enseña el lado que toca, elige el bueno. Solo giran las vistas del pedido; el
+   archivo, su SHA-256 y la aprobación no cambian. También puedes ver el otro perfil, desde arriba y desde abajo.
+10. **Descargar original**: devuelve el archivo exacto de una versión, tras comprobar que conserva su SHA-256.
+11. **Archivar pedido**: lo quita de la lista sin borrar nada; se recupera desde «Ver archivados».
+12. **Demo**: «Pedir cambio (simulado)» carga el segundo modelo de ejemplo; el texto no lo procesa ninguna IA.
 
 Orientación: **Z hacia arriba y el frente mirando a −Y**, como la vista «Frente» de Bambu Studio.
 
@@ -48,18 +58,21 @@ Orientación: **Z hacia arriba y el frente mirando a −Y**, como la vista «Fre
 - No se muestran colores del AMS ni se lamina.
 
 Comprobaciones de seguridad del 3MF:
-- Tamaño del archivo subido: el mismo límite que un STL (`--max-mb`, 50 MB).
+- Tamaño del archivo subido: el mismo límite que un STL (`--max-mb`, 500 MB).
 - **Al descomprimir**: se cuentan los bytes realmente descomprimidos (sin fiarse de lo que declara el ZIP) y se corta
-  al pasar de `--max-3mf-mb` (512 MB por defecto). Además: máximo 10 000 entradas, 2 millones de triángulos y
-  3 millones de vértices, y 16 niveles de componentes. Se detectan ciclos.
+  al pasar de `--max-3mf-mb` (4096 MB por defecto). Además: máximo 10 000 entradas, 16 niveles
+  de componentes y 200 000 colocaciones de piezas. Se detectan ciclos.
 - No se extrae nada a disco; se rechazan ZIP cifrados, XML con DOCTYPE/ENTITY (bombas de entidades, entidades
   externas), XML mal formado, índices de triángulo fuera de rango, coordenadas o transformaciones NaN/infinitas
   y unidades desconocidas.
-- Rendimiento medido: un 3MF de un millón de triángulos se valida y prepara en unos 5 s con unos 180 MB de memoria.
+- **No hay máximo de triángulos.** Solo se para, explicándolo, si al servidor le quedarían menos de 256 MB de memoria
+  libre, o si la tarjeta gráfica del ordenador donde lo ves no puede con el modelo.
+- Rendimiento medido: un millón de triángulos, unos 4 s y 95 MB de memoria en el servidor; cinco millones, unos 20 s y
+  435 MB. El navegador guarda cada modelo una sola vez, aunque se vea en varios recuadros. Necesita WebGL 2.
 
 ### Validación de los STL subidos
 
-- Límite de tamaño: **50 MB** por archivo (cámbialo con `--max-mb`). Se comprueba en el navegador y en el servidor;
+- Límite de tamaño: **500 MB** por archivo (cámbialo con `--max-mb`). Se comprueba en el navegador y en el servidor;
   el servidor no llega a leer un cuerpo mayor que el límite.
 - Se aceptan STL **binarios** (el tamaño debe cuadrar exactamente con el número de triángulos) y **ASCII**
   (estructura `facet / outer loop / vertex ×3 / endloop / endfacet` completa).
@@ -102,13 +115,16 @@ Para borrar un pedido real de prueba: para el servidor y ejecuta `rm -r data/ped
 
 ## Todo en un comando desde Windows PowerShell
 
-Actualiza la rama, hace copia de seguridad de `data/`, ejecuta las pruebas y arranca el servidor en `atlantis@debian`
-(repositorio en `~/revisor3d-pr3`, puerto 8093), con el túnel SSH abierto. Deja la ventana abierta y entra en
-<http://localhost:8093>; **Ctrl+C** para el servidor y cierra el túnel.
+Actualiza la rama y lanza `arrancar.sh`, que hace una copia de seguridad, ejecuta las pruebas y arranca el servidor en
+`atlantis@192.168.1.10` (repositorio en `~/revisor3d-pr3`, puerto 8093), con el túnel SSH abierto. Deja la ventana
+abierta y entra en <http://localhost:8093>; **Ctrl+C** para el servidor y cierra el túnel.
 
 ```powershell
-ssh -t -o ExitOnForwardFailure=yes -L 8093:127.0.0.1:8093 atlantis@debian 'set -e; cd ~/revisor3d-pr3; git fetch origin claude/nice-edison-gn767s; git checkout claude/nice-edison-gn767s; git pull --ff-only origin claude/nice-edison-gn767s; [ -d revisor3d ] && cd revisor3d; { [ ! -d data ] || cp -a data data.bak-$(date +%Y%m%d-%H%M%S); }; python3 -m unittest discover -s tests -b; exec python3 server.py --host 127.0.0.1 --port 8093'
+ssh -t -o ExitOnForwardFailure=yes -L 8093:127.0.0.1:8093 atlantis@192.168.1.10 'set -e; cd ~/revisor3d-pr3; git fetch origin claude/nice-edison-gn767s; git checkout claude/nice-edison-gn767s; git pull --ff-only origin claude/nice-edison-gn767s; exec sh revisor3d/arrancar.sh --port 8093'
 ```
+
+Las copias van a `revisor3d/copias/` y se conservan las 5 últimas. Los modelos se enlazan en vez de duplicarse, así que
+apenas ocupan; protegen de un error al actualizar, **no de un fallo del disco**.
 
 ## Arrancar en Debian (servidor sin escritorio)
 
@@ -137,7 +153,7 @@ ssh -N -L 8080:127.0.0.1:8080 usuario@IP_DEL_SERVIDOR
 **Pedido real con 3MF** (los archivos se eligen en tu ordenador, desde el navegador). Si no tienes archivos a mano,
 el repositorio trae `samples/proyecto_v1.3mf` y `samples/proyecto_v2.3mf`: proyectos **sintéticos con la estructura de
 Bambu Studio** (placa 1: la figura y un modificador que se omite; placa 2: una peana de repuesto). Cópialos a tu
-ordenador con `scp atlantis@debian:revisor3d-pr3/revisor3d/samples/proyecto_v*.3mf .` o usa un 3MF tuyo guardado con
+ordenador con `scp atlantis@192.168.1.10:revisor3d-pr3/revisor3d/samples/proyecto_v*.3mf .` o usa un 3MF tuyo guardado con
 «Archivo > Guardar proyecto» en Bambu Studio.
 
 1. **Nuevo pedido desde un STL o 3MF** → elige `proyecto_v1.3mf` → «Pendiente de aprobación: versión v1».
@@ -192,8 +208,12 @@ kill %1
 | `GET /modelos/<id>/<vN>.stl` | STL exacto de una versión |
 | `POST /api/pedidos?nombre=&referencia=&cliente=` | Cuerpo: STL o 3MF (`application/octet-stream`). Crea pedido real con v1 |
 | `POST /api/pedidos/<id>/revisiones?nombre=&nota=` | Cuerpo: STL o 3MF. Añade revisión pendiente |
-| `GET /modelos/<id>/<vN>/placa-<P>.bin` | Geometría de la placa P de un 3MF (float32, mm) |
+| `GET /modelos/<id>/<vN>/placa-<P>.bin` | Geometría de la placa P de un 3MF (malla indexada, mm) |
 | `POST /api/pedidos/<id>/aprobar` | JSON `{"version":"vN","sha256":"…"}` (+ `"placa":"P"` si es un 3MF) |
+| `GET /archivos/<id>/<vN>` | Descarga el archivo original de una versión |
+| `POST /api/pedidos/<id>/retirar` | JSON `{"version","sha256","motivo"}`. Retira la aprobación vigente |
+| `POST /api/pedidos/<id>/nota` | JSON `{"version","texto"}`. Anota un cambio pendiente |
+| `POST /api/pedidos/<id>/ajustes` | JSON `{"giro_frente":0\|90\|180\|270,"archivado":true\|false}` |
 | `POST /api/pedidos/DEMO-0001/cambio` | JSON `{"texto":"…"}` (solo demo, simulado) |
 | `POST /api/demo/reiniciar` | Reinicia solo la demo |
 
@@ -225,20 +245,22 @@ journalctl -u revisor3d -f
 | Archivo | Qué es |
 |---|---|
 | `server.py` | Servidor HTTP, validación de STL, pedidos, versiones y aprobaciones (biblioteca estándar) |
+| `arrancar.sh` | Copia de seguridad, pruebas y arranque |
 | `lector3mf.py` | Lector de 3MF: ZIP con límites, unidades, transformaciones, componentes, placas de Bambu Studio |
 | `static/viewer.js` | Visor STL en WebGL hecho a mano, con encuadre común para comparar a la misma escala |
 | `static/app.js`, `index.html`, `style.css` | Interfaz |
 | `generate_samples.py` | Genera los STL de la demo y los 3MF de ejemplo con estructura de Bambu Studio (`samples/`) |
 | `tests/test_flujo.py` | Pruebas de la demo |
+| `tests/test_herramientas.py` | Pruebas de retirar, anotar, frente, archivar, descargar, copias y pedidos con el formato anterior |
 | `tests/test_3mf.py` | Pruebas de 3MF: proyecto de 2 placas, unidades, orientación/espejo, componentes, placa vacía, inválidos (ZIP bomba, XML con entidades, G-code, cifrado…), revisión y aprobación por placa |
 | `tests/test_pedidos.py` | Pruebas de pedidos reales: dos STL, archivos inválidos, límite, nombres seguros, revisión que invalida la aprobación, separación demo/reales, migración |
 
 ## Limitaciones de esta versión
 
 - Sin usuarios ni contraseña: acceso por túnel SSH.
-- No se pueden renombrar ni borrar pedidos desde la interfaz.
-- La orientación se toma tal cual del archivo (Z arriba, frente hacia −Y); no hay botón para reorientar.
-- Cada versión de un 3MF se aprueba con una placa; para aprobar otra placa, sube una revisión.
+- No se pueden renombrar ni borrar pedidos desde la interfaz (sí archivar).
+- El frente se elige entre cuatro lados; no se puede tumbar un modelo que venga acostado.
+- Cada versión de un 3MF se aprueba con una placa; para aprobar otra, retira antes la aprobación.
 - 3MF: no se muestran colores del AMS, ni pinturas, ni texturas; no se lamina.
 - Los 3MF de ejemplo son sintéticos (imitan la estructura de Bambu Studio). El lector se ha probado además con
   3MF reales de los repositorios públicos de Bambu Studio y Orca Slicer, que no tienen placas.

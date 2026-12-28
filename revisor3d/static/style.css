@@ -60,3 +60,16 @@ details summary { cursor:pointer; }
 .placa-row select { margin-left:6px; max-width:100%; }
 .placas-error { margin:6px 0 0; padding-left:18px; font-size:13px; color:#a3322b; }
 [hidden] { display:none !important; }
+.check { display:inline-flex; align-items:center; gap:6px; font-size:14px; cursor:pointer; }
+.ver-bar { display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding:0 4px; }
+.acciones { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.descargar { color:var(--accent); font-size:14px; }
+button.link { background:none; border:0; padding:0; color:var(--accent); font-size:12px; font-weight:400; text-decoration:underline; text-align:left; }
+.vista .lbl { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.notas { margin:8px 0; padding:8px 12px; background:#e8eefc; border-radius:4px; font-size:14px; }
+.notas ul { margin:4px 0 0; padding-left:18px; }
+.leyenda { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:14px; }
+.muestra { width:14px; height:14px; border-radius:3px; display:inline-block; }
+.muestra.vigente { background:#c79e75; } .muestra.otra { background:#4f7fd0; margin-left:12px; }
+@media (max-width: 640px) { .selector, .selector select { min-width:0; width:100%; } }
+#nota-form { margin-bottom:4px; } #nota-msg + h3 { margin-top:14px; }

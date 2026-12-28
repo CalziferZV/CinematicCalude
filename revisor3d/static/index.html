@@ -17,9 +17,11 @@
       <h1>Revisor 3D</h1>
       <p class="sub">Revisión y aprobación de figuras antes de fabricar</p>
     </div>
-    <label class="selector">Pedido
+    <div class="selector">
+      <label for="sel-pedido">Pedido</label>
       <select id="sel-pedido"></select>
-    </label>
+      <button class="link" id="ver-archivados" type="button" hidden></button>
+    </div>
   </header>
 
   <main>
@@ -50,13 +52,29 @@
 
     <section id="comparar-bar" class="card compare-bar" hidden>
       <span>Comparando la versión vigente <strong id="cmp-vigente"></strong> con</span>
-      <select id="sel-comparar"></select>
+      <select id="sel-comparar" aria-label="Versión con la que comparar"></select>
+      <label class="check"><input type="checkbox" id="chk-superponer"> Superponer las dos</label>
       <span class="muted" id="cmp-escala"></span>
     </section>
+
+    <div class="ver-bar">
+      <label class="check"><input type="checkbox" id="chk-extra"> Ver también el otro perfil, desde arriba y desde abajo</label>
+      <button class="link" id="btn-frente" type="button" hidden>Volver al frente del archivo</button>
+    </div>
 
     <section id="versiones"></section>
 
     <section class="card" id="revision-card" hidden>
+      <form id="nota-form" hidden>
+        <h3>Anotar un cambio</h3>
+        <p class="muted">Apunta lo que hay que corregir en la versión vigente. Solo queda escrito en el pedido:
+          <strong>no modifica el modelo</strong> ni se envía a ninguna parte.</p>
+        <div class="upload">
+          <label class="grow">Qué hay que cambiar <input id="nota-texto" maxlength="1000" required placeholder="p. ej. corrige la nariz de perfil"></label>
+          <button type="submit" class="secondary">Anotar cambio</button>
+        </div>
+      </form>
+      <div id="nota-msg" class="msg" role="status"></div>
       <h3>Subir revisión</h3>
       <p class="muted">Sube el STL o 3MF corregido de este pedido. Se guarda como nueva versión,
         <strong>queda pendiente</strong> y cualquier aprobación anterior deja de ser vigente.</p>
@@ -87,6 +105,7 @@
       <h3>Historial</h3>
       <ul id="eventos"></ul>
       <button id="btn-reset" class="secondary" hidden>Reiniciar demo</button>
+      <button id="btn-archivar" class="secondary" hidden>Archivar pedido</button>
     </section>
   </main>
 

@@ -14,17 +14,20 @@ Qué se respeta:
 
 Límites (para que un archivo malicioso no agote la memoria o el disco):
   * número de entradas del ZIP, bytes descomprimidos realmente leídos (contados al descomprimir,
-    sin fiarse de lo que declara el ZIP), triángulos y vértices, profundidad de componentes
+    sin fiarse de lo que declara el ZIP), profundidad y número de componentes
+  * no hay un máximo de triángulos: solo se para si el equipo se está quedando sin memoria
   * XML sin DOCTYPE ni entidades (evita «billion laughs» y entidades externas)
 """
 import io
 import math
 import re
+import struct
+import sys
 import zipfile
 import zlib
 import xml.etree.ElementTree as ET
 from array import array
-from itertools import chain
+from itertools import compress
 from xml.parsers import expat
 
 UNITS_MM = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0,
@@ -32,9 +35,11 @@ UNITS_MM = {"micron": 0.001, "millimeter": 1.0, "centimeter": 10.0,
 
 MAX_ENTRIES = 10000
 MAX_MODEL_FILES = 2000
-MAX_TRIANGLES = 2_000_000      # suma de triángulos leídos y de triángulos de la vista
-MAX_VERTICES = 3_000_000
+MAX_PLACEMENTS = 200_000       # colocaciones de piezas (evita bombas de componentes anidados)
 MAX_COMPONENT_DEPTH = 16
+MEMORY_RESERVE = 256 * 1024 * 1024   # memoria que siempre se deja libre para el sistema
+MEMORY_CHECK_EVERY = 1 << 16         # cada cuántos elementos leídos se mira la memoria
+MESH_MAGIC = b"R3DMESH1"
 MAX_XML_DEPTH = 64
 MAX_SMALL_XML = 16 * 1024 * 1024
 CHUNK = 256 * 1024
@@ -51,6 +56,28 @@ IDENTITY = (1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)
 
 class Error3MF(ValueError):
     """El 3MF no se puede usar (mensaje apto para mostrar al usuario)."""
+
+
+# ------------------------------------------------------------ memoria disponible
+
+def memoria_disponible():
+    """Bytes de memoria disponibles según Linux, o None si no se puede saber."""
+    try:
+        with open("/proc/meminfo", encoding="ascii") as f:
+            for line in f:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def comprobar_memoria(needed=0):
+    free = memoria_disponible()
+    if free is not None and free - needed < MEMORY_RESERVE:
+        raise Error3MF(f"El servidor no tiene memoria libre suficiente para preparar este modelo "
+                       f"(quedan {free / 1048576:.0f} MB). Cierra otros programas del servidor o "
+                       "simplifica la malla.")
 
 
 # ------------------------------------------------------------ lectura con límites
@@ -155,9 +182,14 @@ class _Model:
 
 class _Counters:
     def __init__(self):
-        self.triangles = 0
-        self.vertices = 0
+        self.elements = 0
         self.files = 0
+        self.placements = 0
+
+    def tick(self):
+        self.elements += 1
+        if self.elements % MEMORY_CHECK_EVERY == 0:
+            comprobar_memoria()
 
 
 def _parse_model(zf, info, path, budget, counters):
@@ -189,19 +221,13 @@ def _parse_model(zf, info, path, budget, counters):
                 raise Error3MF(f"El objeto {obj['id']} de {where} tiene coordenadas NaN o infinitas.")
             s = scale[0]
             obj["verts"].extend((x * s, y * s, z * s))
-            counters.vertices += 1
-            if counters.vertices > MAX_VERTICES:
-                raise Error3MF(f"El 3MF tiene más de {MAX_VERTICES:,} vértices; es demasiado grande "
-                               "para la vista previa.".replace(",", "."))
+            counters.tick()
         elif local == "triangle" and obj is not None:
             try:
                 obj["tris"].extend((int(attrs["v1"]), int(attrs["v2"]), int(attrs["v3"])))
-            except (KeyError, ValueError):
+            except (KeyError, ValueError, OverflowError):
                 raise Error3MF(f"Triángulo no válido en el objeto {obj['id']} de {where}.")
-            counters.triangles += 1
-            if counters.triangles > MAX_TRIANGLES:
-                raise Error3MF(f"El 3MF tiene más de {MAX_TRIANGLES:,} triángulos; es demasiado grande "
-                               "para la vista previa.".replace(",", "."))
+            counters.tick()
         elif local == "component" and obj is not None:
             oid = attrs.get("objectid", "")
             ref = next((v for k, v in attrs.items() if k.rsplit(" ", 1)[-1] == "path"), None)
@@ -216,7 +242,7 @@ def _parse_model(zf, info, path, budget, counters):
                                 _norm_path(ref) if ref else path))
         elif local == "object":
             obj = {"id": attrs.get("id", ""), "type": attrs.get("type", "model"),
-                   "name": attrs.get("name", ""), "verts": array("d"), "tris": array("l"),
+                   "name": attrs.get("name", ""), "verts": array("d"), "tris": array("I"),
                    "comps": [], "unsupported": set()}
             if attrs.get("slicestackid"):
                 obj["unsupported"].add("slicestack")
@@ -238,7 +264,7 @@ def _parse_model(zf, info, path, budget, counters):
         if local == "object" and cur[0] is not None:
             obj = cur[0]
             nv = len(obj["verts"]) // 3
-            if obj["tris"] and (max(obj["tris"]) >= nv or min(obj["tris"]) < 0):
+            if obj["tris"] and max(obj["tris"]) >= nv:
                 raise Error3MF(f"El objeto {obj['id']} de {where} tiene triángulos que apuntan a "
                                "vértices inexistentes.")
             model.objects[obj["id"]] = obj
@@ -314,7 +340,8 @@ def _read_config(zf, names, budget):
 def leer_3mf(data, max_descomprimido):
     """Lee un 3MF. Devuelve {"info", "placas", "mallas"}; lanza Error3MF si no sirve.
 
-    mallas[id_placa] = bytes con float32 little-endian, 9 por triángulo (x,y,z ×3) en mm.
+    mallas[id_placa] = malla indexada en mm, little-endian: "R3DMESH1", nº de vértices y nº de
+    triángulos (uint32), vértices (3 float32) e índices (3 uint32 por triángulo).
     """
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
@@ -363,6 +390,9 @@ def leer_3mf(data, max_descomprimido):
 
     # 2) Recorrido de cada item de la placa de construcción.
     def gather(path, oid, transform, depth, visiting, skip_parts, out, notes):
+        counters.placements += 1
+        if counters.placements > MAX_PLACEMENTS:
+            raise Error3MF("El 3MF coloca demasiadas copias de piezas; puede estar dañado o ser malicioso.")
         if depth > MAX_COMPONENT_DEPTH:
             raise Error3MF("Los componentes del 3MF están anidados demasiado profundamente.")
         key = (path.lower(), oid)
@@ -420,14 +450,13 @@ def leer_3mf(data, max_descomprimido):
 
     # 4) Geometría de cada placa, en mm y coordenadas del proyecto.
     result_plates, meshes = [], {}
-    total_out = 0
     used_ids = set()
     for pl in plates:
         pid = pl["id"]
         while pid in used_ids:
             pid = str(int(pid) + 100)
         used_ids.add(pid)
-        out = array("f")
+        verts, faces = array("f"), array("I")
         notes = {"omitidos": 0, "no_compatibles": set()}
         names_in_plate = []
         for it in pl["items"]:
@@ -439,16 +468,11 @@ def leer_3mf(data, max_descomprimido):
             gather(it["path"], it["oid"], it["transform"], 0, frozenset(),
                    cfg.get("parts"), pieces, notes)
             for obj, m in pieces:
-                total_out += len(obj["tris"]) // 3
-                if total_out > MAX_TRIANGLES:
-                    raise Error3MF(f"La vista previa superaría {MAX_TRIANGLES:,} triángulos "
-                                   "(contando todas las copias); es demasiado grande.".replace(",", "."))
-                _append_mesh(out, obj, m)
+                _append_mesh(verts, faces, obj, m)
         entry = {"id": pid, "nombre": pl["nombre"], "objetos": names_in_plate,
-                 "triangulos": len(out) // 9, "piezas_omitidas": notes["omitidos"]}
-        if len(out):
-            xs, ys, zs = out[0::3], out[1::3], out[2::3]
-            bb = (min(xs), min(ys), min(zs), max(xs), max(ys), max(zs))
+                 "triangulos": len(faces) // 3, "piezas_omitidas": notes["omitidos"]}
+        if len(faces):
+            bb = _bounds(verts, faces)
             if not all(math.isfinite(v) for v in bb):
                 raise Error3MF(f"La placa {pid} tiene coordenadas fuera de rango tras aplicar las "
                                "transformaciones.")
@@ -463,7 +487,7 @@ def leer_3mf(data, max_descomprimido):
             elif max(dims) > 1000:
                 entry["aviso"] = "Mide más de 1 m: ¿unidades correctas?"
             if "error" not in entry:
-                meshes[pid] = _le_bytes(out)
+                meshes[pid] = _mesh_bytes(verts, faces)
         else:
             entry["error"] = _empty_reason(pl, notes)
         result_plates.append(entry)
@@ -483,27 +507,48 @@ def leer_3mf(data, max_descomprimido):
     return {"info": info, "placas": result_plates, "mallas": meshes}
 
 
-def _append_mesh(out, obj, m):
-    v = obj["verts"]
-    a0, a1, a2, b0, b1, b2, c0, c1, c2, t0, t1, t2 = m
-    tv = [(x * a0 + y * b0 + z * c0 + t0, x * a1 + y * b1 + z * c1 + t1, x * a2 + y * b2 + z * c2 + t2)
-          for x, y, z in zip(v[0::3], v[1::3], v[2::3])]
-    tris = obj["tris"]
+def _append_mesh(verts, faces, obj, m):
+    """Añade una pieza ya colocada: vértices transformados e índices desplazados."""
+    v, tris = obj["verts"], obj["tris"]
+    comprobar_memoria(3 * (len(v) + len(tris)) * 4)
+    base = len(verts) // 3
+    if base + len(v) // 3 > 0xFFFFFFFF:
+        raise Error3MF("La placa tiene más vértices de los que admite el formato de la vista previa.")
+    xs, ys, zs = v[0::3], v[1::3], v[2::3]
+    placed = array("f", bytes(4 * len(v)))
+    for k in range(3):
+        a, b, c, t = m[k], m[3 + k], m[6 + k], m[9 + k]
+        try:
+            placed[k::3] = array("f", (x * a + y * b + z * c + t for x, y, z in zip(xs, ys, zs)))
+        except OverflowError:
+            raise Error3MF("Coordenadas fuera de rango tras aplicar las transformaciones.")
+    verts.extend(placed)
+    idx = array("I", (i + base for i in tris)) if base else array("I", tris)
     if _det(m) < 0:                         # espejo: invertir el orden para conservar las normales
-        tris = array("l", tris)
-        tris[1::3], tris[2::3] = obj["tris"][2::3], obj["tris"][1::3]
-    try:
-        out.extend(chain.from_iterable(tv[i] for i in tris))
-    except OverflowError:
-        raise Error3MF("Coordenadas fuera de rango tras aplicar las transformaciones.")
+        idx[1::3], idx[2::3] = idx[2::3], idx[1::3]
+    faces.extend(idx)
 
 
-def _le_bytes(arr):
-    import sys
+def _bounds(verts, faces):
+    """Caja que ocupa la malla, contando solo los vértices que usa algún triángulo."""
+    used = bytearray(len(verts) // 3)
+    for i in faces:
+        used[i] = 1
+    lo, hi = [], []
+    for k in range(3):
+        axis = array("f", compress(verts[k::3], used))
+        lo.append(min(axis))
+        hi.append(max(axis))
+    return lo + hi
+
+
+def _mesh_bytes(verts, faces):
+    header = MESH_MAGIC + struct.pack("<II", len(verts) // 3, len(faces) // 3)
     if sys.byteorder != "little":
-        arr = array("f", arr)
-        arr.byteswap()
-    return arr.tobytes()
+        verts, faces = array("f", verts), array("I", faces)
+        verts.byteswap()
+        faces.byteswap()
+    return b"".join((header, memoryview(verts), memoryview(faces)))
 
 
 def _empty_reason(plate, notes):

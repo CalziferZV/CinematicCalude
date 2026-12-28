@@ -9,6 +9,7 @@ import struct
 import unittest
 import zipfile
 from array import array
+from unittest import mock
 
 from apoyo import ROOT, TMP, Cliente, figure_stl, server  # noqa: F401
 import generate_samples as g
@@ -45,12 +46,22 @@ def read(data):
     return lector3mf.leer_3mf(data, LIMIT)
 
 
-def signed_volume(mesh_bytes):
-    f = array("f")
-    f.frombytes(mesh_bytes)
+def decode(mesh):
+    """Malla indexada de la vista previa -> (vértices, índices)."""
+    assert mesh[:8] == b"R3DMESH1"
+    nv, nt = struct.unpack_from("<II", mesh, 8)
+    assert len(mesh) == 16 + nv * 12 + nt * 12
+    verts, faces = array("f"), array("I")
+    verts.frombytes(mesh[16:16 + nv * 12])
+    faces.frombytes(mesh[16 + nv * 12:])
+    return verts, faces
+
+
+def signed_volume(mesh):
+    verts, faces = decode(mesh)
     vol = 0.0
-    for i in range(0, len(f), 9):
-        ax, ay, az, bx, by, bz, cx, cy, cz = f[i:i + 9]
+    for i in range(0, len(faces), 3):
+        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = (verts[3 * k:3 * k + 3] for k in faces[i:i + 3])
         vol += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6
     return vol
 
@@ -71,7 +82,7 @@ class Lectura3MF(unittest.TestCase):
         self.assertEqual(p1["caja_min"], [106.0, 106.0, 0.0])         # centrada en la placa de 256 mm
         self.assertEqual(p2["objetos"], ["peana_repuesto"])
         self.assertAlmostEqual(p2["caja_min"][0], g.PLATE_STRIDE + 106.0, places=2)
-        self.assertEqual(len(r["mallas"]["1"]), p1["triangulos"] * 36)
+        self.assertEqual(len(decode(r["mallas"]["1"])[1]), p1["triangulos"] * 3)
 
     def test_unidades(self):
         # (unidad, lado del cubo y desplazamiento en esa unidad, factor a mm)
@@ -102,6 +113,20 @@ class Lectura3MF(unittest.TestCase):
         r = read(simple_3mf(objs, '<item objectid="2" transform="1 0 0 0 1 0 0 0 1 5 5 0"/>'))
         self.assertEqual(r["placas"][0]["caja_min"], [5.0, 5.0, 10.0])
         self.assertEqual(r["placas"][0]["nombre"], "Escena completa")
+
+    def test_copias_del_mismo_objeto(self):
+        r = read(simple_3mf(cube_obj(), '<item objectid="1"/>'
+                            '<item objectid="1" transform="1 0 0 0 1 0 0 0 1 50 0 0"/>'))
+        self.assertEqual(r["placas"][0]["dimensiones_mm"], [60.0, 10.0, 10.0])
+        self.assertAlmostEqual(signed_volume(r["mallas"]["1"]), 2000, places=1)
+
+    def test_vertices_sin_usar_no_cuentan_en_las_medidas(self):
+        obj = cube_obj().replace("</vertices>", '<vertex x="900" y="900" z="900"/></vertices>')
+        r = read(simple_3mf(obj, '<item objectid="1"/>'))
+        self.assertEqual(r["placas"][0]["dimensiones_mm"], [10.0, 10.0, 10.0])
+
+    def test_sin_limite_fijo_de_triangulos(self):
+        self.assertFalse(hasattr(lector3mf, "MAX_TRIANGLES") or hasattr(lector3mf, "MAX_VERTICES"))
 
     def test_placa_vacia_explicada(self):
         cfg = ('<config><plate><metadata key="plater_id" value="1"/>'
@@ -178,6 +203,21 @@ class Invalidos3MF(unittest.TestCase):
         self.assertIn("8 MB", msg)
         self.assertEqual(read(data)["info"]["placas"], 1)     # con límite suficiente, se acepta
 
+    def test_bomba_de_componentes(self):
+        # Cada objeto coloca 20 copias del anterior: 20^6 piezas desde un archivo diminuto.
+        objs = cube_obj(1)
+        for i in range(2, 8):
+            copies = f'<component objectid="{i - 1}"/>' * 20
+            objs += f'<object id="{i}"><components>{copies}</components></object>'
+        with mock.patch.object(lector3mf, "MAX_PLACEMENTS", 5000):
+            self.assertRejected(simple_3mf(objs, '<item objectid="7"/>'), "demasiadas copias")
+
+    def test_poca_memoria_se_explica(self):
+        with mock.patch.object(lector3mf, "memoria_disponible", return_value=100 * 1048576):
+            self.assertRejected(simple_3mf(cube_obj(), '<item objectid="1"/>'), "memoria libre")
+        with mock.patch.object(lector3mf, "memoria_disponible", return_value=None):
+            read(simple_3mf(cube_obj(), '<item objectid="1"/>'))      # sin dato, no bloquea
+
     def test_cifrado(self):
         data = bytearray(simple_3mf(cube_obj(), '<item objectid="1"/>'))
         i = data.find(b"PK\x01\x02")            # marcar la primera entrada como cifrada
@@ -216,7 +256,7 @@ class Pedidos3MF(unittest.TestCase):
         import urllib.request
         with urllib.request.urlopen(f"{self.c.base}/modelos/{oid}/v1/placa-1.bin") as resp:
             mesh = resp.read()
-        self.assertEqual(len(mesh), v1["placas"][0]["triangulos"] * 36)
+        self.assertEqual(len(decode(mesh)[1]), v1["placas"][0]["triangulos"] * 3)
         self.assertEqual(server.sha256_bytes(mesh), v1["placas"][0]["sha256_vista"])
         self.assertEqual(self.c.get(f"/modelos/{oid}/v1.stl")[0], 404)   # un 3MF no se sirve como STL
 

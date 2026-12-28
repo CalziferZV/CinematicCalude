@@ -13,8 +13,8 @@ Dos tipos de pedido, con datos separados en disco:
 
 Uso:
     python3 server.py                      # http://127.0.0.1:8080 (solo esta máquina)
-    python3 server.py --max-mb 100         # límite de tamaño por archivo subido (por defecto 50 MB)
-    python3 server.py --max-3mf-mb 1024    # límite al descomprimir un 3MF (por defecto 512 MB)
+    python3 server.py --max-mb 1000        # límite de tamaño por archivo subido (por defecto 500 MB)
+    python3 server.py --max-3mf-mb 8192    # límite al descomprimir un 3MF (por defecto 4096 MB)
     python3 server.py --reset              # reinicia SOLO la demo (no toca pedidos reales)
 """
 import argparse
@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 import lector3mf
 from lector3mf import Error3MF
@@ -45,8 +45,8 @@ DEMO_DIR = DATA / "demo"
 ORDERS_DIR = DATA / "pedidos"
 
 MAX_JSON_BODY = 16 * 1024
-MAX_UPLOAD_BYTES = 50 * 1024 * 1024     # se puede cambiar con --max-mb
-MAX_3MF_UNCOMPRESSED = 512 * 1024 * 1024  # bytes descomprimidos de un 3MF (--max-3mf-mb)
+MAX_UPLOAD_BYTES = 500 * 1024 * 1024    # se puede cambiar con --max-mb
+MAX_3MF_UNCOMPRESSED = 4096 * 1024 * 1024  # bytes descomprimidos de un 3MF (--max-3mf-mb)
 MAX_CHANGE_TEXT = 1000
 MAX_LABEL = 120
 
@@ -69,6 +69,11 @@ DEMO_ORDER = {
 SIMULATED_SAMPLES = ["figura_v2.stl"]
 
 LOCK = threading.Lock()
+# Los modelos grandes se preparan de uno en uno para no duplicar el consumo de memoria.
+PROCESS_LOCK = threading.Lock()
+
+# Hacia dónde mira el modelo: grados que se giran las vistas (no cambia el archivo).
+FRONT_TURNS = (0, 90, 180, 270)
 
 
 class StlError(ValueError):
@@ -148,53 +153,45 @@ def _parse_binary(data):
 
 
 def _parse_ascii(data):
-    try:
-        text = data.decode("ascii")
-    except UnicodeDecodeError:
+    if not data.isascii():
         raise StlError("No es un STL válido: no cuadra como binario y contiene "
                        "caracteres que no son ASCII.")
-    tok = text.split()
-    n_tok = len(tok)
-    if not n_tok or tok[0].lower() != "solid":
+    # Se recorre palabra a palabra: un STL ASCII grande no cabe en memoria ya troceado.
+    words = (m.group().decode("ascii") for m in re.finditer(rb"\S+", data))
+    if next(words, "").lower() != "solid":
         raise StlError("No es un STL válido.")
-    i = 1
-    while i < n_tok and tok[i].lower() not in ("facet", "endsolid"):
-        i += 1                              # nombre del sólido (opcional)
+    word = next(words, None)
+    while word is not None and word.lower() not in ("facet", "endsolid"):
+        word = next(words, None)            # nombre del sólido (opcional)
     bb = [math.inf, math.inf, math.inf, -math.inf, -math.inf, -math.inf]
     count = 0
 
-    def expect(word):
-        nonlocal i
-        if i >= n_tok or tok[i].lower() != word:
-            got = tok[i] if i < n_tok else "fin de archivo"
-            raise StlError(f"STL ASCII mal formado: se esperaba «{word}» y aparece «{got[:20]}» "
-                           f"(triángulo {count + 1}).")
-        i += 1
+    def check(got, expected):
+        if got is None or got.lower() != expected:
+            raise StlError(f"STL ASCII mal formado: se esperaba «{expected}» y aparece "
+                           f"«{(got or 'fin de archivo')[:20]}» (triángulo {count + 1}).")
 
-    def numbers(k):
-        nonlocal i
-        if i + k > n_tok:
-            raise StlError("STL ASCII cortado a mitad de un triángulo.")
+    def numbers():
         try:
-            vals = [float(t) for t in tok[i:i + k]]
+            return float(next(words)), float(next(words)), float(next(words))
+        except StopIteration:
+            raise StlError("STL ASCII cortado a mitad de un triángulo.") from None
         except ValueError:
-            raise StlError(f"STL ASCII con un número no válido (triángulo {count + 1}).")
-        i += k
-        return vals
+            raise StlError(f"STL ASCII con un número no válido (triángulo {count + 1}).") from None
 
-    while i < n_tok and tok[i].lower() == "facet":
-        i += 1
-        expect("normal")
-        numbers(3)
-        expect("outer")
-        expect("loop")
+    while word is not None and word.lower() == "facet":
+        check(next(words, None), "normal")
+        numbers()
+        check(next(words, None), "outer")
+        check(next(words, None), "loop")
         for _ in range(3):
-            expect("vertex")
-            _check_vertex(*numbers(3), bb)
-        expect("endloop")
-        expect("endfacet")
+            check(next(words, None), "vertex")
+            _check_vertex(*numbers(), bb)
+        check(next(words, None), "endloop")
+        check(next(words, None), "endfacet")
         count += 1
-    expect("endsolid")
+        word = next(words, None)
+    check(word, "endsolid")
     return count, bb
 
 
@@ -380,6 +377,7 @@ def list_orders():
         o = st["order"]
         out.append({"id": oid, "tipo": o["tipo"], "referencia": o.get("referencia", ""),
                     "cliente": o.get("cliente", ""), "estado": r["estado"],
+                    "cambios_pedidos": r["cambios_pedidos"], "archivado": bool(o.get("archivado")),
                     "version_vigente": r["version_vigente"], "versiones": len(st["versions"])})
     return out
 
@@ -403,8 +401,13 @@ def summarize(state):
         if last_approved:
             text += f" (la última aprobada era {last_approved['id']}, ya no es la vigente)"
     demo = state["order"]["tipo"] == "demo"
+    notes = latest.get("notas") or []
+    if notes and not latest["aprobacion"]:
+        text = f"Cambios pedidos en {latest['id']}: falta subir la revisión"
     return {
         "estado": status,
+        "cambios_pedidos": bool(notes) and not latest["aprobacion"],
+        "puede_anotar": not demo and not latest["aprobacion"],
         "texto_estado": text,
         "version_vigente": latest["id"],
         "ultima_aprobada": last_approved["id"] if last_approved else None,
@@ -495,9 +498,10 @@ def approve(state, version_id, sha256, plate_id=None):
         if prev != (plate["id"] if plate else None):
             return HTTPStatus.CONFLICT, {
                 "error": f"La versión {target['id']} ya está aprobada con otra placa "
-                         f"({target['aprobacion']['placa']['nombre']}). Sube una revisión para cambiarla."}
+                         f"({target['aprobacion']['placa']['nombre']}). Retira esa aprobación para cambiarla."}
         return HTTPStatus.OK, {"ok": True, "ya_aprobada": True, "aprobacion": target["aprobacion"]}
     record = {
+        "accion": "aprobada",
         "pedido": oid,
         "tipo_pedido": state["order"]["tipo"],
         "version": target["id"],
@@ -517,11 +521,79 @@ def approve(state, version_id, sha256, plate_id=None):
                              "detalle": f"Versión {target['id']}{plate_label(record)} aprobada "
                                         f"(sha256 {on_disk[:12]}…)"})
     save_state(state)
+    append_log(oid, record)
+    return HTTPStatus.OK, {"ok": True, "aprobacion": record}
+
+
+def append_log(oid, record):
     with open(log_path(oid), "a", encoding="utf-8") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
         f.flush()
         os.fsync(f.fileno())
-    return HTTPStatus.OK, {"ok": True, "aprobacion": record}
+
+
+def withdraw(state, version_id, sha256, reason):
+    """Retira la aprobación de la versión vigente. El registro conserva las dos anotaciones."""
+    latest = state["versions"][-1]
+    if version_id != latest["id"] or sha256 != latest["sha256"]:
+        return HTTPStatus.CONFLICT, {
+            "error": f"Solo se puede retirar la aprobación de la versión vigente ({latest['id']}). "
+                     "Recarga la página."}
+    old = latest["aprobacion"]
+    if not old:
+        return HTTPStatus.CONFLICT, {"error": f"La versión {latest['id']} no está aprobada."}
+    record = {"accion": "retirada", "pedido": state["order"]["id"], "version": latest["id"],
+              "sha256": latest["sha256"], "placa": old.get("placa"),
+              "aprobada_en": old["aprobada_en"], "retirada_en": now_iso(), "motivo": reason or None}
+    latest.setdefault("aprobaciones_retiradas", []).append(record)
+    latest["aprobacion"] = None
+    state["eventos"].append({"fecha": record["retirada_en"], "tipo": "aprobacion_retirada",
+                             "detalle": f"Aprobación de {latest['id']}{plate_label(old)} retirada"
+                                        + (f": «{reason}»" if reason else "")
+                                        + ". Queda pendiente de aprobación."})
+    save_state(state)
+    append_log(state["order"]["id"], record)
+    return HTTPStatus.OK, {"ok": True}
+
+
+def add_note(state, version_id, text):
+    """Anota un cambio que hay que hacer en la versión vigente (no modifica el modelo)."""
+    latest = state["versions"][-1]
+    if state["order"]["tipo"] == "demo":
+        return HTTPStatus.CONFLICT, {"error": "En la demo usa «Pedir cambio (simulado)»."}
+    if version_id != latest["id"]:
+        return HTTPStatus.CONFLICT, {"error": f"La versión vigente es {latest['id']}. Recarga la página."}
+    if latest["aprobacion"]:
+        return HTTPStatus.CONFLICT, {
+            "error": f"{latest['id']} está aprobada: retira la aprobación antes de pedir cambios."}
+    if not text:
+        return HTTPStatus.BAD_REQUEST, {"error": "Escribe qué hay que cambiar."}
+    note = {"fecha": now_iso(), "texto": text}
+    latest.setdefault("notas", []).append(note)
+    state["eventos"].append({"fecha": note["fecha"], "tipo": "cambio_pedido",
+                             "detalle": f"Cambio pedido en {latest['id']}: «{text}»"})
+    save_state(state)
+    return HTTPStatus.CREATED, {"ok": True, "nota": note}
+
+
+def set_options(state, payload):
+    """Ajustes que no tocan archivos ni aprobaciones: lado del frente y archivado."""
+    order = state["order"]
+    if "giro_frente" in payload:
+        turn = payload["giro_frente"]
+        if type(turn) is not int or turn not in FRONT_TURNS:
+            return HTTPStatus.BAD_REQUEST, {"error": "El giro debe ser 0, 90, 180 o 270."}
+        order["giro_frente"] = turn
+    if "archivado" in payload:
+        if order["tipo"] == "demo" or type(payload["archivado"]) is not bool:
+            return HTTPStatus.BAD_REQUEST, {"error": "No se puede archivar ese pedido."}
+        if bool(order.get("archivado")) != payload["archivado"]:
+            order["archivado"] = payload["archivado"]
+            state["eventos"].append({"fecha": now_iso(), "tipo": "archivado",
+                                     "detalle": "Pedido archivado" if payload["archivado"]
+                                     else "Pedido recuperado del archivo"})
+    save_state(state)
+    return HTTPStatus.OK, {"ok": True}
 
 
 def request_change(state, text):
@@ -557,20 +629,21 @@ CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; c
                  ".bin": "application/octet-stream"}
 
 ORDER_PATH_RE = re.compile(r"^/api/pedidos/([A-Za-z0-9-]{1,40})(?:/([a-z]+))?$")
+DOWNLOAD_PATH_RE = re.compile(r"^/archivos/([A-Za-z0-9-]{1,40})/(v\d{1,4})$")
 MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})(?:\.stl|/placa-(\d{1,4})\.bin)$")
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Revisor3D/0.3"
+    server_version = "Revisor3D/0.4"
     timeout = 120                           # corta conexiones colgadas
 
     def log_message(self, fmt, *args):
         print(f"[{now_iso()}] {self.address_string()} {fmt % args}", flush=True)
 
-    def _send(self, status, body, ctype, extra=None):
+    def _headers(self, status, length, ctype, extra=None):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -581,6 +654,9 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
+
+    def _send(self, status, body, ctype, extra=None):
+        self._headers(status, len(body), ctype, extra)
         if self.command != "HEAD":
             self.wfile.write(body)
 
@@ -588,9 +664,31 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(obj, ensure_ascii=False).encode("utf-8"),
                    "application/json; charset=utf-8")
 
-    def _file(self, path):
-        self._send(HTTPStatus.OK, path.read_bytes(),
-                   CONTENT_TYPES.get(path.suffix, "application/octet-stream"))
+    def _file(self, path, extra=None):
+        # Se envía por trozos: los modelos pueden ocupar cientos de MB.
+        try:
+            f = open(path, "rb")
+        except OSError:
+            return self._json(HTTPStatus.NOT_FOUND, {"error": "Falta el archivo en el servidor"})
+        with f:
+            self._headers(HTTPStatus.OK, os.fstat(f.fileno()).st_size,
+                          CONTENT_TYPES.get(path.suffix, "application/octet-stream"), extra)
+            if self.command != "HEAD":
+                try:
+                    shutil.copyfileobj(f, self.wfile, 1 << 20)
+                except (BrokenPipeError, ConnectionResetError):
+                    self.close_connection = True    # el navegador dejó de esperar la respuesta
+
+    def _download(self, oid, version):
+        """Descarga el archivo original, comprobando antes que sigue siendo el mismo."""
+        path = versions_dir(oid) / version["archivo"]
+        if not path.exists() or sha256_file(path) != version["sha256"]:
+            return self._json(HTTPStatus.CONFLICT, {
+                "error": "El archivo guardado ya no coincide con su SHA-256. No se descarga."})
+        name = f"{oid}_{version['id']}_{version.get('nombre_original') or version['archivo']}"
+        self._file(path, {"Content-Disposition":
+                          f"attachment; filename=\"{oid}_{version['id']}{path.suffix}\"; "
+                          f"filename*=UTF-8''{quote(name, safe='')}"})
 
     def do_HEAD(self):
         self.do_GET()
@@ -615,6 +713,13 @@ class Handler(BaseHTTPRequestHandler):
                 state = load_state(m.group(1))
             if state:
                 return self._json(HTTPStatus.OK, {**state, "resumen": summarize(state)})
+        m = DOWNLOAD_PATH_RE.match(path)
+        if m and is_valid_order_id(m.group(1)):
+            with LOCK:
+                state = load_state(m.group(1))
+            v = state and next((v for v in state["versions"] if v["id"] == m.group(2)), None)
+            if v:
+                return self._download(m.group(1), v)
         m = MODEL_PATH_RE.match(path)
         if m and is_valid_order_id(m.group(1)):
             with LOCK:
@@ -671,13 +776,20 @@ class Handler(BaseHTTPRequestHandler):
         length, err = self._content_length(MAX_UPLOAD_BYTES)
         if err:
             return None, None, err
-        data = self.rfile.read(length)
-        if len(data) != length:
-            return None, None, (HTTPStatus.BAD_REQUEST, "Subida incompleta")
         try:
-            parsed = process_model(data, original_name)
+            lector3mf.comprobar_memoria(length)
+            data = self.rfile.read(length)
+            if len(data) != length:
+                return None, None, (HTTPStatus.BAD_REQUEST, "Subida incompleta")
+            with PROCESS_LOCK:
+                parsed = process_model(data, original_name)
         except (StlError, Error3MF) as e:
+            self.close_connection = True
             return None, None, (HTTPStatus.UNPROCESSABLE_ENTITY, str(e))
+        except MemoryError:
+            self.close_connection = True
+            return None, None, (HTTPStatus.UNPROCESSABLE_ENTITY,
+                                "El servidor se ha quedado sin memoria al preparar este modelo.")
         return data, parsed, None
 
     def do_POST(self):
@@ -725,7 +837,7 @@ class Handler(BaseHTTPRequestHandler):
                                             clean_text(query.get("nota"), MAX_CHANGE_TEXT))
             return self._json(status, body)
 
-        if action in ("aprobar", "cambio"):
+        if action in ("aprobar", "cambio", "retirar", "nota", "ajustes"):
             payload, err = self._read_json()
             if err:
                 return self._json(err[0], {"error": err[1]})
@@ -742,6 +854,15 @@ class Handler(BaseHTTPRequestHandler):
                     if plate is not None and not PLATE_ID_RE.match(plate):
                         return self._json(HTTPStatus.BAD_REQUEST, {"error": "Placa no válida"})
                     status, body = approve(state, vid, str(payload.get("sha256", "")), plate)
+                elif action == "retirar":
+                    status, body = withdraw(state, str(payload.get("version", "")),
+                                            str(payload.get("sha256", "")),
+                                            clean_text(payload.get("motivo"), MAX_CHANGE_TEXT))
+                elif action == "nota":
+                    status, body = add_note(state, str(payload.get("version", "")),
+                                            clean_text(payload.get("texto"), MAX_CHANGE_TEXT))
+                elif action == "ajustes":
+                    status, body = set_options(state, payload)
                 else:
                     status, body = request_change(state, payload.get("texto"))
             return self._json(status, body)
@@ -764,9 +885,9 @@ def main():
                     help="Dirección de escucha (por defecto 127.0.0.1, solo esta máquina)")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--max-mb", type=int, default=MAX_UPLOAD_BYTES // 1048576,
-                    help="Tamaño máximo de cada archivo subido (STL o 3MF), en MB (por defecto 50)")
+                    help="Tamaño máximo de cada archivo subido (STL o 3MF), en MB (por defecto 500)")
     ap.add_argument("--max-3mf-mb", type=int, default=MAX_3MF_UNCOMPRESSED // 1048576,
-                    help="Máximo de datos descomprimidos al leer un 3MF, en MB (por defecto 512)")
+                    help="Máximo de datos descomprimidos al leer un 3MF, en MB (por defecto 4096)")
     ap.add_argument("--reset", action="store_true",
                     help="Reinicia solo el pedido demo y sale (no toca pedidos reales)")
     args = ap.parse_args()
@@ -782,7 +903,11 @@ def main():
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print(f"AVISO: escuchando en {args.host}; cualquiera en esa red podrá abrir el revisor "
               "y aprobar versiones. Recomendado: 127.0.0.1 + túnel SSH.", flush=True)
-    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    try:
+        httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    except OSError as e:
+        raise SystemExit(f"No se puede abrir el puerto {args.port}: {e.strerror}. Si ya hay otro "
+                         "Revisor 3D en marcha, ciérralo con Ctrl+C en su ventana.")
     print(f"Revisor 3D escuchando en http://{args.host}:{args.port}  (datos: {DATA}, "
           f"límite por archivo: {args.max_mb} MB, 3MF descomprimido: {args.max_3mf_mb} MB)", flush=True)
     print("Prototipo sin conexiones externas. Ctrl+C para parar.", flush=True)

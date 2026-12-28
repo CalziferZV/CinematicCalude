@@ -1,0 +1,151 @@
+"""Pruebas de las herramientas del pedido: retirar aprobación, anotar cambios, frente, archivar y descargar.
+
+    python3 -m unittest discover -s tests -v
+"""
+import json
+import shutil
+import subprocess
+import unittest
+import urllib.error
+import urllib.request
+
+from apoyo import ROOT, TMP, Cliente, cube_ascii, figure_stl, server
+
+
+class Herramientas(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        server.startup()
+        cls.c = Cliente()
+        cls.p1 = (ROOT / "samples" / "proyecto_v1.3mf").read_bytes()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.c.close()
+
+    def crear(self, data=None, nombre="pieza.3mf"):
+        st, r = self.c.upload("/api/pedidos", data or self.p1, nombre=nombre)
+        self.assertEqual(st, 201, r)
+        return f"/api/pedidos/{r['pedido']}", r["version"]
+
+    def estado(self, url):
+        return self.c.get(url)[1]
+
+    def test_retirar_aprobacion_y_aprobar_otra_placa(self):
+        url, v = self.crear()
+        base = {"version": "v1", "sha256": v["sha256"]}
+        self.assertEqual(self.c.post(f"{url}/retirar", base)[0], 409)               # aún no aprobada
+        self.assertEqual(self.c.post(f"{url}/aprobar", {**base, "placa": "1"})[0], 200)
+        self.assertEqual(self.c.post(f"{url}/retirar", {**base, "sha256": "0" * 64})[0], 409)
+        self.assertEqual(self.c.post(f"{url}/retirar", {**base, "motivo": "placa equivocada"})[0], 200)
+        p = self.estado(url)
+        self.assertEqual(p["resumen"]["estado"], "pendiente")
+        self.assertIsNone(p["versions"][0]["aprobacion"])
+        self.assertEqual(p["versions"][0]["aprobaciones_retiradas"][0]["motivo"], "placa equivocada")
+        self.assertEqual(self.c.post(f"{url}/aprobar", {**base, "placa": "2"})[0], 200)
+        log = [json.loads(x) for x in
+               (TMP / "pedidos" / p["order"]["id"] / "aprobaciones.jsonl").read_text().splitlines()]
+        self.assertEqual([(x["accion"], x["placa"]["id"]) for x in log],
+                         [("aprobada", "1"), ("retirada", "1"), ("aprobada", "2")])
+        self.assertEqual({x["sha256"] for x in log}, {v["sha256"]})
+
+    def test_no_retira_versiones_anteriores(self):
+        url, v = self.crear(figure_stl(13, 35), "a.stl")
+        base = {"version": "v1", "sha256": v["sha256"]}
+        self.c.post(f"{url}/aprobar", base)
+        self.c.upload(f"{url}/revisiones", figure_stl(7, 8), nombre="b.stl")
+        self.assertEqual(self.c.post(f"{url}/retirar", base)[0], 409)
+        self.assertIsNotNone(self.estado(url)["versions"][0]["aprobacion"])
+
+    def test_anotar_cambios(self):
+        url, v = self.crear(figure_stl(13, 35), "a.stl")
+        self.assertEqual(self.c.post(f"{url}/nota", {"version": "v1", "texto": "  "})[0], 400)
+        self.assertEqual(self.c.post(f"{url}/nota", {"version": "v1", "texto": "corrige la nariz"})[0], 201)
+        p = self.estado(url)
+        self.assertTrue(p["resumen"]["cambios_pedidos"])
+        self.assertEqual(p["resumen"]["estado"], "pendiente")
+        self.assertEqual(p["versions"][0]["notas"][0]["texto"], "corrige la nariz")
+        self.assertEqual(p["versions"][0]["sha256"], v["sha256"])                    # el archivo no cambia
+        self.c.upload(f"{url}/revisiones", figure_stl(7, 8), nombre="b.stl")
+        p = self.estado(url)
+        self.assertFalse(p["resumen"]["cambios_pedidos"])                           # la revisión los atiende
+        self.assertEqual(self.c.post(f"{url}/nota", {"version": "v1", "texto": "x"})[0], 409)
+        self.c.post(f"{url}/aprobar", {"version": "v2", "sha256": p["versions"][1]["sha256"]})
+        self.assertEqual(self.c.post(f"{url}/nota", {"version": "v2", "texto": "x"})[0], 409)
+        self.assertEqual(self.c.post("/api/pedidos/DEMO-0001/nota", {"version": "v1", "texto": "x"})[0], 409)
+
+    def test_frente_y_archivado_no_tocan_la_aprobacion(self):
+        url, v = self.crear(figure_stl(13, 35), "a.stl")
+        self.c.post(f"{url}/aprobar", {"version": "v1", "sha256": v["sha256"]})
+        for bad in (45, "90", True, None):
+            self.assertEqual(self.c.post(f"{url}/ajustes", {"giro_frente": bad})[0], 400)
+        self.assertEqual(self.c.post(f"{url}/ajustes", {"giro_frente": 90, "archivado": True})[0], 200)
+        p = self.estado(url)
+        self.assertEqual((p["order"]["giro_frente"], p["order"]["archivado"]), (90, True))
+        self.assertEqual(p["resumen"]["estado"], "aprobado")
+        self.assertEqual(p["versions"][0]["sha256"], v["sha256"])
+        row = next(x for x in self.c.get("/api/pedidos")[1]["pedidos"] if x["id"] == p["order"]["id"])
+        self.assertTrue(row["archivado"])
+        self.assertEqual(self.c.post("/api/pedidos/DEMO-0001/ajustes", {"archivado": True})[0], 400)
+
+    def test_descargar_original_exacto(self):
+        url, v = self.crear(nombre="Figura ñ \"rara\".3mf")
+        oid = url.rsplit("/", 1)[1]
+        with urllib.request.urlopen(f"{self.c.base}/archivos/{oid}/v1") as r:
+            self.assertEqual(r.read(), self.p1)
+            self.assertIn(f'filename="{oid}_v1.3mf"', r.headers["Content-Disposition"])
+            self.assertIn("%C3%B1", r.headers["Content-Disposition"])
+        with open(TMP / "pedidos" / oid / "versions" / "v1.3mf", "ab") as f:
+            f.write(b"x")
+        self.assertEqual(self.c.get(f"/archivos/{oid}/v1")[0], 409)
+        self.assertEqual(self.c.get(f"/archivos/{oid}/v9")[0], 404)
+
+    def test_pedido_guardado_con_la_version_anterior(self):
+        """Los pedidos con la vista antigua (.bin sin cabecera) se siguen viendo y aprobando."""
+        url, v = self.crear()
+        oid = url.rsplit("/", 1)[1]
+        old = b"\0" * 36
+        (TMP / "pedidos" / oid / "versions" / "v1.placa-1.bin").write_bytes(old)
+        state = server.load_state(oid)
+        state["versions"][0]["placas"][0]["sha256_vista"] = server.sha256_bytes(old)
+        server.save_state(state)
+        with urllib.request.urlopen(f"{self.c.base}/modelos/{oid}/v1/placa-1.bin") as r:
+            self.assertEqual(r.read(), old)
+        self.assertEqual(self.c.post(f"{url}/aprobar",
+                                     {"version": "v1", "sha256": v["sha256"], "placa": "1"})[0], 200)
+
+    def test_stl_ascii_mal_formado(self):
+        good = cube_ascii()
+        for bad in (good[:-20], good[:200], good.replace(b"endloop", b"endlop", 1), b"solid \xc3\xb1"):
+            with self.assertRaises(server.StlError):
+                server.validate_stl(bad)
+        self.assertEqual(server.validate_stl(good.upper())["triangulos"], 12)
+
+
+class CopiaDeSeguridad(unittest.TestCase):
+    def test_copia_independiente_y_solo_cinco(self):
+        work = TMP / "arranque"
+        (work / "tests").mkdir(parents=True)
+        (work / "tests" / "test_nada.py").write_text(
+            "import unittest\nclass T(unittest.TestCase):\n    def test(self): pass\n")
+        (work / "server.py").write_text("import sys; print('OPCIONES', sys.argv[1:])")
+        shutil.copy(ROOT / "arrancar.sh", work)
+        (work / "data" / "p" / "versions").mkdir(parents=True)
+        (work / "data" / "p" / "versions" / "v1.stl").write_text("modelo")
+        log = work / "data" / "p" / "aprobaciones.jsonl"
+        log.write_text("1\n")
+        for i in range(7):
+            (work / "copias" / f"20200101-00000{i}").mkdir(parents=True)
+        out = subprocess.run(["sh", "arrancar.sh", "--port", "1"], cwd=work, check=True,
+                             capture_output=True, text=True).stdout
+        self.assertIn("OPCIONES ['--port', '1']", out)
+        copies = sorted((work / "copias").iterdir())
+        self.assertEqual(len(copies), 5)
+        with open(log, "a") as f:
+            f.write("2\n")
+        self.assertEqual((copies[-1] / "p" / "aprobaciones.jsonl").read_text(), "1\n")
+        self.assertEqual((copies[-1] / "p" / "versions" / "v1.stl").read_text(), "modelo")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,15 +3,19 @@ const $ = s => document.querySelector(s);
 const DEMO_ID = "DEMO-0001";
 const COLOR_CURRENT = [0.78, 0.62, 0.46];
 const COLOR_OTHER = [0.62, 0.66, 0.74];
+const COLOR_OVERLAY = [0.31, 0.50, 0.82];   // la otra versión, al superponerlas
 
 let orderId = decodeURIComponent(location.hash.slice(1)) || DEMO_ID;
 let compareId = null;        // versión con la que se compara la vigente
-const plateSel = {};         // placa elegida por versión de 3MF: {"v2": "1", ...}
+let plateSel = {};           // placa elegida por versión de 3MF: {"v2": "1", ...}
 let current = null;          // último estado del pedido recibido
 let limitBytes = 50 * 1048576;
-let views = [];              // StlView activos
+let views = [];              // recuadros activos
+let overlay = false;         // superponer las dos versiones comparadas
+let extraViews = false;      // mostrar también el otro perfil, arriba y abajo
+let showArchived = false;
 let renderToken = 0;         // descarta renderizados que ya no tocan
-const drag = {};             // giro compartido por columna: {frente:{dYaw,pitch}, ...}
+let drag = {};               // giro compartido por columna: {frente:{dYaw,pitch}, ...}
 
 async function api(path, body) {
   const opt = body === undefined ? {} : {
@@ -99,6 +103,7 @@ async function approve(v, plate) {
   const ok = confirm(`Vas a aprobar la versión ${v.id} del pedido ${current.order.id}.\n\n` +
     `Archivo: ${v.nombre_original || v.archivo}\nSHA-256: ${v.sha256}\n` +
     (plate ? `Placa: ${plate.nombre} (${plate.objetos.join(", ")})\n` : "") +
+    ((v.notas || []).length ? `\nOJO: esta versión tiene cambios pedidos: ${v.notas.map(n => `«${n.texto}»`).join(", ")}\n` : "") +
     (v.simulada ? "\nATENCIÓN: es una versión SIMULADA de ejemplo.\n" : "") + "\n¿Confirmas?");
   if (!ok) return;
   try {
@@ -106,6 +111,19 @@ async function approve(v, plate) {
       { version: v.id, sha256: v.sha256, ...(plate ? { placa: plate.id } : {}) });
   } catch (e) { alert(e.message); }
   await refresh();
+}
+
+// Acciones sobre el pedido actual: muestran el error y recargan siempre el estado real.
+async function act(action, body) {
+  try { await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/${action}`, body); }
+  catch (e) { alert(e.message); }
+  await refresh();
+}
+
+function withdraw(v) {
+  const reason = prompt(`Vas a retirar la aprobación de ${v.id}. El pedido volverá a «Pendiente» y ` +
+    "el registro conservará las dos anotaciones.\n\nMotivo (opcional):", "");
+  if (reason !== null) act("retirar", { version: v.id, sha256: v.sha256, motivo: reason });
 }
 
 function plateBlock(v, plate) {
@@ -149,13 +167,17 @@ function versionCard(v, isLatest, plate) {
   if (v.simulada) tags.append(el("span", { class: "tag sim" }, "CAMBIO SIMULADO"));
   tags.append(el("span", { class: "tag" }, is3mf(v) ? "3MF" : "STL"));
 
-  let action = null;
+  const action = el("div", { class: "acciones" });
   if (isLatest) {
     const label = plate && v.placas.length > 1 ? ` · ${plate.nombre}` : "";
-    action = el("button", { class: "aprobar", onclick: () => approve(v, plate) },
+    const btn = el("button", { class: "aprobar", onclick: () => approve(v, plate) },
       v.aprobacion ? `${v.id} aprobada ✓` : `Aprobar ${v.id}${label}`);
-    if (v.aprobacion || (is3mf(v) && !plate)) action.disabled = true;
+    if (v.aprobacion || (is3mf(v) && !plate)) btn.disabled = true;
+    action.append(btn);
+    if (v.aprobacion) action.append(el("button", { class: "secondary", onclick: () => withdraw(v) }, "Retirar aprobación"));
   }
+  action.append(el("a", { class: "descargar", href: `/archivos/${encodeURIComponent(current.order.id)}/${v.id}` },
+    "Descargar original"));
 
   const stl = v.stl || {};
   const dims = stl.dimensiones_mm ? `${stl.dimensiones_mm.map(d => d.toFixed(1)).join(" × ")} mm (X × Y × Z)` : "";
@@ -171,6 +193,8 @@ function versionCard(v, isLatest, plate) {
       `Cambio solicitado: «${v.cambio_solicitado}». SIMULADO: no se ha procesado con ninguna IA ni servicio; ` +
       "se muestra un modelo de ejemplo pregenerado (nariz más corta y recta) para probar el flujo.") : null,
     !v.simulada && v.cambio_solicitado ? el("div", { class: "muted" }, `Qué cambia: ${v.cambio_solicitado}`) : null,
+    (v.notas || []).length ? el("div", { class: "notas" }, el("strong", {}, `Cambios pedidos en ${v.id}:`),
+      el("ul", {}, ...v.notas.map(n => el("li", {}, `${n.texto} (${fmt(n.fecha)})`)))) : null,
     stl.aviso ? el("div", { class: "aviso-unid" }, stl.aviso) : null,
     is3mf(v) ? null : el("div", { class: "hash" },
       [dims, stl.formato && `STL ${stl.formato}`, stl.triangulos && `${stl.triangulos.toLocaleString("es-ES")} triángulos`,
@@ -182,14 +206,33 @@ function versionCard(v, isLatest, plate) {
   return { card, grid };
 }
 
-function disposeViews() {
-  views.forEach(v => v.dispose());
-  views = [];
+function setFront(viewName) {
+  const turn = viewName ? Math.round(Viewer.VIEWS[viewName].yaw * 180 / Math.PI) : -(current.order.giro_frente || 0);
+  drag = {};
+  return act("ajustes", { giro_frente: ((current.order.giro_frente || 0) + turn) % 360 });
+}
+
+// Rejilla de recuadros para una versión (o para las dos superpuestas).
+function fillGrid(grid, layers, caption) {
+  for (const [name, info] of Object.entries(Viewer.VIEWS)) {
+    if (info.extra && !extraViews) continue;
+    const label = el("div", { class: "lbl" }, el("span", {}, `${info.label} · ${caption}`));
+    if (["perfil", "espalda", "perfil2"].includes(name))
+      label.append(el("button", { class: "link", title: "Usar este lado como frente en todo el pedido",
+        onclick: () => setFront(name) }, "Usar como frente"));
+    const canvas = el("canvas", { "aria-label": `${info.label} de ${caption}` });
+    grid.append(el("div", { class: "vista" }, canvas, label));
+    const view = new Viewer.ModelView(canvas, layers, name, current.order.giro_frente || 0);
+    views.push(view);
+    attachDrag(canvas, name);
+    const d = drag[name] || { dYaw: 0, pitch: 0 };
+    view.setDelta(d.dYaw, d.pitch);
+  }
 }
 
 async function renderVersions(state) {
   const token = ++renderToken;
-  disposeViews();
+  views = [];
   const versions = state.versions;
   const latest = versions[versions.length - 1];
   if (!compareId || compareId === latest.id || !versions.some(v => v.id === compareId))
@@ -198,56 +241,55 @@ async function renderVersions(state) {
   const latestPlate = plateOf(latest);
   const plates = shown.map((v, i) => i === 0 ? latestPlate : plateOf(v, latestPlate && latestPlate.id));
 
-  // Selector de comparación
+  // Barra de comparación
   $("#comparar-bar").hidden = versions.length < 2;
-  $("#cmp-vigente").textContent = latest.id;
+  $("#cmp-vigente").textContent = latest.id + (latestPlate && latest.placas.length > 1 ? ` (${latestPlate.nombre})` : "");
   $("#sel-comparar").replaceChildren(...versions.slice(0, -1).reverse().map(v =>
     el("option", { value: v.id, ...(v.id === compareId ? { selected: "" } : {}) },
       `${v.id}${v.aprobacion ? " (aprobada)" : ""} — ${v.nombre_original || v.archivo}`)));
-  $("#cmp-vigente").textContent = latest.id + (latestPlate && latest.placas.length > 1 ? ` (${latestPlate.nombre})` : "");
+  $("#cmp-escala").textContent = "";
+  $("#btn-frente").hidden = !state.order.giro_frente;
 
   const cont = $("#versiones");
-  const cards = shown.map((v, i) => ({ v, ...versionCard(v, v.id === latest.id, plates[i]) }));
-  cont.replaceChildren(...cards.map(c => c.card));
+  const cards = shown.map((v, i) => versionCard(v, i === 0, plates[i]));
+  const loading = el("div", { class: "msg", role: "status" }, "Cargando el modelo…");
+  cont.replaceChildren(loading, ...cards.map(c => c.card));
 
-  let meshes;
   try {
-    meshes = await Promise.all(shown.map((v, i) => {
+    const urls = shown.map((v, i) => {
       if (is3mf(v) && !plates[i]) throw new Error(`La versión ${v.id} no tiene ninguna placa con geometría para mostrar.`);
-      return Viewer.loadMesh(meshUrl(state.order.id, v, plates[i]));
-    }));
-  } catch (err) {
-    cont.append(el("div", { class: "msg err" }, err.message));
-    return;
-  }
-  if (token !== renderToken) return;
+      return meshUrl(state.order.id, v, plates[i]);
+    });
+    Viewer.keepOnly(urls);
+    const meshes = await Promise.all(urls.map(Viewer.loadMesh));
+    if (token !== renderToken) return;
 
-  // Mismo encuadre (centro y mm por píxel) para todas las versiones mostradas.
-  const frame = Viewer.commonFrame(meshes);
-  $("#cmp-escala").textContent = shown.length > 1
-    ? `· misma escala: alto del recuadro ≈ ${frame.visibleMm.toFixed(0)} mm` +
-      (frame.separated ? " (están en zonas distintas del proyecto: cada vista se centra en su modelo)" : "") : "";
-
-  cards.forEach(({ v, card, grid }, i) => {
-    for (const [name, info] of Object.entries(Viewer.VIEWS)) {
-      const canvas = el("canvas", { "aria-label": `${info.label} de ${v.id}` });
-      grid.append(el("div", { class: "vista" }, canvas, el("div", { class: "lbl" }, `${info.label} · ${v.id}`)));
-      try {
-        const sv = new Viewer.StlView(canvas, meshes[i], name, i === 0 ? COLOR_CURRENT : COLOR_OTHER, frame.views[i]);
-        sv.viewName = name;
-        const d = drag[name];
-        if (d) sv.setDelta(d.dYaw, d.pitch); else sv.draw();
-        views.push(sv);
-        attachDrag(canvas, name);
-      } catch (err) {
-        grid.replaceWith(el("div", { class: "msg err" }, err.message));
-        break;
-      }
+    // Mismo encuadre (mm por píxel) para todas las versiones mostradas.
+    const frame = Viewer.commonFrame(meshes);
+    const layers = meshes.map((mesh, i) => ({ mesh, frame: frame.views[i], color: !i ? COLOR_CURRENT : overlay ? COLOR_OVERLAY : COLOR_OTHER }));
+    const size = `${frame.visibleMm.toFixed(0)} mm`;
+    if (shown.length > 1)
+      $("#cmp-escala").textContent = `Misma escala: alto del recuadro ≈ ${size}` +
+        (frame.separated ? " (están en zonas distintas del proyecto: cada una se centra en su modelo)" : "");
+    if (overlay && shown.length > 1) {
+      const grid = el("div", { class: "vistas" });
+      cont.prepend(el("section", { class: "card", id: "superpuestas" },
+        el("h3", {}, `${latest.id} y ${compareId} superpuestas`),
+        el("div", { class: "leyenda" }, el("span", { class: "muestra vigente" }), `${latest.id} (vigente)`,
+          el("span", { class: "muestra otra" }), `${compareId}: asoma solo donde sobresale`), grid));
+      cards.forEach(c => c.grid.remove());
+      fillGrid(grid, layers, `${latest.id} + ${compareId}`);
+    } else {
+      cards.forEach((c, i) => fillGrid(c.grid, [layers[i]], shown[i].id));
     }
-    card.append(el("div", { class: "hint" },
-      `Recuadro ≈ ${frame.visibleMm.toFixed(0)} mm de alto, igual para las versiones comparadas. ` +
-      "Arrastra para girar (las vistas iguales giran juntas). Doble clic: vista fija."));
-  });
+    loading.className = "hint";
+    loading.textContent = `Recuadro ≈ ${size} de alto. Arrastra para girar (las vistas iguales giran juntas). Doble clic: vista fija.`;
+  } catch (err) {
+    if (token !== renderToken) return;
+    cards.forEach(c => c.grid.remove());
+    loading.className = "msg err";
+    loading.textContent = err.message;
+  }
 }
 
 function render(state) {
@@ -255,7 +297,8 @@ function render(state) {
   const o = state.order, r = state.resumen;
   const demo = o.tipo === "demo";
   $("#pedido-tipo").replaceChildren(
-    el("span", { class: `tag ${demo ? "demo" : "real"}` }, demo ? "DEMO · pedido ficticio" : "Pedido real"));
+    el("span", { class: `tag ${demo ? "demo" : "real"}` }, demo ? "DEMO · pedido ficticio" : "Pedido real"),
+    o.archivado ? el("span", { class: "tag" }, "Archivado") : "");
   $("#pedido-id").textContent = o.id;
   $("#pedido-datos").textContent = demo
     ? `${o.cliente} · ${o.referencia}. ${o.descripcion} ${o.nota}`
@@ -267,14 +310,17 @@ function render(state) {
   $("#cambio-card").hidden = !demo;
   $("#btn-reset").hidden = !demo;
   $("#revision-card").hidden = !r.puede_subir_revision;
+  $("#nota-form").hidden = !r.puede_anotar;
+  $("#btn-archivar").hidden = demo;
+  $("#btn-archivar").textContent = o.archivado ? "Recuperar del archivo" : "Archivar pedido";
   $("#btn-cambio").disabled = !r.puede_pedir_cambio;
   $("#texto-cambio").disabled = !r.puede_pedir_cambio;
   if (demo && !r.puede_pedir_cambio)
     setMsg("#cambio-msg", "Ya se ha generado la revisión simulada disponible. Usa «Reiniciar demo» para repetir.");
 
-  $("#ruta-datos").textContent = `Se guarda al pulsar «Aprobar», en ${demo ? "data/demo/" : `data/pedidos/${o.id}/`}` +
+  $("#ruta-datos").textContent = `Se guarda al aprobar o retirar una aprobación, en ${demo ? "data/demo/" : `data/pedidos/${o.id}/`}` +
     "state.json y aprobaciones.jsonl (este último solo se amplía).";
-  const aprob = state.versions.filter(v => v.aprobacion).map(v => v.aprobacion);
+  const aprob = state.versions.flatMap(v => [...(v.aprobaciones_retiradas || []), ...(v.aprobacion ? [v.aprobacion] : [])]);
   $("#aprobaciones").textContent = aprob.length ? JSON.stringify(aprob, null, 2) : "Ninguna versión aprobada todavía.";
   $("#eventos").replaceChildren(...[...state.eventos].reverse().map(e =>
     el("li", {}, `${fmt(e.fecha)} — ${e.detalle}`)));
@@ -285,26 +331,36 @@ async function loadOrders() {
   const data = await api("/api/pedidos");
   limitBytes = data.limite_bytes;
   $("#limite").textContent = `STL (binario o ASCII) o 3MF de Bambu Studio u otro laminador, máximo ` +
-    `${(limitBytes / 1048576).toFixed(0)} MB (un 3MF, hasta ${(data.limite_3mf_descomprimido / 1048576).toFixed(0)} MB descomprimido). ` +
+    `${(limitBytes / 1048576).toFixed(0)} MB, sin máximo de triángulos. ` +
     "Se respetan unidades, posición y orientación del archivo: Z arriba y el frente mirando a −Y, como en Bambu Studio.";
   if (!data.pedidos.some(p => p.id === orderId)) orderId = DEMO_ID;
-  $("#sel-pedido").replaceChildren(...data.pedidos.map(p =>
+  const archived = data.pedidos.filter(p => p.archivado).length;
+  $("#ver-archivados").hidden = !archived;
+  $("#ver-archivados").textContent = showArchived ? "Ocultar archivados" : `Ver archivados (${archived})`;
+  $("#sel-pedido").replaceChildren(...data.pedidos.filter(p => !p.archivado || showArchived || p.id === orderId).map(p =>
     el("option", { value: p.id, ...(p.id === orderId ? { selected: "" } : {}) },
-      `${p.id} · ${p.tipo === "demo" ? "DEMO" : p.referencia} · ${p.version_vigente} ${p.estado}`)));
+      `${p.id} · ${p.tipo === "demo" ? "DEMO" : p.referencia} · ${p.version_vigente} ` +
+      `${p.cambios_pedidos ? "cambios pedidos" : p.estado}${p.archivado ? " · archivado" : ""}`)));
 }
 
 async function refresh() {
   try {
     await loadOrders();
     await render(await api(`/api/pedidos/${encodeURIComponent(orderId)}`));
-  } catch (e) { $("#estado").textContent = e.message; }
+  } catch (e) {
+    $("#estado").className = "estado pendiente";
+    $("#estado").textContent = e instanceof TypeError
+      ? "No hay conexión con el servidor. Comprueba que la ventana de PowerShell sigue abierta y recarga." : e.message;
+  }
 }
 
 function selectOrder(id) {
   orderId = id;
   compareId = null;
+  plateSel = {};
+  drag = {};
   history.replaceState(null, "", `#${encodeURIComponent(id)}`);
-  ["#cambio-msg", "#revision-msg"].forEach(s => setMsg(s, ""));
+  ["#cambio-msg", "#revision-msg", "#nota-msg"].forEach(s => setMsg(s, ""));
   return refresh();
 }
 
@@ -315,7 +371,7 @@ $("#form-nuevo").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("#btn-nuevo");
   btn.disabled = true;
-  setMsg("#nuevo-msg", "Subiendo y validando el archivo…");
+  setMsg("#nuevo-msg", "Subiendo y preparando el archivo… Un modelo muy detallado puede tardar unos segundos.");
   try {
     const res = await uploadModel("/api/pedidos", $("#nuevo-file").files[0],
       { referencia: $("#nuevo-ref").value, cliente: $("#nuevo-cliente").value });
@@ -331,16 +387,42 @@ $("#form-revision").addEventListener("submit", async e => {
   e.preventDefault();
   const btn = $("#btn-revision");
   btn.disabled = true;
-  setMsg("#revision-msg", "Subiendo y validando el archivo…");
+  setMsg("#revision-msg", "Subiendo y preparando el archivo… Un modelo muy detallado puede tardar unos segundos.");
   try {
     const res = await uploadModel(`/api/pedidos/${encodeURIComponent(current.order.id)}/revisiones`,
       $("#rev-file").files[0], { nota: $("#rev-nota").value });
     e.target.reset();
     compareId = null;
     await refresh();
+    setMsg("#nota-msg", "");
     setMsg("#revision-msg", `Revisión ${res.version.id} guardada. Queda pendiente hasta que la apruebes.`, "ok");
   } catch (err) { setMsg("#revision-msg", err.message, "err"); }
   finally { btn.disabled = false; }
+});
+
+$("#nota-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    const v = current.resumen.version_vigente;
+    await api(`/api/pedidos/${encodeURIComponent(current.order.id)}/nota`, { version: v, texto: $("#nota-texto").value });
+    e.target.reset();
+    await refresh();
+    setMsg("#nota-msg", `Cambio anotado en ${v}. El modelo no se modifica solo: corrígelo y súbelo como revisión.`, "ok");
+  } catch (err) { setMsg("#nota-msg", err.message, "err"); }
+});
+
+$("#chk-superponer").addEventListener("change", e => { overlay = e.target.checked; renderVersions(current); });
+$("#chk-extra").addEventListener("change", e => { extraViews = e.target.checked; renderVersions(current); });
+$("#btn-frente").addEventListener("click", () => setFront(null));
+$("#ver-archivados").addEventListener("click", () => { showArchived = !showArchived; loadOrders(); });
+$("#btn-archivar").addEventListener("click", async () => {
+  const archive = !current.order.archivado;
+  await act("ajustes", { archivado: archive });
+  if (archive) await selectOrder(DEMO_ID);
+});
+window.addEventListener("hashchange", () => {
+  const id = decodeURIComponent(location.hash.slice(1)) || DEMO_ID;
+  if (id !== orderId) selectOrder(id);
 });
 
 $("#form-cambio").addEventListener("submit", async e => {
@@ -363,5 +445,6 @@ $("#btn-reset").addEventListener("click", async () => {
   await refresh();
 });
 
-window.addEventListener("resize", () => views.forEach(v => v.draw()));
+window.addEventListener("resize", () => views.forEach(v => v.request()));
+Viewer.onRestore = () => { if (current) renderVersions(current); };
 refresh();

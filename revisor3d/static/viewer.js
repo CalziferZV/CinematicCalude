@@ -1,156 +1,207 @@
-// Visor mínimo en WebGL (sin dependencias ni CDNs) para STL y para las mallas que el servidor
-// extrae de cada placa de un 3MF (float32, 9 por triángulo, en mm y coordenadas del proyecto).
-// Ejes del modelo: Z arriba, la figura mira hacia -Y.
+// Visor en WebGL2 (sin dependencias ni CDNs) para STL y para las mallas que el servidor extrae de
+// cada placa de un 3MF. Un único contexto dibuja todas las vistas: cada modelo se guarda una sola
+// vez en la gráfica, por grande que sea, y cada recuadro recibe una copia de la imagen.
+// Ejes del modelo: Z arriba; por defecto el frente mira hacia -Y.
 "use strict";
 
 const VIEWS = {
-  frente:  { yaw: 0,             label: "Frente" },
-  perfil:  { yaw: Math.PI / 2,   label: "Perfil" },
-  espalda: { yaw: Math.PI,       label: "Espalda" },
+  frente:  { yaw: 0,               pitch: 0,            label: "Frente" },
+  perfil:  { yaw: Math.PI / 2,     pitch: 0,            label: "Perfil" },
+  espalda: { yaw: Math.PI,         pitch: 0,            label: "Espalda" },
+  perfil2: { yaw: 3 * Math.PI / 2, pitch: 0,            label: "Otro perfil", extra: true },
+  arriba:  { yaw: 0,               pitch: Math.PI / 2,  label: "Desde arriba", extra: true },
+  abajo:   { yaw: 0,               pitch: -Math.PI / 2, label: "Desde abajo", extra: true },
 };
 
 function parseSTL(buffer) {
   const dv = new DataView(buffer);
-  const isBinary = buffer.byteLength >= 84 &&
-    84 + dv.getUint32(80, true) * 50 === buffer.byteLength;
-  let pos;
-  if (isBinary) {
+  if (buffer.byteLength >= 84 && 84 + dv.getUint32(80, true) * 50 === buffer.byteLength) {
     const n = dv.getUint32(80, true);
-    pos = new Float32Array(n * 9);
+    const pos = new Float32Array(n * 9);
     for (let i = 0; i < n; i++) {
       const o = 84 + i * 50 + 12;
       for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(o + k * 4, true);
     }
-  } else {
-    const text = new TextDecoder().decode(buffer);
-    const nums = [];
-    const re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;
-    let m;
-    while ((m = re.exec(text))) nums.push(+m[1], +m[2], +m[3]);
-    pos = new Float32Array(nums);
+    return { pos };
   }
-  return meshFromPositions(pos);
+  const text = new TextDecoder().decode(buffer);
+  const re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/gi;
+  let pos = new Float32Array(1 << 16), n = 0, m;
+  while ((m = re.exec(text))) {
+    if (n + 3 > pos.length) { const bigger = new Float32Array(pos.length * 2); bigger.set(pos); pos = bigger; }
+    pos[n++] = +m[1]; pos[n++] = +m[2]; pos[n++] = +m[3];
+  }
+  return { pos: pos.slice(0, n) };
 }
 
-function meshFromPositions(pos) {
-  const nrm = new Float32Array(pos.length);
+// Malla de una placa: indexada ("R3DMESH1") o, en pedidos antiguos, triángulos sueltos en float32.
+function parsePlate(buffer) {
+  const head = buffer.byteLength >= 16 ? String.fromCharCode(...new Uint8Array(buffer, 0, 8)) : "";
+  if (head === "R3DMESH1") {
+    const dv = new DataView(buffer);
+    const nv = dv.getUint32(8, true), nt = dv.getUint32(12, true);
+    if (buffer.byteLength !== 16 + nv * 12 + nt * 12) throw new Error("La vista de la placa está dañada.");
+    return { pos: new Float32Array(buffer, 16, nv * 3), idx: new Uint32Array(buffer, 16 + nv * 12, nt * 3) };
+  }
+  if (!buffer.byteLength || buffer.byteLength % 36) throw new Error("La vista de la placa está dañada.");
+  return { pos: new Float32Array(buffer) };
+}
+
+function bounds({ pos, idx }) {
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0; i < pos.length; i += 9) {
-    const ax = pos[i], ay = pos[i + 1], az = pos[i + 2];
-    const ux = pos[i + 3] - ax, uy = pos[i + 4] - ay, uz = pos[i + 5] - az;
-    const vx = pos[i + 6] - ax, vy = pos[i + 7] - ay, vz = pos[i + 8] - az;
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1;
-    nx /= l; ny /= l; nz /= l;
-    for (let k = 0; k < 3; k++) {
-      nrm[i + k * 3] = nx; nrm[i + k * 3 + 1] = ny; nrm[i + k * 3 + 2] = nz;
-      for (let c = 0; c < 3; c++) {
-        const v = pos[i + k * 3 + c];
-        if (v < min[c]) min[c] = v;
-        if (v > max[c]) max[c] = v;
-      }
+  const n = idx ? idx.length : pos.length / 3;
+  for (let i = 0; i < n; i++) {
+    const o = (idx ? idx[i] : i) * 3;
+    for (let c = 0; c < 3; c++) {
+      const v = pos[o + c];
+      if (v < min[c]) min[c] = v;
+      if (v > max[c]) max[c] = v;
     }
   }
-  return { pos, nrm, min, max, triangles: pos.length / 9 };
+  return { min, max };
 }
 
-const VS = `
-attribute vec3 aPos; attribute vec3 aNrm;
+const VS = `#version 300 es
+in vec3 aPos;
 uniform mat3 uRot; uniform vec3 uCenter; uniform float uScale; uniform float uAspect; uniform float uDepth;
-varying vec3 vN;
+out vec3 vP;
 void main() {
   vec3 p = uRot * (aPos - uCenter);
-  vN = uRot * aNrm;
+  vP = p * uScale;
   gl_Position = vec4(p.x * uScale / uAspect, p.z * uScale, p.y * uDepth, 1.0);
 }`;
-const FS = `
-precision mediump float;
-varying vec3 vN; uniform vec3 uColor;
+// La normal de cada cara se obtiene de la propia imagen, sin guardar normales en memoria.
+const FS = `#version 300 es
+precision highp float;
+in vec3 vP; uniform vec3 uColor; out vec4 color;
 void main() {
-  vec3 n = normalize(vN);
-  vec3 L = normalize(vec3(0.35, -1.0, 0.55));
-  float d = max(dot(n, L), 0.0);
+  vec3 n = cross(dFdx(vP), dFdy(vP));
+  float l = length(n);
+  n = l > 0.0 ? n / l : vec3(0.0, -1.0, 0.0);
+  if (n.y > 0.0) n = -n;
+  float d = max(dot(n, normalize(vec3(0.35, -1.0, 0.55))), 0.0);
   float rim = pow(1.0 - abs(n.y), 3.0) * 0.12;
-  gl_FragColor = vec4(uColor * (0.28 + 0.72 * d) + rim, 1.0);
+  color = vec4(uColor * (0.28 + 0.72 * d) + rim, 1.0);
 }`;
-
-function compile(gl, type, src) {
-  const s = gl.createShader(type);
-  gl.shaderSource(s, src);
-  gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-  return s;
-}
 
 function rotation(yaw, pitch) {
   // R = Rx(pitch) * Rz(yaw), en orden de columnas para WebGL
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const rz = [[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]];
-  const rx = [[1, 0, 0], [0, cp, -sp], [0, sp, cp]];
-  const r = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++)
-    for (let k = 0; k < 3; k++) r[i][j] += rx[i][k] * rz[k][j];
-  return new Float32Array([r[0][0], r[1][0], r[2][0], r[0][1], r[1][1], r[2][1], r[0][2], r[1][2], r[2][2]]);
+  return new Float32Array([cy, cp * sy, sp * sy, -sy, cp * cy, sp * cy, 0, -sp, cp]);
 }
 
-class StlView {
-  // frame: encuadre común {center, scale, depth} para dibujar varias versiones a la misma escala.
-  constructor(canvas, mesh, viewName, color, frame) {
-    this.canvas = canvas;
-    this.mesh = mesh;
-    this.frame = frame || commonFrame([mesh]).views[0];
-    this.baseYaw = VIEWS[viewName].yaw;
-    this.dYaw = 0; this.pitch = 0;
-    this.color = color;
-    const gl = canvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true });
-    if (!gl) throw new Error("WebGL no disponible en este navegador");
-    this.gl = gl;
-    const prog = gl.createProgram();
-    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
-    this.prog = prog;
-    const buf = (data, name) => {
-      const b = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(prog, name);
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 0, 0);
-    };
-    buf(mesh.pos, "aPos");
-    buf(mesh.nrm, "aNrm");
-    this.u = {};
-    for (const n of ["uRot", "uCenter", "uScale", "uAspect", "uDepth", "uColor"])
-      this.u[n] = gl.getUniformLocation(prog, n);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LESS);
+let shared = null;           // { canvas, gl, u } — único contexto WebGL de la página
+let generation = 0;          // cambia si la gráfica se reinicia: hay que volver a subir los modelos
+let onRestore = () => {};
+
+function context() {
+  if (shared) return shared;
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
+  if (!gl) throw new Error("Este navegador no tiene WebGL 2 activo: activa la aceleración gráfica o usa otro navegador.");
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(prog, 0, "aPos");
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  const u = {};
+  for (const n of ["uRot", "uCenter", "uScale", "uAspect", "uDepth", "uColor"]) u[n] = gl.getUniformLocation(prog, n);
+  canvas.addEventListener("webglcontextlost", e => {
+    e.preventDefault();
+    shared = null; generation++; meshCache.clear();
+    setTimeout(() => onRestore(), 500);
+  });
+  return (shared = { canvas, gl, u });
+}
+
+// Sube la malla a la gráfica y se queda solo con sus medidas.
+function upload(data) {
+  const { gl } = context();
+  while (gl.getError() !== gl.NO_ERROR && !gl.isContextLost());
+  const mesh = { ...bounds(data), generation, count: data.idx ? data.idx.length : data.pos.length / 3 };
+  mesh.vao = gl.createVertexArray();
+  gl.bindVertexArray(mesh.vao);
+  mesh.vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, data.pos, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  if (data.idx) {
+    mesh.ibo = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.idx, gl.STATIC_DRAW);
+  }
+  const err = gl.getError();
+  gl.bindVertexArray(null);
+  if (err !== gl.NO_ERROR) {
+    release(mesh);
+    throw new Error("La tarjeta gráfica de este ordenador no tiene memoria para mostrar este modelo.");
+  }
+  return mesh;
+}
+
+function release(mesh) {
+  if (!shared || mesh.generation !== generation) return;
+  const { gl } = shared;
+  gl.deleteVertexArray(mesh.vao);
+  gl.deleteBuffer(mesh.vbo);
+  if (mesh.ibo) gl.deleteBuffer(mesh.ibo);
+}
+
+// Un recuadro: dibuja una o varias capas {mesh, color, frame}. La primera capa manda donde
+// coinciden, así que las demás solo asoman donde sobresalen.
+class ModelView {
+  constructor(canvas, layers, viewName, turn = 0) {
+    Object.assign(this, { canvas, layers, viewName, dYaw: 0, dPitch: 0, queued: false });
+    this.yaw = VIEWS[viewName].yaw + turn * Math.PI / 180;
+    this.pitch = VIEWS[viewName].pitch;
+    this.ctx = canvas.getContext("2d", { alpha: false });
   }
 
-  setDelta(dYaw, pitch) { this.dYaw = dYaw; this.pitch = pitch; this.draw(); }
+  setDelta(dYaw, dPitch) { this.dYaw = dYaw; this.dPitch = dPitch; this.request(); }
 
-  dispose() {
-    const ext = this.gl.getExtension("WEBGL_lose_context");
-    if (ext) ext.loseContext();
+  request() {
+    if (this.queued) return;
+    this.queued = true;
+    requestAnimationFrame(() => { this.queued = false; this.draw(); });
   }
 
   draw() {
-    const { gl, canvas, mesh, u } = this;
+    const { canvas } = this;
     const dpr = window.devicePixelRatio || 1;
     const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+    if (!w || !h || this.layers.some(l => l.mesh.generation !== generation)) return;
+    const { canvas: glCanvas, gl, u } = context();
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (glCanvas.width !== w || glCanvas.height !== h) { glCanvas.width = w; glCanvas.height = h; }
     gl.viewport(0, 0, w, h);
     gl.clearColor(0.965, 0.968, 0.975, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const f = this.frame;
-    gl.uniformMatrix3fv(u.uRot, false, rotation(this.baseYaw + this.dYaw, this.pitch));
-    gl.uniform3fv(u.uCenter, f.center);
-    gl.uniform1f(u.uScale, f.scale);
+    gl.uniformMatrix3fv(u.uRot, false, rotation(this.yaw + this.dYaw, this.pitch + this.dPitch));
     gl.uniform1f(u.uAspect, w / h);
-    gl.uniform1f(u.uDepth, f.depth);
-    gl.uniform3fv(u.uColor, this.color);
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.pos.length / 3);
+    this.layers.forEach(({ mesh, color, frame }, i) => {
+      if (i) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 8); }
+      gl.uniform3fv(u.uCenter, frame.center);
+      gl.uniform1f(u.uScale, frame.scale);
+      gl.uniform1f(u.uDepth, frame.depth);
+      gl.uniform3fv(u.uColor, color);
+      gl.bindVertexArray(mesh.vao);
+      if (mesh.ibo) gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+      else gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    });
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindVertexArray(null);
+    this.ctx.drawImage(glCanvas, 0, 0);
   }
 }
 
@@ -160,12 +211,9 @@ class StlView {
 // de un proyecto), cada una se centra en sí misma, con la misma escala.
 function commonFrame(meshes) {
   const box = ms => {
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    for (const m of ms) for (let c = 0; c < 3; c++) {
-      min[c] = Math.min(min[c], m.min[c]);
-      max[c] = Math.max(max[c], m.max[c]);
-    }
-    const ext = [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
+    const min = [0, 1, 2].map(c => Math.min(...ms.map(m => m.min[c])));
+    const max = [0, 1, 2].map(c => Math.max(...ms.map(m => m.max[c])));
+    const ext = [0, 1, 2].map(c => max[c] - min[c]);
     return { center: [0, 1, 2].map(c => (min[c] + max[c]) / 2), side: Math.max(...ext) || 1,
              diag: Math.hypot(...ext) || 1 };
   };
@@ -183,21 +231,29 @@ function commonFrame(meshes) {
   return { views, separated, visibleMm: side / 0.9 };
 }
 
-const meshCache = new Map();
-async function loadMesh(url) {
+const meshCache = new Map(); // url -> Promise<malla en la gráfica>
+function loadMesh(url) {
   if (!meshCache.has(url)) {
-    meshCache.set(url, fetch(url, { cache: "no-store" }).then(r => {
-      if (!r.ok) throw new Error(`No se pudo cargar ${url}`);
-      return r.arrayBuffer();
-    }).then(buf => {
-      if (url.split("?")[0].endsWith(".bin")) {
-        if (buf.byteLength === 0 || buf.byteLength % 36) throw new Error("Malla de la placa dañada");
-        return meshFromPositions(new Float32Array(buf));
-      }
-      return parseSTL(buf);
-    }));
+    const p = (async () => {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) throw new Error("No se pudo cargar el modelo del servidor.");
+      const buf = await r.arrayBuffer();
+      return upload(url.split("?")[0].endsWith(".bin") ? parsePlate(buf) : parseSTL(buf));
+    })();
+    meshCache.set(url, p);
+    p.catch(() => { if (meshCache.get(url) === p) meshCache.delete(url); });
   }
   return meshCache.get(url);
 }
 
-window.Viewer = { VIEWS, StlView, loadMesh, parseSTL, meshFromPositions, commonFrame };
+// Libera los modelos que ya no se están viendo.
+function keepOnly(urls) {
+  for (const [url, p] of [...meshCache]) {
+    if (urls.includes(url)) continue;
+    meshCache.delete(url);
+    p.then(release, () => {});
+  }
+}
+
+window.Viewer = { VIEWS, ModelView, loadMesh, keepOnly, commonFrame,
+                  set onRestore(fn) { onRestore = fn; }, loaded: () => meshCache.size };
