@@ -503,17 +503,17 @@ def pair(tg, seconds=300):
     raise Fallo("No ha llegado el código. Repite el comando.")
 
 
-def unit_text():
+def unit_text(script="telegram_bot.py", title="Mando del Revisor 3D por Telegram"):
     quote = lambda x: '"' + str(x).replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%") + '"'
     python = instalar.shutil.which("python3") or sys.executable
-    return f"""# Creado por {BASE.name}/telegram_bot.py. Para quitarlo: python3 telegram_bot.py --quitar
+    return f"""# Creado por {BASE.name}/{script}. Para quitarlo: python3 {script} --quitar
 [Unit]
-Description=Mando del Revisor 3D por Telegram
+Description={title}
 After={instalar.UNIT}
 
 [Service]
 WorkingDirectory={str(BASE).replace('%', '%%')}
-ExecStart={quote(python)} {quote(BASE / 'telegram_bot.py')}
+ExecStart={quote(python)} {quote(BASE / script)}
 Environment=PYTHONUNBUFFERED=1
 Nice=10
 Restart=on-failure

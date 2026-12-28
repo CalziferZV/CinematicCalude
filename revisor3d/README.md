@@ -8,7 +8,7 @@ Asistente privado para revisar figuras personalizadas antes de fabricarlas.
 
 Requisitos y privacidad:
 - Sin dependencias: solo Python 3 (incluido en Debian). Sin pip, sin npm, sin CDNs.
-- No se conecta a WhatsApp, Meshy, Rodin, Bambu Studio ni a la impresora, ni llama a servicios de pago. Telegram es opcional y solo se conecta si lo configuras.
+- No se conecta a WhatsApp, Meshy, Rodin, Bambu Studio ni a la impresora, ni llama a servicios de pago. Telegram y los avisos son opcionales: solo se conectan si los configuras.
   La página tiene una Content-Security-Policy que impide al navegador cargar o enviar nada fuera del propio servidor.
 - Escucha solo en `127.0.0.1`: se usa a través de Tailscale o de un túnel SSH.
 
@@ -146,6 +146,16 @@ Qué hace, y qué no:
 `arrancar.sh` hace una copia de seguridad en `copias/` (las 5 últimas; los modelos se enlazan y apenas ocupan), ejecuta las
 pruebas y reinicia. Esas copias protegen de un error al actualizar, **no de un fallo del disco**.
 
+## Avisos en el iPhone (ntfy)
+
+Con el Revisor ya instalado, en el Debian: `python3 revisor3d/avisos.py --configurar`, y sigue los pasos: instalar la app
+**ntfy**, suscribirse al canal que muestra y recibir una prueba. Te avisa de cada pedido o versión nueva; al tocar el
+aviso se abre el pedido en el Revisor (con Tailscale activado).
+
+- El aviso lleva solo el número de pedido, la versión y la dirección privada. **Nunca** nombres, notas, imágenes ni archivos.
+- Pasa por los servidores de ntfy.sh y de Apple. El nombre del canal es aleatorio y hace de contraseña: no lo enseñes.
+- No abre puertos. `--probar` manda una prueba, `--estado` comprueba y `--quitar` lo deshace.
+
 ## Mando por Telegram
 
 Con el Revisor ya instalado (`instalar.py`), un bot privado te manda las vistas y te deja aprobar, pedir cambios y enviar
@@ -271,6 +281,7 @@ kill %1
 |---|---|
 | `server.py` | Servidor HTTP, validación de STL, pedidos, versiones y aprobaciones (biblioteca estándar) |
 | `instalar.py` | Arranque automático y acceso privado por Tailscale |
+| `avisos.py` | Avisos en el iPhone con ntfy |
 | `telegram_bot.py` | Mando por Telegram |
 | `vistas.py` | Dibuja las vistas en PNG sin gráfica ni dependencias |
 | `arrancar.sh` | Copia de seguridad, pruebas y (re)arranque |
@@ -280,6 +291,7 @@ kill %1
 | `generate_samples.py` | Genera los STL de la demo y los 3MF de ejemplo con estructura de Bambu Studio (`samples/`) |
 | `tests/test_flujo.py` | Pruebas de la demo |
 | `tests/test_herramientas.py` | Pruebas de retirar, anotar, frente, archivar, descargar, copias y pedidos con el formato anterior |
+| `tests/test_avisos.py` | Pruebas de los avisos con un ntfy simulado |
 | `tests/test_telegram.py` | Pruebas del bot con un Telegram simulado, y de las imágenes |
 | `tests/test_acceso.py` | Pruebas de quién puede entrar y del instalador |
 | `tests/test_3mf.py` | Pruebas de 3MF: proyecto de 2 placas, unidades, orientación/espejo, componentes, placa vacía, inválidos (ZIP bomba, XML con entidades, G-code, cifrado…), revisión y aprobación por placa |

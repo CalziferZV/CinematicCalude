@@ -274,8 +274,9 @@ def remove(port):
     mine, _ = split_serve(tailscale_json("serve", "status"), port)
     if mine and check_mine(mine, port):
         as_root("tailscale", "serve", f"--http={port}", "off")
-    if (UNIT_PATH.parent / "revisor3d-telegram.service").exists():
-        run(sys.executable, str(BASE / "telegram_bot.py"), "--quitar")
+    for unit, script in (("revisor3d-telegram.service", "telegram_bot.py"), ("revisor3d-avisos.service", "avisos.py")):
+        if (UNIT_PATH.parent / unit).exists():
+            run(sys.executable, str(BASE / script), "--quitar")
     run("systemctl", "--user", "disable", "--now", UNIT, check=False)
     UNIT_PATH.unlink(missing_ok=True)
     run("systemctl", "--user", "daemon-reload", check=False)
