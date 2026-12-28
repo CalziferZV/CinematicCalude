@@ -428,6 +428,27 @@ def plate_label(approval):
     return f" ({pl['nombre']})" if pl else ""
 
 
+def backup_manifest():
+    """Archivos que hacen falta para recuperar los pedidos reales, con su huella.
+
+    La de los modelos es la que se apuntó al recibirlos, así que no hay que releerlos."""
+    files = []
+    ids = sorted(p.name for p in ORDERS_DIR.iterdir() if REAL_ID_RE.match(p.name)) if ORDERS_DIR.exists() else []
+    for oid in ids:
+        if not state_path(oid).exists():
+            continue
+        for path in (state_path(oid), log_path(oid)):
+            if path.exists():
+                files.append((oid, path.name, sha256_file(path)))
+        for v in load_state(oid)["versions"]:
+            files.append((oid, f"versions/{v['archivo']}", v["sha256"]))
+            files += [(oid, f"versions/{p['archivo_vista']}", p["sha256_vista"])
+                      for p in v.get("placas") or [] if p.get("archivo_vista")]
+    listing = [{"pedido": o, "archivo": a, "sha256": h} for o, a, h in files]
+    return {"huella": sha256_bytes(json.dumps(listing).encode()), "pedidos": len({f[0] for f in files}),
+            "archivos": listing}
+
+
 def summarize(state):
     """Estado calculado: el pedido solo está aprobado si la ÚLTIMA versión lo está."""
     latest = state["versions"][-1]
@@ -730,6 +751,8 @@ CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; c
 
 ORDER_PATH_RE = re.compile(r"^/api/pedidos/([A-Za-z0-9-]{1,40})(?:/([a-z]+))?$")
 DOWNLOAD_PATH_RE = re.compile(r"^/archivos/([A-Za-z0-9-]{1,40})/(v\d{1,4})$")
+BACKUP_PATH_RE = re.compile(r"^/api/copia/(P-\d{8}-[0-9a-f]{6})/"
+                            r"(state\.json|aprobaciones\.jsonl|versions/v\d{1,4}\.(?:stl|3mf|placa-\d{1,4}\.bin))$")
 MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})(?:\.stl|/placa-(\d{1,4})\.bin)$")
 
 
@@ -864,6 +887,13 @@ class Handler(BaseHTTPRequestHandler):
                 state = load_state(m.group(1))
             if state:
                 return self._json(HTTPStatus.OK, {**state, "resumen": summarize(state)})
+        if path == "/api/copia":
+            with LOCK:
+                manifest = backup_manifest()
+            return self._json(HTTPStatus.OK, manifest)
+        m = BACKUP_PATH_RE.match(path)
+        if m:
+            return self._file(order_dir(m.group(1)) / m.group(2))
         m = DOWNLOAD_PATH_RE.match(path)
         if m and is_valid_order_id(m.group(1)):
             with LOCK:

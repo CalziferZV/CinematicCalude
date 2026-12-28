@@ -163,6 +163,9 @@ arranca con Windows.
   pedido; el mismo nombre con cambios sube una revisión. No envía dos veces el mismo contenido.
 - **2. Aprobados**: el archivo exacto que has aprobado, comprobado por su SHA-256 y de solo lectura. Si deja de valer (otra
   versión, aprobación retirada, pedido archivado) o alguien lo modifica, pasa a **Ya no vigentes**.
+- **3. Copias de seguridad**: una vez al día, y **solo si hay algo nuevo**, trae lo que falte de los pedidos del Debian,
+  comprobado por SHA-256. Cada modelo se guarda una sola vez. Si una ficha cambia, la anterior queda en «Versiones
+  anteriores». Lo que se borre en el Debian no se borra aquí. Para recuperar, `LEEME - cómo recuperar.txt` trae el comando.
 - **Estado.txt**: cómo va cada pedido, los cambios pedidos y cualquier problema.
 
 No modifica modelos, no lamina y no se conecta a Bambu Studio ni a la impresora. Nunca borra tus archivos. Para quitarlo,
@@ -289,6 +292,7 @@ kill %1
 | `POST /api/pedidos/<id>/revisiones?nombre=&nota=` | Cuerpo: STL o 3MF. Añade revisión pendiente |
 | `GET /modelos/<id>/<vN>/placa-<P>.bin` | Geometría de la placa P de un 3MF (malla indexada, mm) |
 | `POST /api/pedidos/<id>/aprobar` | JSON `{"version":"vN","sha256":"…"}` (+ `"placa":"P"` si es un 3MF) |
+| `GET /api/copia` y `/api/copia/<id>/<archivo>` | Lista de archivos con su huella, y cada archivo, para la copia de seguridad |
 | `GET /archivos/<id>/<vN>` | Descarga el archivo original de una versión |
 | `POST /api/pedidos/<id>/retirar` | JSON `{"version","sha256","placa","motivo"}`. Retira la aprobación vigente (de esa placa) |
 | `POST /api/pedidos/<id>/excluir` | JSON `{"version","sha256","placa","excluir":true\|false}`. Placa que no se fabrica |

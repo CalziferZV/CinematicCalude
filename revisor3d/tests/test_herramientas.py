@@ -154,6 +154,23 @@ class Herramientas(unittest.TestCase):
         self.assertEqual(self.c.get(f"/archivos/{oid}/v1")[0], 409)
         self.assertEqual(self.c.get(f"/archivos/{oid}/v9")[0], 404)
 
+    def test_copia_completa_y_recuperable(self):
+        url, v = self.crear()
+        oid = url.rsplit("/", 1)[1]
+        self.c.post(f"{url}/aprobar", {"version": "v1", "sha256": v["sha256"], "placa": "1"})
+        first = self.c.get("/api/copia")[1]
+        self.assertEqual(self.c.get("/api/copia")[1]["huella"], first["huella"])      # sin cambios, misma huella
+        mine = {a["archivo"]: a["sha256"] for a in first["archivos"] if a["pedido"] == oid}
+        folder = TMP / "pedidos" / oid
+        self.assertEqual(set(mine), {str(p.relative_to(folder)) for p in folder.rglob("*") if p.is_file()})
+        for name, sha in mine.items():
+            with urllib.request.urlopen(f"{self.c.base}/api/copia/{oid}/{name}") as r:
+                self.assertEqual(server.sha256_bytes(r.read()), sha, name)
+        self.c.post(f"{url}/ajustes", {"giro_frente": 90})
+        self.assertNotEqual(self.c.get("/api/copia")[1]["huella"], first["huella"])
+        for bad in ("../../state.json", "versions/../state.json", "versions/x.stl", "server.py"):
+            self.assertEqual(self.c.get(f"/api/copia/{oid}/{bad}")[0], 404, bad)
+
     def test_pedido_guardado_con_la_version_anterior(self):
         """Los pedidos con la vista antigua (.bin sin cabecera) se siguen viendo y aprobando."""
         url, v = self.crear()

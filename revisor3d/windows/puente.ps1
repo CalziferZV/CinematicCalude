@@ -9,6 +9,7 @@ Crea «Revisor 3D» en tu carpeta de usuario:
                     un nombre nuevo crea el pedido, y el mismo nombre con cambios sube una revisión.
   2. Aprobados      El archivo exacto que has aprobado, comprobado por su SHA-256 y de solo lectura.
      Ya no vigentes Los que dejan de valer porque hay otra versión o has retirado la aprobación.
+  3. Copias de seguridad   Una vez al día, y solo si hay algo nuevo, lo que falte de los pedidos del Debian.
   Estado.txt        Cómo va cada pedido y qué cambios has pedido.
 
 Habla con el Revisor por Tailscale. No abre puertos, no guarda contraseñas, no modifica modelos y no
@@ -196,6 +197,71 @@ function Actualizar-Aprobados($Pedidos, $Detalles) {
     return , $avisos
 }
 
+# ---------------------------------------------------------------- 3. Copias de seguridad
+
+$CopiaEstado = Join-Path $Datos 'copia.json'
+$CopiaTexto = ''; $CopiaMirada = [DateTime]::MinValue
+
+function Huella-Archivo([string]$Ruta) {
+    $sha = [Security.Cryptography.SHA256]::Create(); $f = [IO.File]::OpenRead($Ruta)
+    try { return ([BitConverter]::ToString($sha.ComputeHash($f)) -replace '-', '').ToLowerInvariant() } finally { $f.Dispose(); $sha.Dispose() }
+}
+
+function Leer-Copia {
+    try { return [IO.File]::ReadAllText($CopiaEstado) | ConvertFrom-Json } catch { return $null }
+}
+
+# Deja «pedidos» igual que en el Debian. Cada modelo se guarda una vez; las fichas y los registros que
+# cambian se apartan antes en «Versiones anteriores». Lo que falte en el Debian no se borra aquí.
+function Copiar-Seguridad {
+    $anterior = Leer-Copia
+    $pedidos = Join-Path $script:Copias 'pedidos'
+    $existe = Test-Path -LiteralPath $pedidos
+    $hoy = (Get-Date).ToString('yyyy-MM-dd')
+    if ($anterior -and $existe) {
+        $script:CopiaTexto = "Copia de seguridad: última el $($anterior.cuando), $($anterior.pedidos) pedidos."
+        if ($anterior.dia -eq $hoy) { return }     # la de hoy ya está hecha
+    }
+    if (-not $UnaVez -and ((Get-Date) - $script:CopiaMirada).TotalMinutes -lt 10) { return }
+    $script:CopiaMirada = Get-Date
+    $indice = Pedir '/api/copia'
+    if (-not $indice.pedidos) { return }
+    if ($anterior -and $existe -and $anterior.huella -eq $indice.huella) {
+        $script:CopiaTexto += ' No hay nada nuevo desde entonces.'
+        return
+    }
+    $nuevos = 0
+    foreach ($a in $indice.archivos) {
+        $destino = Join-Path (Join-Path $pedidos $a.pedido) ($a.archivo -replace '/', [IO.Path]::DirectorySeparatorChar)
+        $hay = Test-Path -LiteralPath $destino
+        if ($hay -and (Huella-Archivo $destino) -eq $a.sha256) { continue }
+        $datos = Pedir "/api/copia/$($a.pedido)/$($a.archivo)" -Bytes
+        if ((Huella $datos) -ne $a.sha256) { throw "$($a.pedido): $($a.archivo) no coincide con su huella. Se repetirá" }
+        $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $destino))
+        [IO.File]::WriteAllBytes("$destino.parte", $datos)
+        if ($hay) {
+            $viejos = Join-Path (Join-Path $script:Copias 'Versiones anteriores') (Join-Path $hoy $a.pedido)
+            $null = [IO.Directory]::CreateDirectory($viejos)
+            $viejo = Join-Path $viejos (Split-Path -Leaf $destino); $n = 2
+            while (Test-Path -LiteralPath $viejo) { $viejo = Join-Path $viejos "[$n] $(Split-Path -Leaf $destino)"; $n++ }
+            [IO.File]::Move($destino, $viejo)
+        }
+        [IO.File]::Move("$destino.parte", $destino)
+        $nuevos++
+    }
+    Escribir-Texto (Join-Path $script:Copias 'LEEME - cómo recuperar.txt') (@(
+        'COPIA DE SEGURIDAD DEL REVISOR 3D', '',
+        'La carpeta «pedidos» es una copia exacta de los pedidos del Debian, con sus aprobaciones.', '',
+        'Para recuperarlos en un Debian con el Revisor ya instalado, desde PowerShell y en esta carpeta:', '',
+        '  scp -r -o PubkeyAuthentication=no pedidos atlantis@192.168.1.10:revisor3d-pr3/revisor3d/data/', '',
+        'OJO: sustituye las fichas de los pedidos que ya existan allí por las de esta copia.',
+        'Después recarga el Revisor.') -join "`r`n")
+    $cuando = (Get-Date).ToString('dd/MM/yyyy HH:mm')
+    Escribir-Texto $CopiaEstado (@{ dia = $hoy; cuando = $cuando; huella = $indice.huella; pedidos = $indice.pedidos } | ConvertTo-Json)
+    $script:CopiaTexto = "Copia de seguridad: última el $cuando, $($indice.pedidos) pedidos."
+    Write-Host "Copia de seguridad hecha: $nuevos archivos nuevos."
+}
+
 # ---------------------------------------------------------------- Estado y avisos
 
 function Avisar([string]$Texto) {
@@ -216,6 +282,7 @@ function Escribir-Estado($Pedidos, $Detalles, $Avisos, [string]$Problema) {
         $l.Add('')
     }
     if (-not @($Pedidos | Where-Object { -not $_.archivado }).Count -and -not $Problema) { $l.Add('No hay pedidos. Guarda un .3mf o .stl en «1. Para revisar».') }
+    if ($script:CopiaTexto) { $l.Add($script:CopiaTexto) }
     $texto = $l -join "`r`n"
     if ($texto -cne $script:UltimoEstado) { try { Escribir-Texto (Join-Path $script:Raiz 'Estado.txt') $texto; $script:UltimoEstado = $texto } catch { } }
 }
@@ -248,6 +315,8 @@ function Dar-Vuelta {
         $avisos += Actualizar-Aprobados $pedidos $detalles
         $activos = @($pedidos | Where-Object { -not $_.archivado })
         Avisar-Cambios $activos $detalles
+        # Un problema con la copia no impide enviar ni recibir archivos.
+        try { Copiar-Seguridad } catch { $avisos += "La copia de seguridad no se ha completado: $($_.Exception.Message)"; Write-Host $avisos[-1] }
         Escribir-Estado $pedidos $detalles $avisos ''
         return $true
     } catch {
@@ -264,6 +333,7 @@ function Preparar-Rutas([string]$Base) {
     $script:Entrada = Join-Path $Base '1. Para revisar'
     $script:Aprobados = Join-Path $Base '2. Aprobados'
     $script:Retirados = Join-Path $script:Aprobados 'Ya no vigentes'
+    $script:Copias = Join-Path $Base '3. Copias de seguridad'
 }
 
 function Buscar-Revisor {
