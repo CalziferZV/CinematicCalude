@@ -12,13 +12,17 @@ Crea «Revisor 3D» en tu carpeta de usuario:
   3. Copias de seguridad   Una vez al día, y solo si hay algo nuevo, lo que falte de los pedidos del Debian.
   Estado.txt        Cómo va cada pedido y qué cambios has pedido.
 
-Habla con el Revisor por Tailscale. No abre puertos, no guarda contraseñas, no modifica modelos y no
-se conecta a Bambu Studio ni a la impresora. Nunca borra tus archivos.
+Cuando pulsas «Laminar» en el iPhone, lamina con el Bambu Studio de este PC una copia del 3MF aprobado y
+manda los datos. El G-code no sale de aquí y se borra al terminar.
+
+Habla con el Revisor por Tailscale. No abre puertos, no guarda contraseñas, no modifica modelos y no se
+conecta a la impresora ni imprime. Nunca borra tus archivos.
 #>
 param([switch]$Instalar, [switch]$Quitar, [switch]$UnaVez, [string]$Direccion, [string]$Carpeta, [int]$Reposo = 15)
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Net.Http
+Add-Type -AssemblyName System.Net.Http, System.IO.Compression, System.IO.Compression.FileSystem
+$SinConexion = 'No hay conexión con el Revisor'
 
 $Datos = Join-Path $(if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME '.local' }) 'Revisor3D'
 $Config = Join-Path $Datos 'puente.json'
@@ -37,12 +41,12 @@ function Iniciar-Cliente {
 }
 
 # Un rechazo del Revisor (400-499) lleva Codigo; un fallo de conexión, no.
-function Pedir([string]$Ruta, [byte[]]$Cuerpo, [switch]$Bytes) {
+function Pedir([string]$Ruta, [byte[]]$Cuerpo, [switch]$Bytes, [switch]$Json) {
     $codigo = 0; $texto = ''
     try {
         if ($null -ne $Cuerpo) {
             $contenido = New-Object System.Net.Http.ByteArrayContent(, $Cuerpo)
-            $contenido.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue('application/octet-stream')
+            $contenido.Headers.ContentType = New-Object System.Net.Http.Headers.MediaTypeHeaderValue($(if ($Json) { 'application/json' } else { 'application/octet-stream' }))
             $r = $script:Cliente.PostAsync("$script:Url$Ruta", $contenido).GetAwaiter().GetResult()
         } else {
             $r = $script:Cliente.GetAsync("$script:Url$Ruta").GetAwaiter().GetResult()
@@ -50,7 +54,7 @@ function Pedir([string]$Ruta, [byte[]]$Cuerpo, [switch]$Bytes) {
         $codigo = [int]$r.StatusCode
         $datos = $r.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
     } catch {
-        throw 'No hay conexión con el Revisor'
+        throw $SinConexion
     }
     if ($codigo -ge 200 -and $codigo -lt 300) {
         if ($Bytes) { return , $datos }
@@ -262,6 +266,283 @@ function Copiar-Seguridad {
     Write-Host "Copia de seguridad hecha: $nuevos archivos nuevos."
 }
 
+# ---------------------------------------------------------------- Laminado con Bambu Studio
+
+# Lee un G-code y se queda con las trayectorias de cada capa (para verlas) y los ajustes. Lo que
+# escribe no es G-code ni sirve para imprimir: tramos de 10 bytes con x0, y0, x1, y1, tipo y ancho.
+$LectorGcode = @'
+using System; using System.Collections.Generic; using System.IO; using System.Security.Cryptography; using System.Text;
+public class LectorGcode {
+    public Dictionary<string, string> Ajustes = new Dictionary<string, string>();
+    public List<string> Cabecera = new List<string>();
+    public int Capas; public int Tramos; public bool Demasiados; public string Sha256;
+    static readonly string[] Tipos = { "", "Inner wall", "Outer wall", "Overhang wall", "Sparse infill", "Internal solid infill",
+        "Top surface", "Bottom surface", "Ironing", "Bridge", "Gap infill", "Skirt", "Brim", "Support", "Support interface",
+        "Support transition", "Prime tower", "Custom", "Floating vertical shell" };
+    static double Num(string s, ref int i) {
+        bool neg = false; double v = 0, f = 0.1;
+        if (i < s.Length && (s[i] == '-' || s[i] == '+')) { neg = s[i] == '-'; i++; }
+        while (i < s.Length && s[i] >= '0' && s[i] <= '9') v = v * 10 + (s[i++] - '0');
+        if (i < s.Length && s[i] == '.') { i++; while (i < s.Length && s[i] >= '0' && s[i] <= '9') { v += (s[i++] - '0') * f; f *= 0.1; } }
+        return neg ? -v : v;
+    }
+    BinaryWriter w; int max; int tipo; int ancho = 42;
+    void Tramo(double x0, double y0, double x1, double y1) {
+        if (Demasiados || Capas == 0 || tipo == 17) return;
+        double m = Math.Max(Math.Max(Math.Abs(x0), Math.Abs(y0)), Math.Max(Math.Abs(x1), Math.Abs(y1)));
+        if (m > 500) return;
+        if (Tramos >= max) { Demasiados = true; return; }
+        w.Write((short)Math.Round(x0 * 60)); w.Write((short)Math.Round(y0 * 60)); w.Write((short)Math.Round(x1 * 60)); w.Write((short)Math.Round(y1 * 60));
+        w.Write((byte)tipo); w.Write((byte)ancho); Tramos++;
+    }
+    public void Leer(Stream origen, string salida, int maximo) {
+        max = maximo;
+        List<float> alturas = new List<float>(); List<int> inicios = new List<int>();
+        string cuerpo = salida + ".parte"; double x = 0, y = 0, e = 0, z = 0; bool relE = true, relXYZ = false; char zona = ' ';
+        using (SHA256 sha = SHA256.Create())
+        using (CryptoStream cs = new CryptoStream(origen, sha, CryptoStreamMode.Read))
+        using (StreamReader r = new StreamReader(cs, Encoding.UTF8, false, 1 << 16)) {
+            using (FileStream f = new FileStream(cuerpo, FileMode.Create)) using (w = new BinaryWriter(new BufferedStream(f, 1 << 16))) {
+                string l;
+                while ((l = r.ReadLine()) != null) {
+                    if (l.Length < 2) continue;
+                    if (l[0] == ';') {
+                        if (l.StartsWith("; HEADER_BLOCK_START")) zona = 'c';
+                        else if (l.StartsWith("; CONFIG_BLOCK_START")) zona = 'a';
+                        else if (l.EndsWith("_BLOCK_END")) zona = ' ';
+                        else if (zona == 'c') Cabecera.Add(l.Substring(1).Trim());
+                        else if (zona == 'a') { int k = l.IndexOf(" = "); if (k > 2) Ajustes[l.Substring(2, k - 2)] = l.Substring(k + 3); }
+                        else if (l.StartsWith("; CHANGE_LAYER")) { Capas++; alturas.Add((float)z); inicios.Add(Tramos); }
+                        else if (l.StartsWith("; Z_HEIGHT:")) { int i = 11; while (i < l.Length && l[i] == ' ') i++; if (Capas > 0) alturas[Capas - 1] = (float)Num(l, ref i); }
+                        else if (l.StartsWith("; LINE_WIDTH:")) { int i = 13; while (i < l.Length && l[i] == ' ') i++; ancho = Math.Max(5, Math.Min(255, (int)Math.Round(Num(l, ref i) * 100))); }
+                        else if (l.StartsWith("; FEATURE:")) { tipo = Math.Max(0, Array.IndexOf(Tipos, l.Substring(10).Trim())); }
+                        continue;
+                    }
+                    if (l[0] == 'M') { if (l.StartsWith("M82") && (l.Length == 3 || l[3] == ' ')) relE = false; else if (l.StartsWith("M83") && (l.Length == 3 || l[3] == ' ')) relE = true; continue; }
+                    if (l[0] != 'G') continue;
+                    int p = 1; int g = (int)Num(l, ref p);
+                    if (g == 90) { relXYZ = false; continue; } if (g == 91) { relXYZ = true; continue; }
+                    if (g > 3 && g != 92) continue;
+                    double nx = x, ny = y, nz = z, ne = relE && g != 92 ? 0 : e, ci = 0, cj = 0; bool hayE = false;
+                    while (p < l.Length && l[p] != ';') {
+                        char c = l[p++];
+                        if (c == ' ' || c == '\t') continue;
+                        double v = Num(l, ref p);
+                        if (c == 'X') nx = relXYZ && g != 92 ? x + v : v; else if (c == 'Y') ny = relXYZ && g != 92 ? y + v : v;
+                        else if (c == 'Z') nz = relXYZ && g != 92 ? z + v : v; else if (c == 'E') { ne = v; hayE = true; } else if (c == 'I') ci = v; else if (c == 'J') cj = v;
+                    }
+                    if (g != 92) {
+                        double de = hayE ? (relE ? ne : ne - e) : 0;
+                        if (de > 0 && (nx != x || ny != y || g >= 2)) {
+                            if (g < 2) Tramo(x, y, nx, ny);
+                            else {
+                                double cx = x + ci, cy = y + cj, rad = Math.Sqrt(ci * ci + cj * cj), a0 = Math.Atan2(y - cy, x - cx), a1 = Math.Atan2(ny - cy, nx - cx), giro = a1 - a0;
+                                if (g == 2) { while (giro >= -1e-9) giro -= 2 * Math.PI; } else { while (giro <= 1e-9) giro += 2 * Math.PI; }
+                                int n = Math.Max(1, Math.Min(200, (int)Math.Ceiling(Math.Max(Math.Abs(giro) * rad / 0.8, Math.Abs(giro) / 0.4)))); double ax = x, ay = y;
+                                for (int k = 1; k <= n; k++) {
+                                    double bx = k == n ? nx : cx + rad * Math.Cos(a0 + giro * k / n), by = k == n ? ny : cy + rad * Math.Sin(a0 + giro * k / n);
+                                    Tramo(ax, ay, bx, by); ax = bx; ay = by;
+                                }
+                            }
+                        }
+                    }
+                    x = nx; y = ny; z = nz; if (hayE && !relE || g == 92) e = ne;
+                }
+            }
+            Sha256 = BitConverter.ToString(sha.Hash).Replace("-", "").ToLowerInvariant();
+        }
+        if (Demasiados || Tramos == 0) { File.Delete(cuerpo); return; }
+        using (FileStream f = new FileStream(salida, FileMode.Create)) using (BinaryWriter s = new BinaryWriter(f)) {
+            s.Write(Encoding.ASCII.GetBytes("R3DCAPA1")); s.Write((uint)Capas); s.Write((uint)Tramos);
+            for (int i = 0; i < Capas; i++) { s.Write(alturas[i]); s.Write((uint)inicios[i]); }
+            s.Flush(); using (FileStream c = File.OpenRead(cuerpo)) c.CopyTo(f);
+        }
+        File.Delete(cuerpo);
+    }
+}
+'@
+
+$Impresora = 'Bambu Lab P1S'
+$Bambu = $null
+$Taller = Join-Path $Datos 'laminado'
+
+function Buscar-Bambu {
+    if ($env:REVISOR3D_BAMBU) { return @{ Ruta = $env:REVISOR3D_BAMBU; Version = $env:REVISOR3D_BAMBU_VERSION } }
+    if (-not $EsWindows) { return $null }
+    $rutas = @()
+    $claves = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    foreach ($k in Get-ItemProperty $claves -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Bambu Studio*' }) {
+        if ($k.InstallLocation) { $rutas += Join-Path $k.InstallLocation.Trim('"') 'bambu-studio.exe' }
+    }
+    foreach ($b in $env:ProgramFiles, "$env:LOCALAPPDATA\Programs") { if ($b) { $rutas += Join-Path $b 'Bambu Studio\bambu-studio.exe' } }
+    $ruta = $rutas | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $ruta) { return $null }
+    return @{ Ruta = $ruta; Version = (Get-Item -LiteralPath $ruta).VersionInfo.FileVersion }
+}
+
+function Pedir-Json([string]$Ruta, $Datos) {
+    return Pedir $Ruta ([Text.Encoding]::UTF8.GetBytes(($Datos | ConvertTo-Json -Depth 8 -Compress))) -Json
+}
+
+function Leer-Zip($Zip, [string]$Nombre) {
+    $e = $Zip.Entries | Where-Object { $_.FullName -eq $Nombre } | Select-Object -First 1
+    if (-not $e) { return $null }
+    $r = New-Object IO.StreamReader($e.Open(), [Text.Encoding]::UTF8)
+    try { return $r.ReadToEnd() } finally { $r.Dispose() }
+}
+
+function Numero($Texto) {
+    $n = 0.0
+    if ([double]::TryParse([string]$Texto, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$n)) { return $n }
+    return $null
+}
+
+function A-Segundos([string]$Texto) {
+    $s = 0; foreach ($m in [regex]::Matches($Texto, '(\d+)\s*([dhms])')) { $s += [int]$m.Groups[1].Value * @{ d = 86400; h = 3600; m = 60; s = 1 }[$m.Groups[2].Value] }
+    return $s
+}
+
+# El 3MF guarda listas y el G-code las une con comas o puntos y comas.
+function Igualar($Valor) { return ((@($Valor) -join ',') -replace ';', ',' -replace '["\s]', '') }
+
+function Perfil-Existe([string]$Clase, [string]$Nombre) {
+    if (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $script:Bambu.Ruta) "resources\profiles\BBL\$Clase\$Nombre.json")) { return $true }
+    if (-not $env:APPDATA) { return $false }
+    return [bool](Get-ChildItem -Path (Join-Path $env:APPDATA "BambuStudio\user\*\$Clase") -Filter '*.json' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -eq $Nombre } | Select-Object -First 1)
+}
+
+# Lamina una copia del 3MF aprobado, con los ajustes que lleva dentro. Devuelve el resultado, o $null si
+# el Revisor dice que ya no hace falta. Los errores que lanza se enseñan en el iPhone.
+function Laminar($Trabajo) {
+    if (Test-Path -LiteralPath $Taller) { Remove-Item -LiteralPath $Taller -Recurse -Force }
+    $null = [IO.Directory]::CreateDirectory($Taller)
+    $placa = [int]$Trabajo.placa
+    $datos = Pedir "/archivos/$($Trabajo.pedido)/$($Trabajo.version)" -Bytes
+    if ((Huella $datos) -ne $Trabajo.sha256) { throw 'El archivo descargado no es el que aprobaste. No se ha laminado.' }
+    $entrada = Join-Path $Taller 'proyecto.3mf'
+    [IO.File]::WriteAllBytes($entrada, $datos); $datos = $null
+
+    $zip = [IO.Compression.ZipFile]::OpenRead($entrada)
+    try { $texto = Leer-Zip $zip 'Metadata/project_settings.config' } finally { $zip.Dispose() }
+    if (-not $texto) { throw 'El 3MF no lleva perfiles de laminado. Guárdalo desde Bambu Studio como proyecto.' }
+    $proyecto = $texto | ConvertFrom-Json
+    if ($proyecto.printer_model -ne $script:Impresora) { throw "El proyecto está preparado para «$($proyecto.printer_model)», no para «$script:Impresora». Cámbialo en Bambu Studio y sube la revisión: no se cambia solo." }
+    $avisos = @()
+    foreach ($g in @(@('machine', @($proyecto.printer_settings_id)), @('process', @($proyecto.print_settings_id)), @('filament', @($proyecto.filament_settings_id)))) {
+        foreach ($n in $g[1] | Where-Object { $_ } | Select-Object -Unique) {
+            if (-not (Perfil-Existe $g[0] $n)) { $avisos += "El perfil «$n» no está en este PC. Se han usado los valores guardados en el proyecto, sin cambiarlos." }
+        }
+    }
+
+    $i = New-Object Diagnostics.ProcessStartInfo
+    $i.FileName = $script:Bambu.Ruta
+    $i.Arguments = "--slice $placa --debug 2 --outputdir `"$Taller`" --export-3mf resultado.gcode.3mf `"$entrada`""
+    $i.WorkingDirectory = $Taller; $i.UseShellExecute = $false; $i.CreateNoWindow = $true
+    $i.RedirectStandardOutput = $true; $i.RedirectStandardError = $true
+    $reloj = [Diagnostics.Stopwatch]::StartNew(); $latido = 0; $vuelta = 0
+    $p = [Diagnostics.Process]::Start($i)
+    try {
+        try { $p.PriorityClass = 'BelowNormal' } catch { }
+        $null = $p.StandardOutput.ReadToEndAsync(); $fallos = $p.StandardError.ReadToEndAsync()
+        while (-not $p.WaitForExit(1000)) {
+            $s = $reloj.Elapsed.TotalSeconds
+            if ($s -gt 7200) { throw 'Bambu Studio lleva más de 2 horas con esta placa. Lo he parado.' }
+            if ($s - $latido -ge $script:CadaLatido) {
+                $latido = $s
+                try { if (-not (Pedir-Json '/api/laminador/latido' @{ trabajo = $Trabajo.id }).seguir) { return $null } } catch { }   # sin conexión: se sigue laminando
+            }
+            if ($s - $vuelta -ge 20 -and -not $UnaVez) { $vuelta = $s; $null = Dar-Vuelta }
+        }
+    } finally { if (-not $p.HasExited) { try { $p.Kill(); $null = $p.WaitForExit(5000) } catch { } } }
+
+    $informe = $null
+    $ruta = Join-Path $Taller 'result.json'
+    if (Test-Path -LiteralPath $ruta) { try { $informe = [IO.File]::ReadAllText($ruta) | ConvertFrom-Json } catch { } }
+    if ($p.ExitCode -ne 0 -or ($informe -and $informe.return_code -ne 0)) {
+        $motivo = if ($informe -and $informe.error_string) { $informe.error_string } else { try { @($fallos.Result -split "`n" | Where-Object { $_.Trim() })[-1] } catch { '' } }
+        throw "Bambu Studio no ha podido laminar (código $($p.ExitCode)). $motivo"
+    }
+    $salida = Join-Path $Taller 'resultado.gcode.3mf'
+    if (-not (Test-Path -LiteralPath $salida)) { throw 'Bambu Studio ha terminado sin generar el laminado.' }
+
+    $vista = Join-Path $Taller 'capas.bin'
+    $lector = New-Object LectorGcode
+    $zip = [IO.Compression.ZipFile]::OpenRead($salida)
+    try {
+        $conGcode = @($zip.Entries | Where-Object { $_.FullName -match '^Metadata/plate_\d+\.gcode$' })
+        # Sin G-code recién hecho, los tiempos y gramos del archivo serían de un laminado antiguo.
+        if ($conGcode.Count -ne 1 -or $conGcode[0].FullName -ne "Metadata/plate_$placa.gcode" -or -not $conGcode[0].Length) { throw "El resultado no contiene solo la placa $placa. No lo doy por bueno." }
+        $lector.Leer($conGcode[0].Open(), $vista, 6000000)
+        $resumen = ([xml](Leer-Zip $zip 'Metadata/slice_info.config')).config.plate
+    } finally { $zip.Dispose() }
+    $resumen = @($resumen | Where-Object { @($_.metadata | Where-Object { $_.key -eq 'index' -and $_.value -eq "$placa" }).Count })[0]
+    if (-not $resumen) { throw 'El resultado no trae los datos de la placa.' }
+    $meta = @{}; foreach ($m in $resumen.metadata) { $meta[$m.key] = $m.value }
+    $detalle = if ($informe) { @($informe.sliced_plates | Where-Object { $_.id -eq $placa })[0] } else { $null }
+
+    # ¿Ha respetado los ajustes del proyecto? La torre de purga la decide según los colores que use la placa.
+    $a = $lector.Ajustes; $mirados = 0
+    foreach ($k in 'printer_model', 'printer_settings_id', 'print_settings_id', 'filament_settings_id', 'filament_type', 'filament_colour', 'nozzle_diameter', 'layer_height', 'initial_layer_print_height', 'line_width', 'wall_loops', 'top_shell_layers', 'bottom_shell_layers', 'sparse_infill_density', 'sparse_infill_pattern', 'enable_support', 'support_type', 'support_style', 'support_threshold_angle', 'support_on_build_plate_only', 'support_filament', 'support_interface_filament', 'brim_type', 'brim_width', 'raft_layers', 'seam_position', 'ironing_type', 'fuzzy_skin', 'spiral_mode', 'xy_hole_compensation', 'xy_contour_compensation', 'nozzle_temperature', 'nozzle_temperature_initial_layer', 'outer_wall_speed', 'inner_wall_speed', 'sparse_infill_speed', 'wall_generator') {
+        if (-not $a.ContainsKey($k) -or $null -eq $proyecto.$k) { continue }
+        $mirados++
+        if ((Igualar $a[$k]) -cne (Igualar $proyecto.$k)) { $avisos += "Bambu Studio ha usado $k = $($a[$k]), y el proyecto pedía $(@($proyecto.$k) -join ', ')." }
+    }
+    foreach ($w in @($resumen.warning | Where-Object { $_ })) { $avisos += "Bambu Studio: $($w.msg)$(if ($w.error_code) { " ($($w.error_code))" })" }
+    if ($detalle -and $detalle.warning_message) { $avisos += "Bambu Studio: $($detalle.warning_message)" }
+    if ($lector.Demasiados) { $avisos += 'La placa tiene demasiadas trayectorias para enseñar las capas. Los datos sí son completos.' }
+
+    $filamentos = @(foreach ($f in @($resumen.filament | Where-Object { $_ })) {
+        $n = [int]$f.id - 1
+        $uso = if ($detalle) { @($detalle.filaments | Where-Object { $_.id -eq [int]$f.id })[0] } else { $null }
+        @{ id = "$($f.id)"; nombre = @($proyecto.filament_settings_id)[$n]; tipo = $f.type; color = $(if ($f.color) { $f.color.Substring(0, [Math]::Min(7, $f.color.Length)) } else { '' })
+           gramos = (Numero $f.used_g); metros = (Numero $f.used_m); gramos_modelo = $(if ($uso) { [Math]::Round([double]$uso.main_used_g, 2) } else { $null }); precio_perfil = (Numero @($proyecto.filament_cost)[$n]) }
+    })
+    $modelo = @($lector.Cabecera | ForEach-Object { [regex]::Match($_, 'model printing time:\s*([^;]+)') } | Where-Object { $_.Success })[0]
+    $orden = [string[]]@($a.Keys); [Array]::Sort($orden, [StringComparer]::Ordinal)
+    $resultado = @{
+        programa = $script:Bambu.Version; tiempo_s = (Numero $meta['prediction']); gramos = (Numero $meta['weight']); capas = $lector.Capas
+        tiempo_modelo_s = $(if ($modelo) { A-Segundos $modelo.Groups[1].Value } else { $null })
+        cambios_filamento = $(if ($detalle) { $detalle.filament_change_times } else { $null }); ajustes_comprobados = $mirados
+        ajustes_sha256 = (Huella ([Text.Encoding]::UTF8.GetBytes((@($orden | ForEach-Object { "$_=$($a[$_])" }) -join "`n")))); gcode_sha256 = $lector.Sha256
+        filamentos = $filamentos; avisos = @($avisos)
+        tipos = @(if ($detalle -and $detalle.feature_type_times) { foreach ($t in $detalle.feature_type_times.PSObject.Properties) { @{ nombre = $t.Name; segundos = [Math]::Round([double]$t.Value, 1) } } })
+        perfiles = @(foreach ($k in @(@('Impresora', 'printer_settings_id'), @('Proceso', 'print_settings_id'), @('Altura de capa', 'layer_height'), @('Paredes', 'wall_loops'), @('Relleno', 'sparse_infill_density'), @('Patrón de relleno', 'sparse_infill_pattern'), @('Soportes', 'enable_support'), @('Tipo de soporte', 'support_type'), @('Cama', 'curr_bed_type'))) {
+            if ($a.ContainsKey($k[1])) { @{ nombre = $k[0]; valor = $(if ($k[1] -eq 'enable_support') { if ($a[$k[1]] -eq '1') { 'Sí' } else { 'No' } } else { $a[$k[1]].Trim('"') }) } } })
+    }
+    return @{ Datos = $resultado; Vista = $(if (Test-Path -LiteralPath $vista) { $vista } else { $null }) }
+}
+
+$CadaLatido = 10
+$AvisoBambu = $false
+function Atender-Laminados {
+    if (-not $script:Bambu) { $script:Bambu = Buscar-Bambu }
+    if (-not $script:Bambu) { if (-not $script:AvisoBambu) { Write-Host 'No encuentro Bambu Studio en este PC: no se puede laminar.'; $script:AvisoBambu = $true }; return }
+    if ($EsWindows -and (Test-Path -LiteralPath $script:Bambu.Ruta)) { $script:Bambu.Version = (Get-Item -LiteralPath $script:Bambu.Ruta).VersionInfo.FileVersion }   # por si se actualiza
+    $t = (Pedir-Json '/api/laminador/siguiente' @{ equipo = [Environment]::MachineName; programa = $script:Bambu.Version }).trabajo
+    if (-not $t) { return }
+    Avisar "Laminando $(Clave-Visible $t.referencia) · $($t.version) · placa $($t.placa)..."
+    try {
+        try {
+            $r = Laminar $t
+            if (-not $r) { Write-Host 'Laminado cancelado.'; return }
+        } catch {
+            $motivo = $_.Exception.Message
+            if ($motivo -eq $SinConexion) { throw }           # se volverá a pedir cuando haya conexión
+            Avisar "No se ha podido laminar $(Clave-Visible $t.referencia): $motivo"
+            $null = Insistir { Pedir-Json '/api/laminador/error' @{ trabajo = $t.id; error = $motivo } }
+            return
+        }
+        try { if ($r.Vista) { $null = Insistir { Pedir "/api/laminador/capas?trabajo=$($t.id)" ([IO.File]::ReadAllBytes($r.Vista)) } } }
+        catch { if ($_.Exception.Message -eq $SinConexion) { throw }; $r.Datos.avisos += 'No se ha podido enviar la vista de las capas.' }
+        $null = Insistir { Pedir-Json '/api/laminador/resultado' @{ trabajo = $t.id; resultado = $r.Datos } }
+        Avisar "Laminado listo: $(Clave-Visible $t.referencia) · placa $($t.placa). Míralo en el iPhone."
+    } finally { if (Test-Path -LiteralPath $Taller) { Remove-Item -LiteralPath $Taller -Recurse -Force -ErrorAction SilentlyContinue } }   # el G-code no se conserva
+}
+
+function Insistir([scriptblock]$Que) {
+    for ($n = 1; ; $n++) { try { return & $Que } catch { if ($n -ge 20 -or $_.Exception.Message -ne $SinConexion) { throw }; Start-Sleep -Seconds $(if ($UnaVez) { 1 } else { 15 }) } }
+}
+
 # ---------------------------------------------------------------- Estado y avisos
 
 function Avisar([string]$Texto) {
@@ -278,6 +559,16 @@ function Escribir-Estado($Pedidos, $Detalles, $Avisos, [string]$Problema) {
         $d = $Detalles[$p.id]; $v = @($d.versions)[-1]
         $l.Add("$(Clave-Visible $p.referencia)  ($($p.id))"); $l.Add("  $($d.resumen.texto_estado)")
         if (-not $v.aprobacion) { foreach ($n in @($v.notas | Where-Object { $_ })) { $l.Add("  CAMBIO PEDIDO$(if ($n.placa) { " en $($n.placa)" }): $($n.texto)") } }
+        if ($v.laminados) {
+            foreach ($x in $v.laminados.PSObject.Properties) {
+                $j = $x.Value
+                $como = switch ($j.estado) {
+                    'pendiente' { 'en cola' } 'en_curso' { 'laminando' } 'error' { "no se ha podido: $($j.error)" } 'cancelado' { "cancelado. $($j.motivo)" }
+                    'hecho' { if ($j.invalidado) { "ya no vale. $($j.invalidado.motivo)" } else { "$([TimeSpan]::FromSeconds($j.resultado.tiempo_s).ToString()) y $($j.resultado.gramos) g, según Bambu Studio" } }
+                }
+                $l.Add("  Laminado de la placa $($x.Name): $como")
+            }
+        }
         if ($v.placas_excluidas) { foreach ($x in $v.placas_excluidas.PSObject.Properties) { $l.Add("  $($x.Value.placa.nombre): no se fabrica") } }
         $l.Add('')
     }
@@ -396,6 +687,8 @@ try {
         Write-Host ''
         Write-Host "  $(if ($bien) { 'OK ' } else { 'MAL' }) Conectado al Revisor: $Url ($total pedidos)"
         Write-Host "  OK  Carpeta: $Raiz"
+        $Bambu = Buscar-Bambu
+        Write-Host "  $(if ($Bambu) { "OK  Bambu Studio $($Bambu.Version), para laminar" } else { 'MAL No encuentro Bambu Studio: todo funciona menos laminar' })"
         if ($EsWindows) { Write-Host '  OK  En marcha, y arrancará solo con Windows' }
         exit $(if ($bien) { 0 } else { 1 })
     }
@@ -404,7 +697,8 @@ try {
     $guardado = [IO.File]::ReadAllText($Config) | ConvertFrom-Json
     $Url = $guardado.url
     Preparar-Rutas $guardado.carpeta
-    if ($UnaVez) { if (Dar-Vuelta) { exit 0 } else { exit 1 } }
+    Add-Type -TypeDefinition $LectorGcode
+    if ($UnaVez) { if (Dar-Vuelta) { Atender-Laminados; exit 0 } else { exit 1 } }
 
     $creado = $false
     $unico = New-Object Threading.Mutex($true, 'Revisor3D-puente', [ref]$creado)
@@ -417,7 +711,10 @@ try {
             $Icono.Text = 'Revisor 3D'; $Icono.Visible = $true
         } catch { $Icono = $null }
     }
-    while ($true) { $null = Dar-Vuelta; [GC]::Collect(); Start-Sleep -Seconds 20 }
+    while ($true) {
+        if (Dar-Vuelta) { try { Atender-Laminados } catch { Write-Host $_.Exception.Message } }
+        [GC]::Collect(); Start-Sleep -Seconds 10
+    }
 } catch {
     Write-Host ''
     Write-Host "NO SE HA COMPLETADO: $($_.Exception.Message)" -ForegroundColor Red

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Avisos en el iPhone, con la app ntfy, cuando hay una versión nueva por revisar.
+"""Avisos en el iPhone, con la app ntfy, cuando hay una versión nueva por revisar o termina un laminado.
 
     python3 avisos.py --configurar   # muestra a qué canal suscribirse, prueba y lo deja en marcha
     python3 avisos.py --probar       # manda un aviso de prueba
@@ -30,6 +30,7 @@ UNIT = "revisor3d-avisos.service"
 UNIT_PATH = instalar.UNIT_PATH.with_name(UNIT)
 LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"      # sin las que se confunden al copiarlas a mano
 NEW_VERSION = {"pedido_creado", "nueva_version"}
+SLICED = {"laminado_hecho": "Laminado listo", "laminado_error": "No se ha podido laminar"}
 
 
 class ErrorAviso(Exception):
@@ -72,9 +73,12 @@ class Avisador:
             state = self.rv.get(f"/api/pedidos/{o['id']}")
             events = state["eventos"]
             old = seen.get(o["id"], len(events) if first else 0)
-            if any(e["tipo"] in NEW_VERSION for e in events[old:]):
+            kinds = [e["tipo"] for e in events[old:]]
+            texts = ["Hay una versión nueva por revisar"] if NEW_VERSION & set(kinds) else []
+            texts += list(dict.fromkeys(SLICED[k] for k in kinds if k in SLICED))
+            if texts:
                 try:
-                    send(self.cfg, "Revisor 3D", f"Hay una versión nueva por revisar: {o['id']} · "
+                    send(self.cfg, "Revisor 3D", f"{'. '.join(texts)}: {o['id']} · "
                                                  f"{state['resumen']['version_vigente']}", o["id"])
                 except ErrorAviso as e:
                     if not e.final:

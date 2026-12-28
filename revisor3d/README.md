@@ -56,7 +56,7 @@ Orientación: **Z hacia arriba y el frente mirando a −Y**, como la vista «Fre
 - Si no hay geometría utilizable, se explica el motivo en vez de mostrar una vista vacía: placa vacía, solo
   modificadores, archivo laminado (solo G-code), geometría de extensiones no compatibles (beam lattice, slices,
   volumétrica…), o un error concreto del archivo. Las placas sin geometría aparecen deshabilitadas con su motivo.
-- No se muestran colores del AMS ni se lamina.
+- En la vista del modelo no se muestran colores del AMS.
 
 Comprobaciones de seguridad del 3MF:
 - Tamaño del archivo subido: el mismo límite que un STL (`--max-mb`, 500 MB).
@@ -168,8 +168,29 @@ arranca con Windows.
   anteriores». Lo que se borre en el Debian no se borra aquí. Para recuperar, `LEEME - cómo recuperar.txt` trae el comando.
 - **Estado.txt**: cómo va cada pedido, los cambios pedidos y cualquier problema.
 
-No modifica modelos, no lamina y no se conecta a Bambu Studio ni a la impresora. Nunca borra tus archivos. Para quitarlo,
+No modifica modelos y no se conecta a la impresora. Nunca borra tus archivos. Para quitarlo,
 el mismo comando con `-Quitar`.
+
+## Laminar desde el iPhone
+
+Con una placa aprobada de un **.3mf**, aparece «Laminar». El Debian apunta la petición y el puente de Windows la hace con el
+Bambu Studio instalado, sobre una **copia** del archivo aprobado y con los ajustes que lleva dentro. Si el PC está apagado,
+queda en cola. **Laminar solo calcula: no imprime, no conecta con la impresora y no autoriza a imprimir.**
+
+- Devuelve tiempo, gramos totales y por filamento, coste del material, tiempo por tipo de línea, avisos y capas. Los datos
+  salen del G-code recién hecho, de `slice_info.config` y de `result.json`. Un 3MF puede llevar tiempos de un laminado
+  antiguo: si no hay G-code nuevo de esa placa y solo de esa, no se da por bueno.
+- **Ver las capas** dibuja las trayectorias reales de ese G-code. No es una captura de Bambu Studio. El G-code no sale del PC
+  y se borra al terminar; lo que se manda no sirve para imprimir.
+- El precio por kilo es el del perfil de Bambu Studio, o el que pongas tú. El coste es solo de material.
+- El resultado queda unido al SHA-256, la versión, la placa, la huella de los ajustes y la versión de Bambu Studio. Deja de valer
+  si subes otra revisión, retiras la aprobación, archivas el pedido o se actualiza Bambu Studio. Los ajustes van dentro del
+  3MF: cambiarlos es subir otra revisión.
+- Solo acepta proyectos para la **P1S** (`$Impresora` en `puente.ps1`). Si es de otra, o falta un perfil, lo dice y no cambia nada.
+- Compara 37 ajustes del proyecto con los que ha usado Bambu Studio y avisa de cualquier diferencia.
+
+`windows/probar_laminado.ps1` comprueba si una versión de Bambu Studio lamina bien por órdenes y la compara con la ventana.
+Verificado con la 02.09.02.65: mismo tiempo, peso y capas.
 
 ## Avisos en el iPhone (ntfy)
 
@@ -308,6 +329,7 @@ kill %1
 | `server.py` | Servidor HTTP, validación de STL, pedidos, versiones y aprobaciones (biblioteca estándar) |
 | `instalar.py` | Arranque automático y acceso privado por Tailscale |
 | `windows/puente.ps1` | Puente con el PC: envía lo que guardas y trae lo aprobado |
+| `laminado.py` | Cola de laminado: qué vale, qué se cancela y qué datos se aceptan del PC |
 | `avisos.py` | Avisos en el iPhone con ntfy |
 | `telegram_bot.py` | Mando por Telegram |
 | `vistas.py` | Dibuja las vistas en PNG sin gráfica ni dependencias |
@@ -318,6 +340,7 @@ kill %1
 | `generate_samples.py` | Genera los STL de la demo y los 3MF de ejemplo con estructura de Bambu Studio (`samples/`) |
 | `tests/test_flujo.py` | Pruebas de la demo |
 | `tests/test_herramientas.py` | Pruebas de retirar, anotar, frente, archivar, descargar, copias y pedidos con el formato anterior |
+| `tests/test_laminado.py` | Pruebas del laminado, con el PC simulado |
 | `tests/test_avisos.py` | Pruebas de los avisos con un ntfy simulado |
 | `tests/test_telegram.py` | Pruebas del bot con un Telegram simulado, y de las imágenes |
 | `tests/test_acceso.py` | Pruebas de quién puede entrar y del instalador |
@@ -330,7 +353,7 @@ kill %1
 - No se pueden renombrar ni borrar pedidos desde la interfaz (sí archivar).
 - El frente se elige entre cuatro lados; no se puede tumbar un modelo que venga acostado.
 - Las placas se ven tal como se imprimen; no se muestra el modelo montado a partir de sus piezas.
-- 3MF: no se muestran colores del AMS, ni pinturas, ni texturas; no se lamina.
+- 3MF: en la vista del modelo no se muestran colores del AMS, ni pinturas, ni texturas.
 - Los 3MF de ejemplo son sintéticos (imitan la estructura de Bambu Studio). El lector se ha probado además con
   3MF reales de Bambu Studio, entre ellos uno de 10 placas.
 - Los STL de ejemplo de la demo sirven para ver y comparar; no están preparados para imprimir.

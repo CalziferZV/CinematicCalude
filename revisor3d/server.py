@@ -28,13 +28,16 @@ import shutil
 import struct
 import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
+import laminado
 import lector3mf
+from laminado import ErrorLaminado
 from lector3mf import Error3MF
 
 BASE = Path(__file__).resolve().parent
@@ -45,13 +48,15 @@ DEMO_DIR = DATA / "demo"
 ORDERS_DIR = DATA / "pedidos"
 
 MAX_JSON_BODY = 16 * 1024
+MAX_RESULT_BODY = 1024 * 1024
+MAX_VIEW_BODY = 64 * 1024 * 1024        # trayectorias de las capas que manda el PC
 MAX_DISCARD = 64 * 1024 * 1024          # cuánto se recibe, como mucho, de una subida ya rechazada
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024    # se puede cambiar con --max-mb
 MAX_3MF_UNCOMPRESSED = 4096 * 1024 * 1024  # bytes descomprimidos de un 3MF (--max-3mf-mb)
 MAX_CHANGE_TEXT = 1000
 MAX_LABEL = 120
 
-APP_VERSION = "0.7"                     # debe coincidir con APP en static/app.js
+APP_VERSION = "0.8"                     # debe coincidir con APP en static/app.js
 DEMO_ID = "DEMO-0001"
 REAL_ID_RE = re.compile(r"^P-\d{8}-[0-9a-f]{6}$")
 VERSION_ID_RE = re.compile(r"^v\d{1,4}$")
@@ -79,6 +84,12 @@ PROCESS_LOCK = threading.Lock()
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 TAILSCALE_USERS = set()
 OPEN_NETWORK = False
+
+# Qué se sabe del PC que lamina. Solo en memoria: cambia cada pocos segundos.
+LEASE_SECONDS = 90
+SLICER = {"visto": 0.0, "equipo": "", "programa": ""}
+LEASES = {}                             # trabajo -> (hasta cuándo se espera noticias, equipo)
+STARTED = time.monotonic()
 
 # Hacia dónde mira el modelo: grados que se giran las vistas (no cambia el archivo).
 FRONT_TURNS = (0, 90, 180, 270)
@@ -444,6 +455,8 @@ def backup_manifest():
             files.append((oid, f"versions/{v['archivo']}", v["sha256"]))
             files += [(oid, f"versions/{p['archivo_vista']}", p["sha256_vista"])
                       for p in v.get("placas") or [] if p.get("archivo_vista")]
+            files += [(oid, f"versions/{j['vista']['archivo']}", j["vista"]["sha256"])
+                      for j in laminado.jobs(v).values() if j.get("vista")]
     listing = [{"pedido": o, "archivo": a, "sha256": h} for o, a, h in files]
     return {"huella": sha256_bytes(json.dumps(listing).encode()), "pedidos": len({f[0] for f in files}),
             "archivos": listing}
@@ -515,6 +528,7 @@ def add_revision(state, data, parsed, original_name, nota):
     if digest == latest["sha256"]:
         return HTTPStatus.CONFLICT, {
             "error": f"Este archivo es idéntico (mismo SHA-256) a la versión vigente {latest['id']}."}
+    laminado.cancel(state, "Hay una revisión nueva.", now_iso())
     v = add_version(state, data, parsed, source=f"Revisión {parsed['tipo'].upper()} subida por ti",
                     simulated=False,
                     change_request=nota or None, original_name=original_name)
@@ -631,6 +645,7 @@ def withdraw(state, version_id, sha256, reason, plate_id=None, user=LOCAL_USER):
     else:
         del done[plate_id]
         refresh_approval(latest)
+        laminado.cancel(state, "Se ha retirado la aprobación de la placa.", now_iso(), plate_id)
     state["eventos"].append({"fecha": record["retirada_en"], "tipo": "aprobacion_retirada",
                              "detalle": f"Aprobación de {latest['id']}{plate_label(old)} retirada"
                                         + (f": «{reason}»" if reason else "")
@@ -709,6 +724,8 @@ def set_options(state, payload):
             return HTTPStatus.BAD_REQUEST, {"error": "No se puede archivar ese pedido."}
         if bool(order.get("archivado")) != payload["archivado"]:
             order["archivado"] = payload["archivado"]
+            if payload["archivado"]:
+                laminado.cancel(state, "El pedido se ha archivado.", now_iso())
             state["eventos"].append({"fecha": now_iso(), "tipo": "archivado",
                                      "detalle": "Pedido archivado" if payload["archivado"]
                                      else "Pedido recuperado del archivo"})
@@ -742,6 +759,115 @@ def request_change(state, text):
     return HTTPStatus.CREATED, {"ok": True, "version": version}
 
 
+# ------------------------------------------------------------ laminado en el PC
+
+PRICES_FILE = "precios.json"
+
+
+def load_prices():
+    try:
+        return json.loads((DATA / PRICES_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def set_price(name, price):
+    """Precio por kg de un filamento. Con None se vuelve al del perfil de Bambu Studio."""
+    name = clean_text(name)
+    if not name or not (price is None or (type(price) in (int, float) and 0 <= price <= 10000)):
+        return HTTPStatus.BAD_REQUEST, {"error": "Escribe un precio por kilo válido."}
+    prices = load_prices()
+    prices.pop(name, None)
+    if price is not None:
+        prices[name] = round(float(price), 2)
+    atomic_write_json(DATA / PRICES_FILE, prices)
+    return HTTPStatus.OK, {"ok": True, "precios": prices}
+
+
+def slicer_info():
+    return {"conectado": bool(SLICER["visto"]) and time.monotonic() - SLICER["visto"] < LEASE_SECONDS,
+            "programa": SLICER["programa"]}
+
+
+def request_slicing(state, version_id, sha256, plate_id, user, again):
+    latest = state["versions"][-1]
+    old = laminado.jobs(latest).get(plate_id)
+    try:
+        job, new = laminado.request(state, version_id, sha256, plate_id, user, now_iso(), again is True)
+    except ErrorLaminado as e:
+        return HTTPStatus.CONFLICT, {"error": str(e)}
+    if new:
+        (old or {}).pop("vista", None)            # del resultado anterior se guardan los datos, no el dibujo
+        save_state(state)
+        if old:
+            job_view_path(state, old).unlink(missing_ok=True)
+    return (HTTPStatus.CREATED if new else HTTPStatus.OK), {"ok": True, "nuevo": new, "trabajo": job}
+
+
+def next_job(computer, program):
+    """Trabajo más antiguo sin hacer. También los que se quedaron a medias al apagarse un PC."""
+    states = [load_state(o["id"]) for o in list_orders() if o["tipo"] == "real" and not o["archivado"]]
+    if program and program != SLICER["programa"]:
+        for st in states:
+            if laminado.invalidate_other_program(st, program, now_iso()):
+                save_state(st)
+    SLICER.update(visto=time.monotonic(), equipo=computer, programa=program)
+    now, queue = time.monotonic(), []
+    for st in states:
+        for job in laminado.jobs(st["versions"][-1]).values():
+            until, owner = LEASES.get(job["id"], (STARTED + LEASE_SECONDS, job.get("equipo")))
+            # Un PC que pide trabajo está libre: si tenía uno a medias, es que se reinició.
+            if job["estado"] == "pendiente" or (job["estado"] == "en_curso" and (now > until or owner == computer)):
+                queue.append((job["pedido_en"], job["id"], st, job))
+    for _, _, st, job in sorted(queue, key=lambda q: q[:2]):
+        taken = laminado.take(st, job, computer, now_iso())
+        save_state(st)
+        if taken:
+            LEASES[job["id"]] = (now + LEASE_SECONDS, computer)
+            v = st["versions"][-1]
+            return {"id": job["id"], "pedido": st["order"]["id"], "version": v["id"], "sha256": v["sha256"],
+                    "placa": int(job["placa"]), "referencia": st["order"]["referencia"]}
+    return None
+
+
+def find_job(job_id):
+    m = laminado.JOB_RE.match(str(job_id))
+    state = load_state(m.group(1)) if m else None
+    if not state:
+        return None, None
+    return (state, laminado.find(state, job_id)[1])
+
+
+def job_news(action, payload):
+    """Noticias del PC sobre un trabajo. «seguir» es False si ya no hace falta: el PC lo para."""
+    SLICER["visto"] = time.monotonic()
+    state, job = find_job(payload.get("trabajo"))
+    if not job:
+        LEASES.pop(str(payload.get("trabajo")), None)
+        return HTTPStatus.OK, {"ok": True, "seguir": False}
+    if action == "latido":
+        LEASES[job["id"]] = (time.monotonic() + LEASE_SECONDS, job.get("equipo"))
+        return HTTPStatus.OK, {"ok": True, "seguir": True}
+    if action == "error":
+        laminado.fail(state, job, clean_text(payload.get("error"), 600) or "Error desconocido.", now_iso())
+    else:
+        try:
+            result = laminado.clean_result(payload.get("resultado"))
+        except ErrorLaminado as e:
+            return HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(e)}
+        view = job_view_path(state, job)
+        if view.exists():
+            job["vista"] = {"archivo": view.name, "sha256": sha256_file(view)}
+        laminado.finish(state, job, result, now_iso())
+    LEASES.pop(job["id"], None)
+    save_state(state)
+    return HTTPStatus.OK, {"ok": True, "seguir": False}
+
+
+def job_view_path(state, job):
+    return versions_dir(state["order"]["id"]) / f"{job['version']}.capas-{job['id'].rsplit('.', 1)[1]}.bin"
+
+
 # ------------------------------------------------------------------ HTTP
 
 CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -752,7 +878,8 @@ CONTENT_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; c
 ORDER_PATH_RE = re.compile(r"^/api/pedidos/([A-Za-z0-9-]{1,40})(?:/([a-z]+))?$")
 DOWNLOAD_PATH_RE = re.compile(r"^/archivos/([A-Za-z0-9-]{1,40})/(v\d{1,4})$")
 BACKUP_PATH_RE = re.compile(r"^/api/copia/(P-\d{8}-[0-9a-f]{6})/"
-                            r"(state\.json|aprobaciones\.jsonl|versions/v\d{1,4}\.(?:stl|3mf|placa-\d{1,4}\.bin))$")
+                            r"(state\.json|aprobaciones\.jsonl|versions/v\d{1,4}\.(?:stl|3mf|placa-\d{1,4}\.bin|capas-[0-9a-f]{8}\.bin))$")
+LAYERS_PATH_RE = re.compile(r"^/capas/(P-\d{8}-[0-9a-f]{6})/(v\d{1,4})/(\d{1,4})/([0-9a-f]{8})\.bin$")
 MODEL_PATH_RE = re.compile(r"^/modelos/([A-Za-z0-9-]{1,40})/(v\d{1,4})(?:\.stl|/placa-(\d{1,4})\.bin)$")
 
 
@@ -878,7 +1005,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/pedidos":
             with LOCK:
                 orders = list_orders()
-            return self._json(HTTPStatus.OK, {"pedidos": orders, "app": APP_VERSION,
+            return self._json(HTTPStatus.OK, {"pedidos": orders, "app": APP_VERSION, "precios": load_prices(),
                                               "limite_bytes": MAX_UPLOAD_BYTES,
                                               "limite_3mf_descomprimido": MAX_3MF_UNCOMPRESSED})
         m = ORDER_PATH_RE.match(path)
@@ -886,7 +1013,7 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 state = load_state(m.group(1))
             if state:
-                return self._json(HTTPStatus.OK, {**state, "resumen": summarize(state)})
+                return self._json(HTTPStatus.OK, {**state, "resumen": summarize(state), "laminador": slicer_info()})
         if path == "/api/copia":
             with LOCK:
                 manifest = backup_manifest()
@@ -894,6 +1021,14 @@ class Handler(BaseHTTPRequestHandler):
         m = BACKUP_PATH_RE.match(path)
         if m:
             return self._file(order_dir(m.group(1)) / m.group(2))
+        m = LAYERS_PATH_RE.match(path)
+        if m:
+            with LOCK:
+                state = load_state(m.group(1))
+            v = state and next((v for v in state["versions"] if v["id"] == m.group(2)), None)
+            job = v and laminado.jobs(v).get(m.group(3))
+            if job and job.get("vista") and job["id"].endswith(m.group(4)):
+                return self._file(versions_dir(m.group(1)) / job["vista"]["archivo"])
         m = DOWNLOAD_PATH_RE.match(path)
         if m and is_valid_order_id(m.group(1)):
             with LOCK:
@@ -933,11 +1068,11 @@ class Handler(BaseHTTPRequestHandler):
                           f"El archivo supera el límite de {limit / 1048576:.0f} MB")
         return length, None
 
-    def _read_json(self):
+    def _read_json(self, limit=MAX_JSON_BODY):
         # Exigir JSON + mismo origen: un formulario de otra web no puede aprobar nada.
         if not self.headers.get("Content-Type", "").startswith("application/json"):
             return None, (HTTPStatus.BAD_REQUEST, "Se esperaba application/json")
-        length, err = self._content_length(MAX_JSON_BODY)
+        length, err = self._content_length(limit)
         if err:
             return None, err
         try:
@@ -1005,6 +1140,17 @@ class Handler(BaseHTTPRequestHandler):
                 reset_demo()
             return self._json(HTTPStatus.OK, {"ok": True})
 
+        if path.startswith("/api/laminador/"):
+            return self._slicer(path[len("/api/laminador/"):], query)
+
+        if path == "/api/precios":
+            payload, err = self._read_json()
+            if err:
+                return self._json(err[0], {"error": err[1]})
+            with LOCK:
+                status, body = set_price(payload.get("nombre"), payload.get("precio"))
+            return self._json(status, body)
+
         m = ORDER_PATH_RE.match(path)
         if not m or not m.group(2) or not is_valid_order_id(m.group(1)):
             return self._json(HTTPStatus.NOT_FOUND, {"error": "No encontrado"})
@@ -1023,7 +1169,7 @@ class Handler(BaseHTTPRequestHandler):
                                             clean_text(query.get("nota"), MAX_CHANGE_TEXT))
             return self._json(status, body)
 
-        if action in ("aprobar", "cambio", "retirar", "nota", "ajustes", "excluir"):
+        if action in ("aprobar", "cambio", "retirar", "nota", "ajustes", "excluir", "laminar", "nolaminar"):
             payload, err = self._read_json()
             if err:
                 return self._json(err[0], {"error": err[1]})
@@ -1044,6 +1190,14 @@ class Handler(BaseHTTPRequestHandler):
                     status, body = withdraw(state, str(payload.get("version", "")),
                                             str(payload.get("sha256", "")),
                                             clean_text(payload.get("motivo"), MAX_CHANGE_TEXT), plate, self.user)
+                elif action == "laminar":
+                    status, body = request_slicing(state, str(payload.get("version", "")),
+                                                   str(payload.get("sha256", "")), plate, self.user,
+                                                   payload.get("repetir"))
+                elif action == "nolaminar":
+                    if laminado.cancel(state, "Lo has cancelado tú.", now_iso(), plate or ""):
+                        save_state(state)
+                    status, body = HTTPStatus.OK, {"ok": True}
                 elif action == "excluir":
                     status, body = skip_plate(state, str(payload.get("version", "")),
                                               str(payload.get("sha256", "")), plate, payload.get("excluir"), self.user)
@@ -1056,6 +1210,39 @@ class Handler(BaseHTTPRequestHandler):
                     status, body = request_change(state, payload.get("texto"))
             return self._json(status, body)
 
+        self._json(HTTPStatus.NOT_FOUND, {"error": "No encontrado"})
+
+
+    def _slicer(self, action, query):
+        """Lo que pide y manda el puente de Windows."""
+        if action == "capas":
+            if self.headers.get("Content-Type", "") != "application/octet-stream":
+                return self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "Tipo de contenido no válido"})
+            length, err = self._content_length(MAX_VIEW_BODY)
+            if err:
+                return self._json(err[0], {"error": err[1]})
+            self.body_read = True
+            data = self.rfile.read(length)
+            try:
+                laminado.check_view(data)
+            except ErrorLaminado as e:
+                return self._json(HTTPStatus.UNPROCESSABLE_ENTITY, {"error": str(e)})
+            with LOCK:
+                state, job = find_job(query.get("trabajo"))
+                if job:
+                    atomic_write_bytes(job_view_path(state, job), data)
+            return self._json(HTTPStatus.OK, {"ok": True, "seguir": bool(job)})
+        payload, err = self._read_json(MAX_RESULT_BODY)
+        if err:
+            return self._json(err[0], {"error": err[1]})
+        if action == "siguiente":
+            with LOCK:
+                job = next_job(clean_text(payload.get("equipo"), 60), clean_text(payload.get("programa"), 40))
+            return self._json(HTTPStatus.OK, {"trabajo": job})
+        if action in ("latido", "error", "resultado"):
+            with LOCK:
+                status, body = job_news(action, payload)
+            return self._json(status, body)
         self._json(HTTPStatus.NOT_FOUND, {"error": "No encontrado"})
 
 

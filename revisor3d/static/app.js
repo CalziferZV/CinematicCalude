@@ -1,6 +1,6 @@
 "use strict";
 const $ = s => document.querySelector(s);
-const APP = "0.7";           // debe coincidir con APP_VERSION en server.py
+const APP = "0.8";           // debe coincidir con APP_VERSION en server.py
 const TOUCH = matchMedia("(pointer: coarse)").matches;
 const DEMO_ID = "DEMO-0001";
 const COLOR_CURRENT = [0.78, 0.62, 0.46];
@@ -18,6 +18,7 @@ let extraViews = false;      // mostrar también el otro perfil, arriba y abajo
 let showArchived = false;
 let scene = null;            // lo que se está comparando: { layers, ids }, para la pantalla completa
 let lastSeen = "";           // último estado pintado, para refrescar solo si ha cambiado
+let prices = {};             // precio por kg que has puesto a cada filamento
 let shownPlate = null;       // placa de la versión vigente que se está viendo
 let renderToken = 0;         // descarta renderizados que ya no tocan
 let drag = {};               // giro compartido por columna: {frente:{dYaw,pitch}, ...}
@@ -48,7 +49,7 @@ async function uploadModel(path, file, params) {
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v);
   }
   for (const c of children) if (c != null) e.append(c);
@@ -236,6 +237,9 @@ function versionCard(v, isLatest, plate) {
        kb(v.tamano_bytes)].filter(Boolean).join(" · ")),
     ...plateBlock(v, plate),
     el("div", { class: "hash" }, `Archivo interno ${v.archivo} · SHA-256 del archivo original ${v.sha256}`));
+  const slicing = is3mf(v) ? sliceBlock(current, v, plate, isLatest) : isLatest && v.aprobacion && current.order.tipo === "real"
+    ? el("p", { class: "muted" }, "Un STL no lleva ajustes de laminado. Para laminarlo desde aquí, sube el proyecto .3mf de Bambu Studio.") : null;
+  if (slicing) card.append(slicing);
   const grid = el("div", { class: "vistas" });
   card.append(grid);
   return { card, grid };
@@ -347,19 +351,20 @@ function openFull(viewName) {
   show(viewName);
 }
 
-{
-  const canvas = $("#full-canvas"), fingers = new Map();
+// Un dedo gira, dos amplían y desplazan. `view()` es lo que se está viendo en ese lienzo.
+function attachGestures(canvas, view) {
+  const fingers = new Map();
   let moved = 0, lastTap = 0;
   const unit = () => 2 / canvas.clientHeight;
-  const zoomBy = k => { full.zoom = Math.max(0.5, Math.min(20, full.zoom * k)); };
-  const reset = () => { Object.assign(full, { dYaw: 0, dPitch: 0, zoom: 1, pan: [0, 0] }); full.request(); };
+  const zoomBy = k => { view().zoom = Math.max(0.5, Math.min(30, view().zoom * k)); };
+  const reset = () => { Object.assign(view(), { dYaw: 0, dPitch: 0, ...view().home, zoom: 1, pan: [0, 0] }); view().request(); };
   canvas.addEventListener("pointerdown", e => {
     if (!fingers.size) moved = 0;
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener("pointermove", e => {
-    const was = fingers.get(e.pointerId);
+    const was = fingers.get(e.pointerId), full = view();
     if (!was || !full) return;
     const now = [e.clientX, e.clientY], dx = now[0] - was[0], dy = now[1] - was[1];
     moved += Math.abs(dx) + Math.abs(dy);
@@ -384,10 +389,148 @@ function openFull(viewName) {
   };
   canvas.addEventListener("pointerup", up);
   canvas.addEventListener("pointercancel", up);
-  canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015)); full.request(); }, { passive: false });
-  $("#full-cerrar").addEventListener("click", () => $("#full").close());
-  $("#full").addEventListener("close", () => { full = null; fingers.clear(); });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * 0.0015)); view().request(); }, { passive: false });
+  return () => fingers.clear();
 }
+
+{
+  const clear = attachGestures($("#full-canvas"), () => full);
+  $("#full-cerrar").addEventListener("click", () => $("#full").close());
+  $("#full").addEventListener("close", () => { full = null; clear(); });
+}
+
+// ---- Laminado: lo pide el iPhone, lo hace el Bambu Studio del PC y aquí se enseña lo que ha dicho.
+const LINE_NAMES = { "Inner wall": "Pared interior", "Outer wall": "Pared exterior", "Overhang wall": "Pared en voladizo",
+  "Sparse infill": "Relleno poco denso", "Internal solid infill": "Relleno sólido interno", "Top surface": "Superficie superior",
+  "Bottom surface": "Superficie inferior", "Ironing": "Alisado", "Bridge": "Puente", "Gap infill": "Relleno de huecos", "Skirt": "Falda",
+  "Brim": "Borde", "Support": "Soporte", "Support interface": "Interfaz de soporte", "Support transition": "Transición de soporte",
+  "Prime tower": "Torre de purga", "Custom": "Personalizado (inicio, final)", "Flush": "Purga", "Travel": "Desplazamientos",
+  "Undefined": "Sin clasificar", "Floating vertical shell": "Pared vertical flotante" };
+const lineName = n => LINE_NAMES[n] || n;
+const lineColor = n => (Viewer.LINE_TYPES.find(([t]) => t === n) || [, "#c9ced8"])[1];
+const num = (n, d = 2) => n.toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+function duration(s) {
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`;
+}
+
+async function askPrice(name, now) {
+  const text = prompt(`Precio por kilo de «${name}», en euros.\nDéjalo vacío para usar el del perfil de Bambu Studio.`, now ?? "");
+  if (text === null) return;
+  const value = text.trim() ? Number(text.trim().replace(",", ".")) : null;
+  try { await api("/api/precios", { nombre: name, precio: value }); } catch (e) { alert(e.message); }
+  await refresh();
+}
+
+function sliceResult(state, v, plate, job) {
+  const r = job.resultado, out = [];
+  let total = 0, known = true;
+  const rows = r.filamentos.map(f => {
+    const mine = prices[f.nombre], price = mine ?? f.precio_perfil;
+    if (price == null) known = false; else total += f.gramos / 1000 * price;
+    return el("li", {}, el("span", { class: "muestra", style: `background:${f.color || "#c9ced8"}` }),
+      el("span", { class: "grow" }, el("strong", {}, f.nombre || f.tipo), el("br"),
+        `${num(f.gramos)} g${f.metros != null ? ` · ${num(f.metros)} m` : ""}` +
+        (f.gramos_modelo != null && f.gramos - f.gramos_modelo > 0.01 ? ` · ${num(f.gramos_modelo)} g son del modelo` : ""), el("br"),
+        price == null ? "Sin precio " : `${num(f.gramos / 1000 * price)} € a ${num(price)} €/kg (${mine != null ? "tu precio" : "del perfil de Bambu Studio"}) `,
+        el("button", { class: "link", type: "button", onclick: () => askPrice(f.nombre, price) }, "Cambiar precio")));
+  });
+  const figure = (value, label) => el("div", {}, el("strong", {}, value), el("span", {}, label));
+  out.push(el("div", { class: "cifras" }, figure(duration(r.tiempo_s), "tiempo total estimado"), figure(`${num(r.gramos)} g`, "filamento"),
+    figure(known && rows.length ? `${num(total)} €` : "—", "material, sin luz ni máquina"), figure(String(r.capas), "capas")));
+  if (r.avisos.length) out.push(el("div", { class: "aviso-sim" }, el("strong", {}, "Avisos"), el("ul", {}, ...r.avisos.map(a => el("li", {}, a)))));
+  if (job.vista) out.push(el("button", { type: "button", onclick: () => openLayers(state, v, plate, job) }, "Ver las capas"));
+  out.push(el("ul", { class: "filamentos" }, ...rows));
+  const sum = r.tipos.reduce((a, t) => a + t.segundos, 0);
+  if (sum) out.push(el("details", {}, el("summary", {}, "Tiempo por tipo de línea"), el("ul", { class: "tipos" },
+    ...[...r.tipos].sort((a, b) => b.segundos - a.segundos).map(t => el("li", {}, el("span", { class: "muestra", style: `background:${lineColor(t.nombre)}` }),
+      el("span", { class: "grow" }, lineName(t.nombre)), `${duration(t.segundos)} · ${num(100 * t.segundos / sum, 1)} %`)))));
+  out.push(el("details", {}, el("summary", {}, "Ajustes usados y origen de los datos"),
+    el("ul", {}, ...r.perfiles.map(p => el("li", {}, `${p.nombre}: ${p.valor}`)),
+      r.tiempo_modelo_s ? el("li", {}, `Tiempo del modelo, sin preparación: ${duration(r.tiempo_modelo_s)}`) : null,
+      r.cambios_filamento != null ? el("li", {}, `Cambios de filamento: ${r.cambios_filamento}`) : null),
+    el("p", { class: "hash" }, `Datos de Bambu Studio ${r.programa} en ${job.equipo}, ${fmt(job.terminado_en)}. ` +
+      `${v.id} · ${plate.nombre} · SHA-256 del 3MF ${job.sha256} · de los ajustes ${r.ajustes_sha256.slice(0, 16)}…`)));
+  out.push(el("p", { class: "hint" }, `Estimación de Bambu Studio ${r.programa}. No es una captura de su ventana: son los mismos datos. Laminar no autoriza a imprimir.`));
+  return out;
+}
+
+function sliceBlock(state, v, plate, isLatest) {
+  if (!plate) return null;
+  const job = (v.laminados || {})[plate.id], pc = state.laminador || {};
+  const allowed = isLatest && plate.id in approvalsOf(v) && !state.order.archivado && plate.id !== "0";
+  if (!job && !allowed) return null;
+  const body = { version: v.id, sha256: v.sha256, placa: plate.id };
+  const ask = (text, again) => el("button", { type: "button", onclick: () => act("laminar", { ...body, ...(again ? { repetir: true } : {}) }) }, text);
+  const box = el("section", { class: "laminado" }, el("h4", {}, `Laminado · ${plate.nombre}`));
+  const stop = el("button", { class: "secondary", type: "button", onclick: () => act("nolaminar", { placa: plate.id }) }, "Cancelar");
+  if (!job) {
+    box.append(el("p", { class: "muted" }, "Tu PC calcula el tiempo, el filamento y las capas con Bambu Studio y los ajustes del proyecto. No imprime nada."), ask("Laminar"));
+  } else if (job.estado === "pendiente") {
+    box.append(el("p", { role: "status" }, pc.conectado ? "En cola. El PC está conectado y empezará enseguida."
+      : "En cola. El PC está apagado o sin conexión: se laminará cuando vuelva."), stop);
+  } else if (job.estado === "en_curso") {
+    box.append(el("p", { role: "status" }, pc.conectado ? `Laminando en ${job.equipo}…`
+      : `Se estaba laminando en ${job.equipo}, pero no hay noticias suyas. Seguirá cuando vuelva.`), stop);
+  } else if (job.estado === "hecho" && !job.invalidado) {
+    box.append(...sliceResult(state, v, plate, job));
+    if (allowed) box.append(el("button", { class: "link", type: "button", onclick: () => act("laminar", { ...body, repetir: true }) }, "Laminar otra vez"));
+  } else {
+    const why = job.estado === "error" ? `No se ha podido laminar: ${job.error}` : job.estado === "cancelado" ? `Cancelado. ${job.motivo}`
+      : `Este laminado ya no vale: ${job.invalidado.motivo} Daba ${duration(job.resultado.tiempo_s)} y ${num(job.resultado.gramos)} g.`;
+    box.append(el("p", { class: job.estado === "error" ? "msg err" : "muted" }, why));
+    if (allowed) box.append(ask("Laminar otra vez"));
+  }
+  return box;
+}
+
+let layers = null;
+async function openLayers(state, v, plate, job) {
+  const dialog = $("#capas"), slider = $("#capas-num"), info = $("#capas-info");
+  dialog.showModal();
+  info.textContent = "Cargando las capas…";
+  $("#capas-leyenda").replaceChildren();
+  slider.disabled = true;
+  try {
+    const r = await fetch(`/capas/${state.order.id}/${v.id}/${plate.id}/${job.id.split(".").pop()}.bin`, { cache: "no-store" });
+    if (!r.ok) throw new Error("No se han podido cargar las capas.");
+    const view = new Viewer.LayerView($("#capas-canvas"), await r.arrayBuffer(), state.order.giro_frente || 0);
+    if (!dialog.open) return;
+    layers = view;
+  } catch (e) { info.textContent = e.message; return; }
+  const show = () => {
+    layers.layer = +slider.value - 1;
+    layers.only = $("#capas-solo").checked;
+    info.textContent = `Capa ${slider.value} de ${slider.max} · ${num(layers.heights[layers.layer])} mm`;
+    layers.request();
+  };
+  slider.max = layers.heights.length;
+  slider.value = slider.max;
+  slider.disabled = false;
+  slider.oninput = $("#capas-solo").onchange = show;
+  $("#capas-leyenda").replaceChildren(...[...layers.types].sort((a, b) => a - b).map(t => el("span", {},
+    el("span", { class: "muestra", style: `background:${Viewer.LINE_TYPES[t][1]}` }), lineName(Viewer.LINE_TYPES[t][0]))));
+  show();
+}
+{
+  const clear = attachGestures($("#capas-canvas"), () => layers);
+  const step = d => { const s = $("#capas-num"); s.value = +s.value + d; s.dispatchEvent(new Event("input")); };
+  $("#capas-menos").addEventListener("click", () => layers && step(-1));
+  $("#capas-mas").addEventListener("click", () => layers && step(1));
+  $("#capas-cerrar").addEventListener("click", () => $("#capas").close());
+  $("#capas").addEventListener("close", () => { if (layers) layers.dispose(); layers = null; clear(); });
+}
+// Mientras hay un laminado en marcha, mira si ha cambiado algo.
+setInterval(async () => {
+  if (document.hidden || !current || $("#full").open || $("#capas").open) return;
+  const jobs = Object.values(current.versions[current.versions.length - 1].laminados || {});
+  if (!jobs.some(j => j.estado === "pendiente" || j.estado === "en_curso")) return;
+  try {
+    const state = await api(`/api/pedidos/${encodeURIComponent(orderId)}`);
+    if (JSON.stringify(state) !== lastSeen) await refresh();
+  } catch { /* sin conexión: se vuelve a intentar */ }
+}, 4000);
 
 async function renderVersions(state) {
   scene = null;
@@ -500,6 +643,7 @@ async function loadOrders() {
     ? "En el servidor sigue abierto un Revisor antiguo. Vuelve a lanzar el comando de actualización."
     : "El Revisor se ha actualizado: recarga esta página con Ctrl+F5.");
   limitBytes = data.limite_bytes;
+  prices = data.precios || {};
   $("#limite").textContent = `STL (binario o ASCII) o 3MF de Bambu Studio u otro laminador, máximo ` +
     `${(limitBytes / 1048576).toFixed(0)} MB, sin máximo de triángulos. ` +
     "Se respetan unidades, posición y orientación del archivo: Z arriba y el frente mirando a −Y, como en Bambu Studio.";
@@ -618,10 +762,10 @@ $("#btn-reset").addEventListener("click", async () => {
   await refresh();
 });
 
-window.addEventListener("resize", () => { views.forEach(v => v.request()); if (full) full.request(); });
+window.addEventListener("resize", () => { views.forEach(v => v.request()); if (full) full.request(); if (layers) layers.request(); });
 // Al volver a la página (o a la app del iPhone), recoge lo que se haya hecho desde otro dispositivo.
 document.addEventListener("visibilitychange", async () => {
-  if (document.hidden || !current || $("#full").open) return;
+  if (document.hidden || !current || $("#full").open || $("#capas").open) return;
   try {
     const state = await api(`/api/pedidos/${encodeURIComponent(orderId)}`);
     if (JSON.stringify(state) !== lastSeen) await refresh();

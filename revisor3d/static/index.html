@@ -13,8 +13,7 @@
 </head>
 <body>
   <div class="banner">
-    Prototipo local · sin conexiones externas (ni WhatsApp, ni Meshy, ni Rodin, ni Bambu Studio, ni impresora).
-    Los archivos STL y 3MF se guardan solo en este servidor.
+    Prototipo privado · no imprime ni se conecta a la impresora. Los archivos STL y 3MF se guardan solo en este servidor.
   </div>
 
   <header>
@@ -122,6 +121,17 @@
     <canvas id="full-canvas"></canvas>
     <div id="full-vistas" class="grupo"></div>
     <p class="hint">Arrastra para girar. Pellizca o usa la rueda para ampliar. Dos toques: vista inicial.</p>
+  </dialog>
+
+  <dialog id="capas" class="pantalla" aria-label="Capas del laminado">
+    <div class="full-bar"><strong id="capas-info" role="status"></strong><button type="button" id="capas-cerrar">Cerrar</button></div>
+    <canvas id="capas-canvas"></canvas>
+    <div class="capas-control"><button type="button" class="secondary" id="capas-menos" aria-label="Capa anterior">−</button>
+      <input type="range" id="capas-num" min="1" max="1" value="1" aria-label="Capa">
+      <button type="button" class="secondary" id="capas-mas" aria-label="Capa siguiente">+</button></div>
+    <label class="check"><input type="checkbox" id="capas-solo"> Solo esta capa</label>
+    <div id="capas-leyenda" class="leyenda"></div>
+    <p class="hint">Trayectorias reales del laminado de Bambu Studio, dibujadas aquí. Pellizca para acercar.</p>
   </dialog>
 
   <script src="/static/viewer.js"></script>
